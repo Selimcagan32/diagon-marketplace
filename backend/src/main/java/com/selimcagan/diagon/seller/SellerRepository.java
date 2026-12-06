@@ -1,0 +1,18 @@
+package com.selimcagan.diagon.seller;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Satıcı tablosuna erişim. Kayıt kimliği kullanıcı kimliğiyle aynı olduğu için
+ * "kullanıcının başvurusu" doğrudan findById(userId) ile bulunur.
+ */
+public interface SellerRepository extends JpaRepository<Seller, UUID> {
+
+    List<Seller> findAllByStatusOrderByCreatedAtAsc(SellerStatus status);
+
+    /** Mağaza adı başka bir kullanıcıda var mı (büyük/küçük harf farkı gözetmez). */
+    boolean existsByStoreNameIgnoreCaseAndIdNot(String storeName, UUID id);
+}
