@@ -18,3 +18,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+diagon:
+  keycloak-admin:
+    server-url: ${KEYCLOAK_URL:http://localhost:8081}
+    realm: diagon
+    client-id: diagon-backend
+    client-secret: ${DIAGON_BACKEND_CLIENT_SECRET:}
