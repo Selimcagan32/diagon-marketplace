@@ -1,0 +1,148 @@
+package com.selimcagan.diagon.catalog;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Satıcının ürünü. Varyantlar bu sınıf üzerinden eklenir ve birlikte kaydedilir.
+ */
+@Entity
+@Table(name = "products", schema = "catalog")
+public class Product {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    /** Ürünün sahibi; satıcının (Keycloak kullanıcısının) kimliği. Sonradan değişmez. */
+    @Column(name = "seller_id", nullable = false, updatable = false)
+    private UUID sellerId;
+
+    @Column(name = "category_id", nullable = false)
+    private UUID categoryId;
+
+    @Column(name = "name", nullable = false, length = 200)
+    private String name;
+
+    @Column(name = "description", length = 2000)
+    private String description;
+
+    /** Kategoriye göre değişen özellikler; veritabanında JSONB sütununda durur. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "attributes", nullable = false, columnDefinition = "jsonb")
+    private Map<String, Object> attributes = new HashMap<>();
+
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    /** Ürün kaydedilince varyantları da kaydedilir; listeden çıkan varyant silinir. */
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("createdAt ASC")
+    private List<ProductVariant> variants = new ArrayList<>();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** JPA'nın veritabanından okurken kullandığı boş constructor. */
+    protected Product() {
+    }
+
+    public Product(UUID sellerId, UUID categoryId, String name, String description, Map<String, Object> attributes) {
+        this.sellerId = sellerId;
+        update(categoryId, name, description, attributes, true);
+    }
+
+    public void update(UUID categoryId, String name, String description,
+                       Map<String, Object> attributes, boolean active) {
+        this.categoryId = categoryId;
+        this.name = name;
+        this.description = description;
+        this.attributes = attributes == null ? new HashMap<>() : new HashMap<>(attributes);
+        this.active = active;
+    }
+
+    public ProductVariant addVariant(String sku, String name, BigDecimal price, Map<String, Object> attributes) {
+        ProductVariant variant = new ProductVariant(this, sku, name, price, attributes);
+        variants.add(variant);
+        return variant;
+    }
+
+    public Optional<ProductVariant> findVariant(UUID variantId) {
+        return variants.stream()
+                .filter(variant -> variant.getId().equals(variantId))
+                .findFirst();
+    }
+
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getSellerId() {
+        return sellerId;
+    }
+
+    public UUID getCategoryId() {
+        return categoryId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Map<String, Object> getAttributes() {
+        return Collections.unmodifiableMap(attributes);
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    /** Dışarıya salt okunur liste; varyant eklemek için addVariant kullanılır. */
+    public List<ProductVariant> getVariants() {
+        return Collections.unmodifiableList(variants);
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}
