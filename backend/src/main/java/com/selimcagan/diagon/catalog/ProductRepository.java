@@ -1,10 +1,15 @@
 package com.selimcagan.diagon.catalog;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -22,4 +27,31 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     Optional<Product> findByIdAndActiveTrue(UUID id);
 
     boolean existsByCategoryId(UUID categoryId);
+
+    /**
+     * Herkese açık liste: aktif ürünler, her biri en ucuz varyantının fiyatıyla.
+     * Sıralama ve sayfa Pageable'dan gelir. Sayım sorgusu ayrı yazıldı, çünkü
+     * GROUP BY'lı sorgudan otomatik türetilen sayım ürün yerine grup satırlarını sayardı.
+     */
+    @Query(value = """
+            select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
+                p.id, p.name, p.categoryId, min(v.price), p.createdAt)
+            from Product p join p.variants v
+            where p.active = true
+            group by p.id, p.name, p.categoryId, p.createdAt
+            """,
+            countQuery = "select count(p) from Product p where p.active = true")
+    Page<ProductSummaryResponse> findActiveSummaries(Pageable pageable);
+
+    /** Aynı liste, verilen kategorilerle sınırlı (seçilen kategori ve alt kategorileri). */
+    @Query(value = """
+            select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
+                p.id, p.name, p.categoryId, min(v.price), p.createdAt)
+            from Product p join p.variants v
+            where p.active = true and p.categoryId in :categoryIds
+            group by p.id, p.name, p.categoryId, p.createdAt
+            """,
+            countQuery = "select count(p) from Product p where p.active = true and p.categoryId in :categoryIds")
+    Page<ProductSummaryResponse> findActiveSummariesByCategoryIds(@Param("categoryIds") Set<UUID> categoryIds,
+                                                                   Pageable pageable);
 }

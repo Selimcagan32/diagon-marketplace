@@ -1,8 +1,11 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +18,8 @@ import java.util.UUID;
  */
 @Service
 public class ProductService {
+
+    private static final int MAX_PAGE_SIZE = 50;
 
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
@@ -29,6 +34,20 @@ public class ProductService {
     public ProductResponse getActive(UUID productId) {
         return ProductResponse.from(productRepository.findByIdAndActiveTrue(productId)
                 .orElseThrow(() -> new NotFoundException("Ürün bulunamadı")));
+    }
+
+    /**
+     * Herkese açık liste. Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir;
+     * istemci tek istekte bütün tabloyu isteyemez.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummaryResponse> listActive(UUID categoryId, ProductSort sort, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort.toSort());
+        if (categoryId == null) {
+            return PageResponse.from(productRepository.findActiveSummaries(pageable));
+        }
+        return PageResponse.from(productRepository.findActiveSummariesByCategoryIds(
+                categoryService.withDescendants(categoryId), pageable));
     }
 
     @Transactional(readOnly = true)
