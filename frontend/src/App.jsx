@@ -3,8 +3,10 @@ import { RequireAuth } from './auth/RequireAuth'
 import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { CategoryPage } from './pages/CategoryPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProductPage } from './pages/ProductPage'
 import { SellerPage } from './pages/SellerPage'
 
 export default function App() {
@@ -17,6 +19,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="kategori/:slug" element={<CategoryPage />} />
+        <Route path="urun/:id" element={<ProductPage />} />
         <Route
           path="hesabim"
           element={
