@@ -1,4 +1,5 @@
-import { useAuth } from '../auth/useAuth'
+import { useEffect, useState } from 'react'
+import { api } from '../api/client'
 
 const ROLE_LABELS = {
   customer: 'Müşteri',
@@ -7,17 +8,34 @@ const ROLE_LABELS = {
 }
 
 export function AccountPage() {
-  const { user } = useAuth()
-  const roles = user.roles.filter((role) => role in ROLE_LABELS).map((role) => ROLE_LABELS[role])
+  const [profile, setProfile] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    api
+      .get('/me')
+      .then((data) => active && setProfile(data))
+      .catch((err) => active && setError(err.message))
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (error) return <p className="notice notice-error">{error}</p>
+  if (!profile) return <p className="notice">Yükleniyor…</p>
+
+  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ')
+  const roles = profile.roles.map((role) => ROLE_LABELS[role] ?? role)
 
   return (
     <section>
       <h1>Hesabım</h1>
       <dl className="details">
         <dt>Ad</dt>
-        <dd>{user.name}</dd>
+        <dd>{fullName || '-'}</dd>
         <dt>E-posta</dt>
-        <dd>{user.email}</dd>
+        <dd>{profile.email}</dd>
         <dt>Roller</dt>
         <dd>{roles.length > 0 ? roles.join(', ') : '-'}</dd>
       </dl>
