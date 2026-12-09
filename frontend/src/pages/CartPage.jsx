@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { useAuth } from '../auth/useAuth'
+import { useCart } from '../cart/useCart'
+import { ErrorState } from '../components/ErrorState'
+import { ImageSlot } from '../components/ImageSlot'
+import { formatPrice } from '../utils/format'
+
+// Backend'deki kalem sınırıyla aynı (CartService.MAX_QUANTITY_PER_ITEM).
+const MAX_QUANTITY_PER_ITEM = 10
+
+export function CartPage() {
+  const { status, cart, error, reload } = useCart()
+
+  if (status === 'error') return <ErrorState message={error} onRetry={reload} />
+
+  return (
+    <>
+      <h1 className="page-title">Sepetim</h1>
+      {status === 'loading' ? <CartSkeleton /> : cart.items.length === 0 ? <EmptyCart /> : <CartContents cart={cart} />}
+    </>
+  )
+}
+
+function CartContents({ cart }) {
+  const { authenticated } = useAuth()
+  const [actionError, setActionError] = useState(null)
+
+  return (
+    <div className="cart">
+      <section aria-label="Sepetteki ürünler">
+        {actionError && (
+          <p className="cart-error" role="alert">
+            {actionError}
+          </p>
+        )}
+        <ul className="cart-items">
+          {cart.items.map((item) => (
+            <CartItem key={item.variantId} item={item} onError={setActionError} />
+          ))}
+        </ul>
+      </section>
+
+      <aside className="cart-summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Sipariş özeti</h2>
+        <dl>
+          <div>
+            <dt>Ürün adedi</dt>
+            <dd>{cart.totalQuantity}</dd>
+          </div>
+          <div className="cart-summary-total">
+            <dt>Toplam</dt>
+            <dd>{formatPrice(cart.totalPrice)}</dd>
+          </div>
+        </dl>
+        {!authenticated && (
+          <p className="cart-summary-note">Giriş yaptığınızda sepetiniz hesabınıza aktarılır.</p>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function CartItem({ item, onError }) {
+  const { updateQuantity, removeItem } = useCart()
+  const [busy, setBusy] = useState(false)
+
+  // Satılabilir adetten fazlası seçilemez; sepetteki adet stoktan fazlaysa yine de listede görünür.
+  const maxQuantity = Math.max(Math.min(MAX_QUANTITY_PER_ITEM, item.available), item.quantity)
+  const options = Array.from({ length: maxQuantity }, (_, i) => i + 1)
+  const outOfStock = item.available === 0
+  const overStock = !outOfStock && item.quantity > item.available
+
+  const run = (action) => {
+    setBusy(true)
+    onError(null)
+    action()
+      .catch((err) => onError(err.message))
+      .finally(() => setBusy(false))
+  }
+
+  return (
+    <li className="cart-item" aria-busy={busy}>
+      <Link to={`/urun/${item.productId}`} className="cart-item-image" tabIndex={-1} aria-hidden="true">
+        <ImageSlot src={item.imageUrl} alt="" size="thumb" />
+      </Link>
+
+      <div className="cart-item-info">
+        <Link to={`/urun/${item.productId}`} className="cart-item-name">
+          {item.productName}
+        </Link>
+        <span className="cart-item-variant">{item.variantName}</span>
+        <span className="cart-item-unit">{formatPrice(item.unitPrice)}</span>
+        {outOfStock && <span className="text-error">Bu ürün şu an stokta yok.</span>}
+        {overStock && <span className="text-error">Stokta {item.available} adet kaldı.</span>}
+      </div>
+
+      <div className="cart-item-actions">
+        <label className="cart-item-quantity">
+          <span>Adet</span>
+          <select
+            value={item.quantity}
+            disabled={busy}
+            onChange={(e) => run(() => updateQuantity(item.variantId, Number(e.target.value)))}
+          >
+            {options.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="button-link"
+          disabled={busy}
+          onClick={() => run(() => removeItem(item.variantId))}
+        >
+          Kaldır<span className="visually-hidden">: {item.productName}</span>
+        </button>
+      </div>
+
+      <p className="cart-item-total">{formatPrice(item.lineTotal)}</p>
+    </li>
+  )
+}
+
+function EmptyCart() {
+  return (
+    <div className="state-box cart-empty">
+      <h2>Sepetiniz boş</h2>
+      <p>Beğendiğiniz ürünleri sepete ekleyin, burada görünsünler.</p>
+      <Link to="/" className="button button-secondary">
+        Alışverişe başla
+      </Link>
+    </div>
+  )
+}
+
+function CartSkeleton() {
+  return (
+    <div className="cart" aria-hidden="true">
+      <ul className="cart-items">
+        {[0, 1].map((n) => (
+          <li key={n} className="cart-item">
+            <div className="image-slot image-slot-thumb skeleton" />
+            <div className="cart-item-info">
+              <span className="skeleton skeleton-line title" />
+              <span className="skeleton skeleton-line short" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
