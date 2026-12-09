@@ -9,6 +9,12 @@ spring:
     url: jdbc:postgresql://localhost:5432/${POSTGRES_DB}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Redis cevap vermezse istek 2 saniyede vazgeçer (varsayılan 60 saniye).
+      timeout: 2s
   security:
     oauth2:
       resourceserver:

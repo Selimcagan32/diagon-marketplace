@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
+import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
+import { CartIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
@@ -90,6 +92,8 @@ function ProductDetail({ product }) {
                 </fieldset>
               )}
 
+              <AddToCart key={variant.id} variantId={variant.id} />
+
               <p className="product-sku">
                 Stok kodu <span>{variant.sku}</span>
               </p>
@@ -121,6 +125,36 @@ function ProductDetail({ product }) {
         </div>
       </article>
     </>
+  )
+}
+
+// Seçili varyantı sepete ekler. Varyant değişince (key) durum sıfırlanır.
+function AddToCart({ variantId }) {
+  const { addItem } = useCart()
+  const [state, setState] = useState({ status: 'idle', message: null })
+
+  const add = () => {
+    setState({ status: 'saving', message: null })
+    addItem(variantId, 1)
+      .then(() => setState({ status: 'added', message: null }))
+      .catch((err) => setState({ status: 'error', message: err.message }))
+  }
+
+  return (
+    <div className="add-to-cart">
+      <button type="button" className="button button-primary" onClick={add} disabled={state.status === 'saving'}>
+        <CartIcon />
+        {state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
+      </button>
+      <p className="add-to-cart-status" role="status">
+        {state.status === 'added' && (
+          <>
+            Sepete eklendi. <Link to="/sepet">Sepete git</Link>
+          </>
+        )}
+        {state.status === 'error' && <span className="text-error">{state.message}</span>}
+      </p>
+    </div>
   )
 }
 

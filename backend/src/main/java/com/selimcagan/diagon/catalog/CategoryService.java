@@ -1,7 +1,10 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.common.config.CacheNames;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,8 +35,9 @@ public class CategoryService {
 
     /**
      * Bütün kategoriler tek sorguda okunur, üst kategoriye göre gruplanır ve
-     * köklerden başlayarak iç içe ağaç kurulur.
+     * köklerden başlayarak iç içe ağaç kurulur. Ağaç her sayfada istendiği için Redis'te önbelleğe alınır.
      */
+    @Cacheable(cacheNames = CacheNames.CATEGORY_TREE, key = "'all'")
     @Transactional(readOnly = true)
     public List<CategoryTreeResponse> tree() {
         Map<UUID, List<Category>> childrenByParent = new HashMap<>();
@@ -54,6 +58,7 @@ public class CategoryService {
                 .toList();
     }
 
+    @CacheEvict(cacheNames = CacheNames.CATEGORY_TREE, allEntries = true)
     @Transactional
     public CategoryResponse create(CategoryRequest request) {
         requireParentExists(request.parentId());
@@ -64,6 +69,7 @@ public class CategoryService {
         return CategoryResponse.from(saveAndFlush(category));
     }
 
+    @CacheEvict(cacheNames = CacheNames.CATEGORY_TREE, allEntries = true)
     @Transactional
     public CategoryResponse update(UUID categoryId, CategoryRequest request) {
         Category category = find(categoryId);
@@ -77,6 +83,7 @@ public class CategoryService {
     }
 
     /** Alt kategorisi ya da ürünü olan kategori silinemez; önce onlar taşınmalı. */
+    @CacheEvict(cacheNames = CacheNames.CATEGORY_TREE, allEntries = true)
     @Transactional
     public void delete(UUID categoryId) {
         Category category = find(categoryId);

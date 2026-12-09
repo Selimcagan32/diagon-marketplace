@@ -1,6 +1,8 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
+import { CartIcon } from './Icons'
 
 export function Layout() {
   return (
@@ -58,12 +60,31 @@ function CategoryNav() {
   )
 }
 
+// Sepet bağlantısı misafire de görünür; sayı sepetteki toplam adettir.
+function CartLink() {
+  const { itemCount } = useCart()
+  const label = itemCount > 0 ? `Sepet, ${itemCount} ürün` : 'Sepet, boş'
+
+  return (
+    <NavLink to="/sepet" className="rail-link rail-cart" aria-label={label}>
+      <CartIcon />
+      <span aria-hidden="true">Sepet</span>
+      {itemCount > 0 && (
+        <span className="rail-cart-count" aria-hidden="true">
+          {itemCount}
+        </span>
+      )}
+    </NavLink>
+  )
+}
+
 function AccountActions() {
   const { authenticated, user, hasRole, login, register, logout } = useAuth()
 
   if (!authenticated) {
     return (
       <div className="rail-actions">
+        <CartLink />
         <button type="button" className="rail-button" onClick={() => login()}>
           Giriş yap
         </button>
@@ -76,6 +97,7 @@ function AccountActions() {
 
   return (
     <div className="rail-actions">
+      <CartLink />
       {hasRole('seller') && (
         <NavLink to="/satici" className="rail-link">
           Satıcı paneli
