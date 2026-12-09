@@ -19,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class StockServiceTest {
 
-    /** V7 ile 20 adet stok verilen demo varyant (Nova X5, 128 GB). */
-    private static final UUID SEEDED_VARIANT = UUID.fromString("bf13bd0b-aab8-52f7-b7bc-99875713877d");
+    /** V10 ile 20 adet stok verilen demo varyant (iPhone 17 Pro Max, 256 GB). */
+    private static final UUID SEEDED_VARIANT = UUID.fromString("416e45f5-9401-5837-a14a-53aad40c4424");
 
     @Autowired
     private StockApi stockApi;

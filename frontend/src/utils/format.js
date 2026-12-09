@@ -8,9 +8,65 @@ export function formatPrice(value) {
   return priceFormatter.format(Number(value))
 }
 
-// "kumas_turu" -> "Kumaş türü" gibi tam çeviri yapılamaz; anahtar okunur hale getirilir.
+// Özellik anahtarları ASCII ve camelCase tutulur; bilinenler Türkçe etiketle gösterilir.
+const ATTRIBUTE_LABELS = {
+  adet: 'Adet',
+  agirlik: 'Ağırlık',
+  baglanti: 'Bağlantı',
+  basSayisi: 'Baş sayısı',
+  batarya: 'Batarya',
+  beden: 'Beden',
+  cap: 'Çap',
+  depolama: 'Depolama',
+  dil: 'Dil',
+  direnc: 'Direnç',
+  dpi: 'DPI',
+  duy: 'Duy',
+  ekran: 'Ekran (inç)',
+  ekranKarti: 'Ekran kartı',
+  guc: 'Güç',
+  hacim: 'Hacim',
+  hafiza: 'Hafıza',
+  isik: 'Işık',
+  islemci: 'İşlemci',
+  isletimSistemi: 'İşletim sistemi',
+  kalinlik: 'Kalınlık',
+  kalip: 'Kalıp',
+  kapak: 'Kapak',
+  katlanabilir: 'Katlanabilir',
+  katman: 'Katman',
+  kisi: 'Kişi',
+  kitapSayisi: 'Kitap sayısı',
+  konforSicakligi: 'Konfor sıcaklığı',
+  kumas: 'Kumaş',
+  maksimumHiz: 'Maksimum hız',
+  malzeme: 'Malzeme',
+  marka: 'Marka',
+  model: 'Model',
+  montaj: 'Montaj',
+  motor: 'Motor',
+  numara: 'Numara',
+  parca: 'Parça',
+  ram: 'RAM',
+  renk: 'Renk',
+  sayfa: 'Sayfa',
+  taban: 'Taban',
+  tasimaKapasitesi: 'Taşıma kapasitesi',
+  tur: 'Tür',
+  uzunluk: 'Uzunluk',
+  yakit: 'Yakıt',
+  yayinevi: 'Yayınevi',
+  yazar: 'Yazar',
+  yukseklik: 'Yükseklik',
+}
+
+// Bilinmeyen anahtar okunur hale getirilir: "kumas_turu" / "kumasTuru" -> "Kumas turu".
 export function formatAttributeName(key) {
-  const text = key.replaceAll('_', ' ')
+  if (Object.hasOwn(ATTRIBUTE_LABELS, key)) return ATTRIBUTE_LABELS[key]
+  const text = key
+    .replaceAll('_', ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLocaleLowerCase('tr-TR')
   return text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1)
 }
 

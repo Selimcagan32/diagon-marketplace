@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useCategories } from '../catalog/useCategories'
 import { useProducts } from '../catalog/useProducts'
@@ -69,6 +70,20 @@ function CategoryProducts({ category }) {
   const page = Math.max(0, Number.parseInt(params.get('sayfa') ?? '1', 10) - 1 || 0)
 
   const { status, data, error, retry } = useProducts({ categoryId: category.id, sort, page, size: PAGE_SIZE })
+  // Son sayfadan ötesi istendiyse (ör. ?sayfa=9) ilk sayfaya dönülür; geçmişe yeni kayıt eklenmez.
+  const pastLastPage = status === 'ready' && data.content.length === 0 && data.totalElements > 0
+
+  useEffect(() => {
+    if (!pastLastPage) return
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('sayfa')
+        return next
+      },
+      { replace: true },
+    )
+  }, [pastLastPage, setParams])
 
   const update = (changes) => {
     const next = new URLSearchParams(params)
@@ -100,9 +115,9 @@ function CategoryProducts({ category }) {
         </label>
       </header>
 
-      {status === 'loading' && <ProductGridSkeleton count={PAGE_SIZE} />}
+      {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
       {status === 'error' && <ErrorState message={error} onRetry={retry} />}
-      {status === 'ready' && data.content.length === 0 && (
+      {status === 'ready' && data.totalElements === 0 && (
         <div className="state-box">
           <h2>Bu kategoride henüz ürün yok</h2>
           <p>Satıcılar ürün ekledikçe burada listelenecek.</p>
