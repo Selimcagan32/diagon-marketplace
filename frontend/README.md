@@ -4,14 +4,14 @@ React + Vite arayüzü. Giriş Keycloak üzerinden (Authorization Code + PKCE) y
 
 ## Çalıştırma
 
-Önce ana klasörde `docker compose up -d` ile Keycloak açılmalı.
+Önce ana klasörde `docker compose up -d` ile Keycloak, ardından backend (`http://localhost:8080`) açılmalı.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Uygulama `http://localhost:5173` adresinde açılır.
+Uygulama `http://localhost:5173` adresinde açılır. `/api` ile başlayan istekleri Vite backend'e aktarır.
 
 ## Ayarlar
 
