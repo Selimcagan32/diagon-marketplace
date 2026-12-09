@@ -62,6 +62,24 @@ public class StockReservation {
         this.status = ReservationStatus.ACTIVE;
     }
 
+    /** Ödeme geldi. Sadece ACTIVE rezervasyon kesinleşir. */
+    void commit() {
+        requireActive();
+        this.status = ReservationStatus.COMMITTED;
+    }
+
+    /** Sipariş iptal edildi ya da süre doldu. Sadece ACTIVE rezervasyon serbest kalır. */
+    void release() {
+        requireActive();
+        this.status = ReservationStatus.RELEASED;
+    }
+
+    private void requireActive() {
+        if (status != ReservationStatus.ACTIVE) {
+            throw new IllegalStateException("Rezervasyon " + status + " durumunda, değiştirilemez");
+        }
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();

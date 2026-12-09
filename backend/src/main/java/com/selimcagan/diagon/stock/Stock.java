@@ -65,6 +65,37 @@ public class Stock {
         return quantity - reserved;
     }
 
+    public boolean canReserve(int amount) {
+        return amount > 0 && amount <= available();
+    }
+
+    /** Sipariş anında adet ayrılır; depodaki toplam henüz değişmez. */
+    void reserve(int amount) {
+        if (!canReserve(amount)) {
+            throw new BusinessException("INSUFFICIENT_STOCK", "Yeterli stok yok");
+        }
+        this.reserved += amount;
+    }
+
+    /** Ödeme geldi: ayrılan adet depodan çıkar. */
+    void commitReserved(int amount) {
+        requireReserved(amount);
+        this.reserved -= amount;
+        this.quantity -= amount;
+    }
+
+    /** Sipariş iptal edildi ya da süre doldu: ayrılan adet tekrar satılabilir olur. */
+    void releaseReserved(int amount) {
+        requireReserved(amount);
+        this.reserved -= amount;
+    }
+
+    private void requireReserved(int amount) {
+        if (amount <= 0 || amount > reserved) {
+            throw new IllegalStateException("Ayrılmış adetten fazlası işlenemez");
+        }
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
