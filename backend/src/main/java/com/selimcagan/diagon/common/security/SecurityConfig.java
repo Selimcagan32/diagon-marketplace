@@ -33,6 +33,8 @@ public class SecurityConfig {
                                 "/api/v1/categories/**",
                                 "/api/v1/products/**",
                                 "/api/v1/search/**").permitAll()
+                        // Sepet birleştirme kullanıcı sepetine yazar; giriş ister.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/cart/merge").authenticated()
                         .requestMatchers("/api/v1/cart/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/seller/**").hasRole("SELLER")
