@@ -6,10 +6,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -91,6 +95,32 @@ public class CategoryService {
         if (!categoryRepository.existsById(categoryId)) {
             throw new NotFoundException("Kategori bulunamadı");
         }
+    }
+
+    /**
+     * Kategori filtresi için: verilen kategori ve bütün alt kategorileri.
+     * "Kitap" seçilince "Roman" altındaki ürünler de listelenir.
+     * Kategoriler tek sorguda okunur, ağaç bellekte aşağı doğru taranır.
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> withDescendants(UUID categoryId) {
+        requireExists(categoryId);
+        Map<UUID, List<UUID>> childIdsByParent = new HashMap<>();
+        for (Category category : categoryRepository.findAll()) {
+            if (category.getParentId() != null) {
+                childIdsByParent.computeIfAbsent(category.getParentId(), key -> new ArrayList<>())
+                        .add(category.getId());
+            }
+        }
+        Set<UUID> result = new HashSet<>();
+        Deque<UUID> toVisit = new ArrayDeque<>();
+        toVisit.add(categoryId);
+        while (!toVisit.isEmpty()) {
+            UUID current = toVisit.poll();
+            result.add(current);
+            toVisit.addAll(childIdsByParent.getOrDefault(current, List.of()));
+        }
+        return result;
     }
 
     private void requireParentExists(UUID parentId) {
