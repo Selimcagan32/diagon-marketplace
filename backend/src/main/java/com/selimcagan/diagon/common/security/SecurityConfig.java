@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
+                        // API dokümantasyonu (Swagger UI) herkese açık.
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Misafir ürünleri görebilir ve sepet kullanabilir.
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories/**",
