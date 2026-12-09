@@ -1,0 +1,58 @@
+-- Ürün görselleri. Dosyalar frontend/public/images/products altında;
+-- kaynakları ve fotoğrafçıları frontend/public/images/products/KAYNAKLAR.md dosyasında.
+ALTER TABLE catalog.products ADD COLUMN image_url VARCHAR(300);
+
+UPDATE catalog.products AS p
+SET image_url = v.image_url
+FROM (VALUES
+    ('94c4c848-7516-56c9-8783-cd6553e9f210'::uuid, '/images/products/nova-x5.webp'),
+    ('b059f78a-b48d-50d0-8645-73a7c883ea53'::uuid, '/images/products/nova-x7-pro.webp'),
+    ('770c1dcf-d3ce-505c-a1aa-720f333bf6c9'::uuid, '/images/products/orbit-a2.webp'),
+    ('8267d199-30fa-50d5-849d-9f0e0ddca7a3'::uuid, '/images/products/orbit-a4.webp'),
+    ('8ba199cd-2bce-58a5-bb7e-c744be3223d9'::uuid, '/images/products/pixo-s1.webp'),
+    ('0d30574f-c457-5ad4-8354-39a8d370327e'::uuid, '/images/products/atlas-g5.webp'),
+    ('ddc2fd72-d10c-51b7-97d3-d145fbfdc62a'::uuid, '/images/products/atlas-l3.webp'),
+    ('f6f5fb61-cc99-5164-ae5b-5f65aa6b35e3'::uuid, '/images/products/kuzey-book-14.webp'),
+    ('e12112a1-f5ff-55ae-820e-ed391883a52f'::uuid, '/images/products/kuzey-book-16-pro.webp'),
+    ('9c84291a-b54f-5b70-ab55-41fdd78baa14'::uuid, '/images/products/kablosuz-mouse.webp'),
+    ('e5f3199c-1fef-5f65-937e-9ed1b3964632'::uuid, '/images/products/gen-bencildir.webp'),
+    ('93d0fcfa-8e8a-57ae-b111-f204bf22c4dd'::uuid, '/images/products/hizli-ve-yavas-dusunme.webp'),
+    ('7a9874ab-7203-59c8-8fd9-1124837bf453'::uuid, '/images/products/ince-memed-1.webp'),
+    ('d7638a12-8d84-53f3-ab5e-5819eb84d3c6'::uuid, '/images/products/kozmos.webp'),
+    ('bdea7aa0-aa3d-5a50-ac2b-bc09839fd0c9'::uuid, '/images/products/kurk-mantolu-madonna.webp'),
+    ('bdd09f6c-74eb-518c-bb0a-bdb9d563b62f'::uuid, '/images/products/saatleri-ayarlama-enstitusu.webp'),
+    ('7c08f5bc-971d-524c-9035-d11429bc16fa'::uuid, '/images/products/sapiens.webp'),
+    ('88620848-ae26-5163-8d9a-1649b84c795b'::uuid, '/images/products/suc-ve-ceza.webp'),
+    ('27f789fe-fc64-57b5-b63f-2970510d733c'::uuid, '/images/products/tutunamayanlar.webp'),
+    ('39bd2053-286f-5a5b-b8da-c7e1acd29186'::uuid, '/images/products/tisort-beyaz.webp'),
+    ('a09eb0ad-566d-5e05-beb1-a8dd62843c37'::uuid, '/images/products/tisort-siyah.webp'),
+    ('6c891b6f-ce62-5d6a-8b90-326e048af625'::uuid, '/images/products/tisort-baskili-yesil.webp'),
+    ('6157a415-6053-58f1-81f8-8038ae1cff1b'::uuid, '/images/products/tisort-oversize-gri.webp'),
+    ('a179e494-03d1-54c0-9077-019971772b4b'::uuid, '/images/products/polo-lacivert.webp'),
+    ('6a36f4ea-19c3-5f5c-b50a-acceeec5b869'::uuid, '/images/products/sneaker-beyaz.webp'),
+    ('8cd6662e-6058-56b9-b281-215ba5421f92'::uuid, '/images/products/kosu-ayakkabisi-r1.webp'),
+    ('32fdd846-415c-54f0-9532-fa72cf412a5f'::uuid, '/images/products/keten-ayakkabi-lacivert.webp'),
+    ('cccd728d-9eb9-5c72-92fd-f2b7cdc74859'::uuid, '/images/products/ev-terligi.webp'),
+    ('5da53f1c-5498-5d72-80fd-8bd9c5365a5d'::uuid, '/images/products/yuruyus-botu-t2.webp'),
+    ('23f5c7b1-a4d6-5c36-8a4e-a5b0e61721eb'::uuid, '/images/products/bicak-seti.webp'),
+    ('80136a32-dc51-58bd-8025-a5405a21da59'::uuid, '/images/products/cam-saklama-kabi.webp'),
+    ('b00fd7e2-32ff-58f1-bec2-c3bbbabf111b'::uuid, '/images/products/french-press.webp'),
+    ('80323ca6-6f22-5eb9-a1b5-1f1e43e08a7d'::uuid, '/images/products/granit-tava.webp'),
+    ('fad9b5e0-1550-5cec-a531-4755737f8fb5'::uuid, '/images/products/caydanlik-takimi.webp'),
+    ('6c94ed07-586d-5810-9323-f956609e6b17'::uuid, '/images/products/lambader.webp'),
+    ('ea6f683b-c2b1-5039-930b-8c1afc897070'::uuid, '/images/products/led-masa-lambasi.webp'),
+    ('0b195c5b-635e-51e3-a395-8ea02425ca0b'::uuid, '/images/products/avize.webp'),
+    ('b5e438ed-d552-5c83-bf91-13b1958d20c9'::uuid, '/images/products/rgb-serit-led.webp'),
+    ('ba5341f5-327d-540a-b3e5-3ebad294f63a'::uuid, '/images/products/gece-lambasi.webp'),
+    ('e6b02519-b5b8-5a85-83be-a767c71f0715'::uuid, '/images/products/dambil-seti.webp'),
+    ('948a58d4-20dd-5b6a-b2ed-6d1a26a0292c'::uuid, '/images/products/direnc-bandi.webp'),
+    ('12e73b4d-0c98-5536-b77e-c7ec03e92ff8'::uuid, '/images/products/atlama-ipi.webp'),
+    ('2e52f79b-ab50-55e5-a7e0-862bde5ad363'::uuid, '/images/products/yoga-mati.webp'),
+    ('b87b05f4-70d1-58a8-a700-7df85bde5774'::uuid, '/images/products/celik-matara.webp'),
+    ('20aa2609-0e38-56f2-b2d6-597e541be785'::uuid, '/images/products/kamp-cadiri.webp'),
+    ('8e502f22-f9f5-52e6-a0a1-1ea919c2b24f'::uuid, '/images/products/kamp-sandalyesi.webp'),
+    ('bedefbaa-9dd9-5aeb-922c-bd3828be1e89'::uuid, '/images/products/kamp-ocagi.webp'),
+    ('0dd746e8-7570-5ccc-a87c-5376af62d31f'::uuid, '/images/products/kafa-lambasi.webp'),
+    ('9dc6c911-6351-5c12-8b51-e3fad78073ba'::uuid, '/images/products/uyku-tulumu.webp')
+) AS v (id, image_url)
+WHERE p.id = v.id;
