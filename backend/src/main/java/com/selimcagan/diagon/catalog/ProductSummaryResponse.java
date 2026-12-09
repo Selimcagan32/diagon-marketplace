@@ -12,6 +12,7 @@ public record ProductSummaryResponse(
         UUID id,
         String name,
         UUID categoryId,
+        String imageUrl,
         BigDecimal minPrice,
         Instant createdAt
 ) {

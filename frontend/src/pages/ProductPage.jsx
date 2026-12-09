@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router'
+import { api } from '../api/client'
+import { useCategories } from '../catalog/useCategories'
+import { Breadcrumbs } from '../components/Breadcrumbs'
+import { ErrorState } from '../components/ErrorState'
+import { ImageSlot } from '../components/ImageSlot'
+import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
+import { NotFoundPage } from './NotFoundPage'
+
+export function ProductPage() {
+  const { id } = useParams()
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState({ key: null, status: 'loading', product: null, error: null })
+  const key = `${id}|${attempt}`
+
+  useEffect(() => {
+    let active = true
+    api
+      .get(`/products/${id}`)
+      .then((product) => active && setResult({ key, status: 'ready', product, error: null }))
+      .catch(
+        (err) =>
+          active &&
+          setResult({ key, status: err.status === 404 ? 'missing' : 'error', product: null, error: err.message }),
+      )
+    return () => {
+      active = false
+    }
+  }, [key, id])
+
+  const state = result.key === key ? result : { status: 'loading' }
+
+  if (state.status === 'missing') return <NotFoundPage />
+  if (state.status === 'error') return <ErrorState message={state.error} onRetry={() => setAttempt((n) => n + 1)} />
+  if (state.status === 'loading') return <ProductSkeleton />
+
+  return <ProductDetail key={state.product.id} product={state.product} />
+}
+
+function cheapestVariant(variants) {
+  return variants.reduce((min, v) => (Number(v.price) < Number(min.price) ? v : min), variants[0])
+}
+
+function ProductDetail({ product }) {
+  const { pathOf } = useCategories()
+  const [selectedId, setSelectedId] = useState(() => cheapestVariant(product.variants)?.id)
+  const variant = product.variants.find((v) => v.id === selectedId)
+  const path = pathOf(product.categoryId)
+
+  const attributes = Object.entries({ ...product.attributes, ...(variant?.attributes ?? {}) })
+
+  return (
+    <>
+      <Breadcrumbs
+        items={[
+          { label: 'Ana sayfa', to: '/' },
+          ...path.map((node) => ({ label: node.name, to: `/kategori/${node.slug}` })),
+          { label: product.name },
+        ]}
+      />
+      <article className="product">
+        <ImageSlot size="detail" src={product.imageUrl} alt={product.name} label={path.at(-1)?.name} />
+
+        <div className="product-info">
+          <h1 className="page-title">{product.name}</h1>
+
+          {variant ? (
+            <>
+              <p className="product-price">{formatPrice(variant.price)}</p>
+
+              {product.variants.length > 1 && (
+                <fieldset className="variant-picker">
+                  <legend>Seçenek</legend>
+                  <div className="variant-options">
+                    {product.variants.map((v) => (
+                      <label key={v.id} className="variant-option">
+                        <input
+                          type="radio"
+                          name="variant"
+                          value={v.id}
+                          checked={v.id === selectedId}
+                          onChange={() => setSelectedId(v.id)}
+                        />
+                        <span className="variant-name">{v.name}</span>
+                        <span className="variant-price">{formatPrice(v.price)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              <p className="product-sku">
+                Stok kodu <span>{variant.sku}</span>
+              </p>
+            </>
+          ) : (
+            <p className="product-unavailable">Bu ürün şu an satışta değil.</p>
+          )}
+
+          {product.description && (
+            <section className="product-section" aria-labelledby="description-title">
+              <h2 id="description-title">Açıklama</h2>
+              <p>{product.description}</p>
+            </section>
+          )}
+
+          {attributes.length > 0 && (
+            <section className="product-section" aria-labelledby="attributes-title">
+              <h2 id="attributes-title">Özellikler</h2>
+              <dl className="attributes">
+                {attributes.map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{formatAttributeName(key)}</dt>
+                    <dd>{formatAttributeValue(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+        </div>
+      </article>
+    </>
+  )
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="product" aria-hidden="true">
+      <div className="image-slot image-slot-detail skeleton" />
+      <div className="product-info">
+        <span className="skeleton skeleton-line title" />
+        <span className="skeleton skeleton-line price" />
+        <span className="skeleton skeleton-line" />
+        <span className="skeleton skeleton-line" />
+      </div>
+    </div>
+  )
+}

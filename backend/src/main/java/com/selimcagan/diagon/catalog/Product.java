@@ -56,6 +56,10 @@ public class Product {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    /** Ürün görselinin yolu (ör. /images/products/nova-x5.webp); görseli olmayan üründe null. */
+    @Column(name = "image_url", length = 300)
+    private String imageUrl;
+
     /** Ürün kaydedilince varyantları da kaydedilir; listeden çıkan varyant silinir. */
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt ASC")
@@ -135,6 +139,10 @@ public class Product {
 
     public boolean isActive() {
         return active;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
     }
 
     /** Dışarıya salt okunur liste; varyant eklemek için addVariant kullanılır. */
