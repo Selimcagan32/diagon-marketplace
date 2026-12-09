@@ -3,6 +3,8 @@ package com.selimcagan.diagon.catalog;
 import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.stock.StockApi;
+import com.selimcagan.diagon.stock.StockLevel;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,10 +25,12 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
+    private final StockApi stockApi;
 
-    public ProductService(ProductRepository productRepository, CategoryService categoryService) {
+    public ProductService(ProductRepository productRepository, CategoryService categoryService, StockApi stockApi) {
         this.productRepository = productRepository;
         this.categoryService = categoryService;
+        this.stockApi = stockApi;
     }
 
     /** Herkese açık ürün detayı; pasif ürün "bulunamadı" olarak döner. */
@@ -104,6 +108,22 @@ public class ProductService {
         variant.update(request.sku(), request.name(), request.price(), request.attributes());
         flush();
         return VariantResponse.from(variant);
+    }
+
+    @Transactional(readOnly = true)
+    public StockLevel getVariantStock(UUID sellerId, UUID productId, UUID variantId) {
+        return stockApi.getLevel(findOwnedVariant(sellerId, productId, variantId).getId());
+    }
+
+    /** Sahiplik catalog'da kontrol edilir; stok modülü varyantın kime ait olduğunu bilmez. */
+    @Transactional
+    public StockLevel updateVariantStock(UUID sellerId, UUID productId, UUID variantId, int quantity) {
+        return stockApi.setQuantity(findOwnedVariant(sellerId, productId, variantId).getId(), quantity);
+    }
+
+    private ProductVariant findOwnedVariant(UUID sellerId, UUID productId, UUID variantId) {
+        return findOwned(sellerId, productId).findVariant(variantId)
+                .orElseThrow(() -> new NotFoundException("Varyant bulunamadı"));
     }
 
     /** Sahiplik kontrolü: başkasının ürünü "bulunamadı" olarak döner. */
