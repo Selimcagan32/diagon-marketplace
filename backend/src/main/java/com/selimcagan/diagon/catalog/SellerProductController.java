@@ -2,6 +2,7 @@ package com.selimcagan.diagon.catalog;
 
 import com.selimcagan.diagon.common.api.ApiResponse;
 import com.selimcagan.diagon.common.security.CurrentUser;
+import com.selimcagan.diagon.stock.StockLevel;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -66,6 +67,19 @@ public class SellerProductController {
                                                       @PathVariable UUID variantId,
                                                       @Valid @RequestBody VariantRequest request) {
         return ApiResponse.ok(productService.updateVariant(sellerId(jwt), id, variantId, request));
+    }
+
+    @GetMapping("/{id}/variants/{variantId}/stock")
+    public ApiResponse<StockLevel> getStock(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                            @PathVariable UUID variantId) {
+        return ApiResponse.ok(productService.getVariantStock(sellerId(jwt), id, variantId));
+    }
+
+    @PutMapping("/{id}/variants/{variantId}/stock")
+    public ApiResponse<StockLevel> updateStock(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                               @PathVariable UUID variantId,
+                                               @Valid @RequestBody StockUpdateRequest request) {
+        return ApiResponse.ok(productService.updateVariantStock(sellerId(jwt), id, variantId, request.quantity()));
     }
 
     /** Satıcı kimliği her zaman token'dan alınır, istekten değil. */
