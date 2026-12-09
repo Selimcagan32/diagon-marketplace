@@ -1,10 +1,13 @@
 package com.selimcagan.diagon.catalog;
 
 import com.selimcagan.diagon.common.api.PageResponse;
+import com.selimcagan.diagon.common.config.CacheNames;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import com.selimcagan.diagon.stock.StockApi;
 import com.selimcagan.diagon.stock.StockLevel;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,7 +36,11 @@ public class ProductService {
         this.stockApi = stockApi;
     }
 
-    /** Herkese açık ürün detayı; pasif ürün "bulunamadı" olarak döner. */
+    /**
+     * Herkese açık ürün detayı; pasif ürün "bulunamadı" olarak döner.
+     * Cevap Redis'te önbelleğe alınır; hata (404) önbelleğe girmez.
+     */
+    @Cacheable(cacheNames = CacheNames.PRODUCTS, key = "#productId")
     @Transactional(readOnly = true)
     public ProductResponse getActive(UUID productId) {
         return ProductResponse.from(productRepository.findByIdAndActiveTrue(productId)
@@ -80,6 +87,7 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
+    @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#productId")
     @Transactional
     public ProductResponse update(UUID sellerId, UUID productId, ProductUpdateRequest request) {
         Product product = findOwned(sellerId, productId);
@@ -91,6 +99,7 @@ public class ProductService {
     }
 
     /** Ürün zaten yönetilen (managed) durumda; yeni varyant flush sırasında cascade ile kaydedilir. */
+    @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#productId")
     @Transactional
     public VariantResponse addVariant(UUID sellerId, UUID productId, VariantRequest request) {
         Product product = findOwned(sellerId, productId);
@@ -100,6 +109,7 @@ public class ProductService {
         return VariantResponse.from(variant);
     }
 
+    @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#productId")
     @Transactional
     public VariantResponse updateVariant(UUID sellerId, UUID productId, UUID variantId, VariantRequest request) {
         Product product = findOwned(sellerId, productId);
