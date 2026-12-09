@@ -30,7 +30,7 @@ export function AccountPage() {
 
   return (
     <section>
-      <h1>Hesabım</h1>
+      <h1 className="page-title">Hesabım</h1>
       <dl className="details">
         <dt>Ad</dt>
         <dd>{fullName || '-'}</dd>
