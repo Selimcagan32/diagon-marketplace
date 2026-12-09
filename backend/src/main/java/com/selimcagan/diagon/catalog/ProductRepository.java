@@ -35,10 +35,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
      */
     @Query(value = """
             select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
-                p.id, p.name, p.categoryId, min(v.price), p.createdAt)
+                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
             from Product p join p.variants v
             where p.active = true
-            group by p.id, p.name, p.categoryId, p.createdAt
+            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
             """,
             countQuery = "select count(p) from Product p where p.active = true")
     Page<ProductSummaryResponse> findActiveSummaries(Pageable pageable);
@@ -46,10 +46,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     /** Aynı liste, verilen kategorilerle sınırlı (seçilen kategori ve alt kategorileri). */
     @Query(value = """
             select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
-                p.id, p.name, p.categoryId, min(v.price), p.createdAt)
+                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
             from Product p join p.variants v
             where p.active = true and p.categoryId in :categoryIds
-            group by p.id, p.name, p.categoryId, p.createdAt
+            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
             """,
             countQuery = "select count(p) from Product p where p.active = true and p.categoryId in :categoryIds")
     Page<ProductSummaryResponse> findActiveSummariesByCategoryIds(@Param("categoryIds") Set<UUID> categoryIds,
