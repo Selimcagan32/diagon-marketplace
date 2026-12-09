@@ -90,6 +90,11 @@ public class ProductVariant {
         return id;
     }
 
+    /** Sadece katalog modülü içinde; dışarıya VariantInfo verilir. */
+    Product getProduct() {
+        return product;
+    }
+
     public String getSku() {
         return sku;
     }
