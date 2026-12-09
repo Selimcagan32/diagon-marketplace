@@ -1,13 +1,18 @@
 package com.selimcagan.diagon.stock;
 
+import com.selimcagan.diagon.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Gerçek veritabanıyla çalışır; her test sonunda transaction geri alınır. */
 @SpringBootTest
@@ -19,6 +24,9 @@ class StockServiceTest {
 
     @Autowired
     private StockApi stockApi;
+
+    @Autowired
+    private StockReservationRepository reservationRepository;
 
     @Test
     void variantWithoutStockRecordHasNothingAvailable() {
@@ -45,5 +53,102 @@ class StockServiceTest {
         stockApi.setQuantity(SEEDED_VARIANT, 3);
 
         assertThat(stockApi.getLevel(SEEDED_VARIANT).available()).isEqualTo(3);
+    }
+
+    @Test
+    void reserveHoldsStockForFifteenMinutes() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        Instant before = Instant.now();
+
+        stockApi.reserve(orderId, Map.of(variantId, 2));
+
+        assertThat(stockApi.getLevel(variantId)).isEqualTo(new StockLevel(variantId, 5, 2, 3));
+        StockReservation reservation = reservationRepository.findAllByOrderIdOrderByVariantId(orderId).getFirst();
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(reservation.getExpiresAt()).isAfterOrEqualTo(before.plus(Duration.ofMinutes(15)));
+    }
+
+    @Test
+    void reserveIsAllOrNothing() {
+        UUID enough = newVariantWithStock(5);
+        UUID notEnough = newVariantWithStock(1);
+        UUID orderId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> stockApi.reserve(orderId, Map.of(enough, 2, notEnough, 2)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Yeterli stok yok");
+
+        assertThat(stockApi.getLevel(enough).reserved()).isZero();
+        assertThat(stockApi.getLevel(notEnough).reserved()).isZero();
+        assertThat(reservationRepository.existsByOrderId(orderId)).isFalse();
+    }
+
+    @Test
+    void reserveFailsForVariantWithoutStockRecord() {
+        assertThatThrownBy(() -> stockApi.reserve(UUID.randomUUID(), Map.of(UUID.randomUUID(), 1)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void sameOrderCannotReserveTwice() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        stockApi.reserve(orderId, Map.of(variantId, 1));
+
+        assertThatThrownBy(() -> stockApi.reserve(orderId, Map.of(variantId, 1)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void commitRemovesReservedUnitsFromStock() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        stockApi.reserve(orderId, Map.of(variantId, 2));
+
+        stockApi.commit(orderId);
+        stockApi.commit(orderId);
+
+        assertThat(stockApi.getLevel(variantId)).isEqualTo(new StockLevel(variantId, 3, 0, 3));
+    }
+
+    @Test
+    void releaseReturnsReservedUnitsToSale() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        stockApi.reserve(orderId, Map.of(variantId, 2));
+
+        stockApi.release(orderId);
+        stockApi.release(orderId);
+
+        assertThat(stockApi.getLevel(variantId)).isEqualTo(new StockLevel(variantId, 5, 0, 5));
+    }
+
+    @Test
+    void releasedReservationCannotBeCommitted() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        stockApi.reserve(orderId, Map.of(variantId, 2));
+        stockApi.release(orderId);
+
+        assertThatThrownBy(() -> stockApi.commit(orderId))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void committedReservationCannotBeReleased() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        stockApi.reserve(orderId, Map.of(variantId, 2));
+        stockApi.commit(orderId);
+
+        assertThatThrownBy(() -> stockApi.release(orderId))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    private UUID newVariantWithStock(int quantity) {
+        UUID variantId = UUID.randomUUID();
+        stockApi.setQuantity(variantId, quantity);
+        return variantId;
     }
 }
