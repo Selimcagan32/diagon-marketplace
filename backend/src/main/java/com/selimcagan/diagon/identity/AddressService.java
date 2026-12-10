@@ -13,7 +13,7 @@ import java.util.UUID;
  * sadece o kullanıcının adresleri üzerinde çalışır.
  */
 @Service
-public class AddressService {
+public class AddressService implements AddressApi {
 
     static final int MAX_ADDRESSES_PER_USER = 10;
 
@@ -33,6 +33,12 @@ public class AddressService {
     @Transactional(readOnly = true)
     public AddressResponse get(UUID userId, UUID addressId) {
         return AddressResponse.from(findOwned(userId, addressId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AddressInfo getOwnedAddress(UUID userId, UUID addressId) {
+        return AddressInfo.from(findOwned(userId, addressId));
     }
 
     @Transactional
