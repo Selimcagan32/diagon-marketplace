@@ -1,0 +1,23 @@
+package com.selimcagan.diagon.order;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** Sipariş detayı: alt siparişler ve kalemleriyle. */
+public record OrderResponse(
+        UUID id,
+        OrderStatus status,
+        BigDecimal totalAmount,
+        ShippingAddressResponse shippingAddress,
+        List<SubOrderResponse> subOrders,
+        Instant createdAt) {
+
+    static OrderResponse from(Order order) {
+        return new OrderResponse(order.getId(), order.getStatus(), order.getTotalAmount(),
+                ShippingAddressResponse.from(order.getShippingAddress()),
+                order.getSubOrders().stream().map(SubOrderResponse::from).toList(),
+                order.getCreatedAt());
+    }
+}
