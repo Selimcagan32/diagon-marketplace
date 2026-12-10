@@ -13,6 +13,7 @@ import com.selimcagan.diagon.stock.StockApi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -44,6 +45,7 @@ public class OrderService {
     static final int MAX_PAGE_SIZE = 50;
 
     private final OrderRepository orderRepository;
+    private final SubOrderRepository subOrderRepository;
     private final CartApi cartApi;
     private final CatalogApi catalogApi;
     private final StockApi stockApi;
@@ -51,10 +53,11 @@ public class OrderService {
     private final SellerApi sellerApi;
     private final OrderProperties properties;
 
-    public OrderService(OrderRepository orderRepository, CartApi cartApi, CatalogApi catalogApi,
-                        StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
+    public OrderService(OrderRepository orderRepository, SubOrderRepository subOrderRepository, CartApi cartApi,
+                        CatalogApi catalogApi, StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
                         OrderProperties properties) {
         this.orderRepository = orderRepository;
+        this.subOrderRepository = subOrderRepository;
         this.cartApi = cartApi;
         this.catalogApi = catalogApi;
         this.stockApi = stockApi;
@@ -108,6 +111,42 @@ public class OrderService {
         return orderRepository.findByIdAndCustomerId(orderId, customerId)
                 .map(OrderResponse::from)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+    }
+
+    /**
+     * Müşteri ödenmemiş siparişini iptal eder; ayrılan stok satışa döner.
+     * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş sipariş iptal edilemez (409).
+     */
+    @Transactional
+    public OrderResponse cancelMine(UUID customerId, UUID orderId) {
+        Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.cancel();
+        stockApi.release(order.getId());
+        flushOrConflict();
+        return OrderResponse.from(order);
+    }
+
+    /** Satıcı kendi alt siparişinin durumunu ilerletir; başka satıcının alt siparişi 404 döner. */
+    @Transactional
+    public SubOrderResponse advanceSubOrder(UUID sellerId, UUID subOrderId, OrderStatus next) {
+        SubOrder subOrder = subOrderRepository.findByIdAndSellerId(subOrderId, sellerId)
+                .orElseThrow(() -> new NotFoundException("Alt sipariş bulunamadı"));
+        subOrder.advanceBySeller(next);
+        flushOrConflict();
+        return SubOrderResponse.from(subOrder);
+    }
+
+    /**
+     * Değişiklikler hemen veritabanına yazılır. Aynı siparişi başka bir istek (ödeme, iptal, satıcı)
+     * bu arada değiştirdiyse @Version çakışması yakalanır ve 409 döner.
+     */
+    private void flushOrConflict() {
+        try {
+            orderRepository.flush();
+        } catch (OptimisticLockingFailureException ex) {
+            throw new BusinessException("ORDER_CONCURRENT_UPDATE", "Sipariş aynı anda değiştirildi, tekrar deneyin");
+        }
     }
 
     /** Her satıcı için bir alt sipariş açar; alt siparişler mağaza adına, kalemler ürün adına göre sıralanır. */
