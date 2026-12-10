@@ -51,6 +51,12 @@ public class OrderController {
         return ApiResponse.ok(orderService.getMine(userId(jwt), id));
     }
 
+    /** Ödenmemiş siparişi iptal eder, ayrılan stok satışa döner. */
+    @PostMapping("/{id}/cancel")
+    public ApiResponse<OrderResponse> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return ApiResponse.ok(orderService.cancelMine(userId(jwt), id));
+    }
+
     /** Kullanıcı kimliği her zaman token'dan alınır, istekten değil. */
     private UUID userId(Jwt jwt) {
         return CurrentUser.from(jwt).id();
