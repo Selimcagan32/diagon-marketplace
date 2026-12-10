@@ -125,6 +125,28 @@ public class OrderService implements OrderApi {
         return new PayableOrder(order.getId(), order.getCustomerId(), order.getTotalAmount());
     }
 
+    /** Ödeme modülü için: ödeme onaylandı, sipariş ödendi ve stok kesinleşti. */
+    @Override
+    @Transactional
+    public void markPaid(UUID orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.markPaid();
+        stockApi.commit(order.getId());
+        flushOrConflict();
+    }
+
+    /** Ödeme modülü için: kart reddedildi, sipariş iptal ve stok serbest. */
+    @Override
+    @Transactional
+    public void cancelUnpaid(UUID orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.cancel();
+        stockApi.release(order.getId());
+        flushOrConflict();
+    }
+
     /**
      * Müşteri ödenmemiş siparişini iptal eder; ayrılan stok satışa döner.
      * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş sipariş iptal edilemez (409).
