@@ -3,12 +3,17 @@ package com.selimcagan.diagon.order;
 import com.selimcagan.diagon.common.api.ApiResponse;
 import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.security.CurrentUser;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -24,6 +29,14 @@ public class OrderController {
 
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
+    }
+
+    /** Kullanıcının sepetinden sipariş oluşturur; başarılı olursa sepet boşalır. */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<OrderResponse> create(@AuthenticationPrincipal Jwt jwt,
+                                             @Valid @RequestBody OrderCreateRequest request) {
+        return ApiResponse.ok(orderService.create(userId(jwt), request));
     }
 
     @GetMapping
