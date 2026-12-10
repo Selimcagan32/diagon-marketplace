@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -89,6 +90,33 @@ public class Order {
         SubOrder subOrder = new SubOrder(this, sellerId, sellerName, commissionRate);
         subOrders.add(subOrder);
         return subOrder;
+    }
+
+    /** Ödeme geldi: sipariş ve bütün alt siparişler PAID olur. Sadece CREATED siparişte geçerlidir. */
+    public void markPaid() {
+        status = status.transitionTo(OrderStatus.PAID);
+        subOrders.forEach(s -> s.transitionTo(OrderStatus.PAID));
+    }
+
+    /** İptal ya da süre doldu: sipariş ve bütün alt siparişler CANCELLED olur. Sadece CREATED siparişte geçerlidir. */
+    public void cancel() {
+        status = status.transitionTo(OrderStatus.CANCELLED);
+        subOrders.forEach(s -> s.transitionTo(OrderStatus.CANCELLED));
+    }
+
+    /**
+     * Ödemeden sonra ana sipariş en geride kalan alt siparişin durumunu alır.
+     * Örnek: biri SHIPPED, diğeri PREPARING ise sipariş PREPARING; hepsi DELIVERED olunca sipariş DELIVERED.
+     * Bir alt sipariş tek adım ilerlediği için en geridekinin durumu da en fazla bir adım ilerler.
+     */
+    void syncStatusFromSubOrders() {
+        OrderStatus slowest = subOrders.stream()
+                .map(SubOrder::getStatus)
+                .min(Comparator.naturalOrder())
+                .orElse(status);
+        if (slowest != status) {
+            status = status.transitionTo(slowest);
+        }
     }
 
     /** Toplam her zaman alt toplamlardan hesaplanır; elle ayarlanmaz. */

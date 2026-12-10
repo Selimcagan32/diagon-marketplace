@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.order;
 
+import com.selimcagan.diagon.common.exception.BusinessException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -111,6 +112,25 @@ public class SubOrder {
         sellerPayout = subtotal.subtract(commissionAmount);
         order.recalculateTotal();
         return item;
+    }
+
+    /** Ana sipariş ödenince ya da iptal edilince Order tarafından çağrılır. */
+    void transitionTo(OrderStatus next) {
+        status = status.transitionTo(next);
+    }
+
+    /**
+     * Satıcının alt siparişi ilerletmesi: hazırlanıyor, kargoda, teslim edildi.
+     * Satıcı ödeme ya da iptal durumunu elle veremez; geçersiz geçiş 409 döner.
+     * Ana siparişin durumu alt siparişlere göre güncellenir.
+     */
+    public void advanceBySeller(OrderStatus next) {
+        if (next != OrderStatus.PREPARING && next != OrderStatus.SHIPPED && next != OrderStatus.DELIVERED) {
+            throw new BusinessException("INVALID_STATUS_TRANSITION",
+                    "Satıcı alt siparişi sadece PREPARING, SHIPPED ya da DELIVERED yapabilir");
+        }
+        transitionTo(next);
+        order.syncStatusFromSubOrders();
     }
 
     @PrePersist
