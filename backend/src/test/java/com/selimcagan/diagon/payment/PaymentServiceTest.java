@@ -121,7 +121,7 @@ class PaymentServiceTest {
 
     @Test
     void providerErrorFailsWithProviderError() {
-        when(paymentProvider.charge(any())).thenThrow(new PaymentProviderException("zaman aşımı"));
+        when(paymentProvider.charge(any())).thenThrow(new PaymentProviderException("zaman aşımı", true));
 
         PaymentResponse payment = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
