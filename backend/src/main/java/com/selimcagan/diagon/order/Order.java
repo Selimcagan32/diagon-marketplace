@@ -81,12 +81,12 @@ public class Order {
     }
 
     /** Bir satıcı için boş alt sipariş açar; kalemler SubOrder.addItem ile eklenir. */
-    public SubOrder addSubOrder(UUID sellerId, String sellerName) {
+    public SubOrder addSubOrder(UUID sellerId, String sellerName, BigDecimal commissionRate) {
         boolean exists = subOrders.stream().anyMatch(s -> s.getSellerId().equals(sellerId));
         if (exists) {
             throw new IllegalArgumentException("Bu satıcı için alt sipariş zaten var: " + sellerId);
         }
-        SubOrder subOrder = new SubOrder(this, sellerId, sellerName);
+        SubOrder subOrder = new SubOrder(this, sellerId, sellerName, commissionRate);
         subOrders.add(subOrder);
         return subOrder;
     }

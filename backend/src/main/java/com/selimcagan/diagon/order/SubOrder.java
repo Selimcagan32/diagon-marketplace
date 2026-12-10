@@ -20,6 +20,7 @@ import jakarta.persistence.Version;
 import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,6 +57,18 @@ public class SubOrder {
     @Column(name = "subtotal", nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal = BigDecimal.ZERO;
 
+    /** Sipariş anındaki komisyon oranı; sonradan değişmez. */
+    @Column(name = "commission_rate", nullable = false, updatable = false, precision = 5, scale = 4)
+    private BigDecimal commissionRate;
+
+    /** Platformun payı: alt toplam × oran, kuruşa yuvarlanmış. */
+    @Column(name = "commission_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal commissionAmount = BigDecimal.ZERO;
+
+    /** Satıcıya ödenecek tutar: alt toplam − komisyon. */
+    @Column(name = "seller_payout", nullable = false, precision = 12, scale = 2)
+    private BigDecimal sellerPayout = BigDecimal.ZERO;
+
     /** Kalemler alt siparişle birlikte kaydedilir. Birden çok alt siparişin kalemleri tek sorguda yüklenir. */
     @OneToMany(mappedBy = "subOrder", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("productName ASC")
@@ -78,20 +91,24 @@ public class SubOrder {
     }
 
     /** Alt siparişler sadece Order.addSubOrder ile oluşur. */
-    SubOrder(Order order, UUID sellerId, String sellerName) {
+    SubOrder(Order order, UUID sellerId, String sellerName, BigDecimal commissionRate) {
         this.order = order;
         this.sellerId = sellerId;
         this.sellerName = sellerName;
+        this.commissionRate = commissionRate;
         this.status = OrderStatus.CREATED;
     }
 
-    /** Kalemi ekler ve alt toplamı günceller. */
+    /** Kalemi ekler; alt toplam, komisyon ve satıcı payı yeniden hesaplanır. */
     public OrderItem addItem(UUID variantId, UUID productId, String productName, String variantName,
                              String imageUrl, BigDecimal unitPrice, int quantity) {
         OrderItem item = new OrderItem(this, variantId, productId, productName, variantName,
                 imageUrl, unitPrice, quantity);
         items.add(item);
         subtotal = subtotal.add(item.getLineTotal());
+        // Para hesabında double kullanılmaz (0.1 + 0.2 != 0.3); BigDecimal ve açık yuvarlama kuralı kullanılır.
+        commissionAmount = subtotal.multiply(commissionRate).setScale(2, RoundingMode.HALF_UP);
+        sellerPayout = subtotal.subtract(commissionAmount);
         order.recalculateTotal();
         return item;
     }
@@ -130,6 +147,18 @@ public class SubOrder {
 
     public BigDecimal getSubtotal() {
         return subtotal;
+    }
+
+    public BigDecimal getCommissionRate() {
+        return commissionRate;
+    }
+
+    public BigDecimal getCommissionAmount() {
+        return commissionAmount;
+    }
+
+    public BigDecimal getSellerPayout() {
+        return sellerPayout;
     }
 
     public List<OrderItem> getItems() {

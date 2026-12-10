@@ -12,6 +12,7 @@ import com.selimcagan.diagon.seller.SellerApi;
 import com.selimcagan.diagon.stock.StockApi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
  * hata fırlatır ve sipariş de geri alınır; yarım kalmış sipariş oluşmaz.
  */
 @Service
+@EnableConfigurationProperties(OrderProperties.class)
 public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
@@ -47,15 +49,18 @@ public class OrderService {
     private final StockApi stockApi;
     private final AddressApi addressApi;
     private final SellerApi sellerApi;
+    private final OrderProperties properties;
 
     public OrderService(OrderRepository orderRepository, CartApi cartApi, CatalogApi catalogApi,
-                        StockApi stockApi, AddressApi addressApi, SellerApi sellerApi) {
+                        StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
+                        OrderProperties properties) {
         this.orderRepository = orderRepository;
         this.cartApi = cartApi;
         this.catalogApi = catalogApi;
         this.stockApi = stockApi;
         this.addressApi = addressApi;
         this.sellerApi = sellerApi;
+        this.properties = properties;
     }
 
     /**
@@ -114,7 +119,8 @@ public class OrderService {
         bySeller.keySet().stream()
                 .sorted(Comparator.comparing(sellerId -> storeName(storeNames, sellerId)))
                 .forEach(sellerId -> {
-                    SubOrder subOrder = order.addSubOrder(sellerId, storeName(storeNames, sellerId));
+                    SubOrder subOrder = order.addSubOrder(sellerId, storeName(storeNames, sellerId),
+                            properties.commissionRate());
                     bySeller.get(sellerId).stream()
                             .sorted(Comparator.comparing(VariantInfo::productName))
                             .forEach(v -> subOrder.addItem(v.variantId(), v.productId(), v.productName(),
