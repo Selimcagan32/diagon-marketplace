@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @EnableConfigurationProperties(OrderProperties.class)
-public class OrderService {
+public class OrderService implements OrderApi {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
@@ -111,6 +111,18 @@ public class OrderService {
         return orderRepository.findByIdAndCustomerId(orderId, customerId)
                 .map(OrderResponse::from)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+    }
+
+    /** Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir. */
+    @Override
+    @Transactional(readOnly = true)
+    public PayableOrder getPayableOrder(UUID customerId, UUID orderId) {
+        Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        if (order.getStatus() != OrderStatus.CREATED) {
+            throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + order.getStatus());
+        }
+        return new PayableOrder(order.getId(), order.getCustomerId(), order.getTotalAmount());
     }
 
     /**
