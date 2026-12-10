@@ -34,6 +34,10 @@ public class Payment {
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
 
+    /** İstemcinin gönderdiği anahtar; müşteri başına benzersiz, aynı anahtar ikinci ödeme açmaz. */
+    @Column(name = "idempotency_key", nullable = false, updatable = false, length = 100)
+    private String idempotencyKey;
+
     @Column(name = "amount", nullable = false, updatable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
@@ -69,9 +73,11 @@ public class Payment {
     protected Payment() {
     }
 
-    public Payment(UUID orderId, UUID customerId, BigDecimal amount, String currency, String cardLast4) {
+    public Payment(UUID orderId, UUID customerId, String idempotencyKey, BigDecimal amount, String currency,
+                   String cardLast4) {
         this.orderId = orderId;
         this.customerId = customerId;
+        this.idempotencyKey = idempotencyKey;
         this.amount = amount;
         this.currency = currency;
         this.cardLast4 = cardLast4;
@@ -118,6 +124,10 @@ public class Payment {
 
     public UUID getCustomerId() {
         return customerId;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
     }
 
     public BigDecimal getAmount() {

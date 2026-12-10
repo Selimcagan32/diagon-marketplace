@@ -1,9 +1,11 @@
 package com.selimcagan.diagon.payment;
 
+import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.order.OrderApi;
 import com.selimcagan.diagon.order.PayableOrder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -15,6 +17,10 @@ import java.util.UUID;
  * Akış üç adımdır: ödeme kaydı PENDING açılır, sağlayıcı çağrılır, sonuç kayda yazılır.
  * Sağlayıcı çağrısı transaction dışındadır: dış servis yavaşlasa da veritabanı bağlantısı
  * ve satır kilitleri o süre boyunca tutulmaz.
+ *
+ * Çift ödeme koruması: istemci her deneme için benzersiz bir idempotency anahtarı gönderir.
+ * Aynı anahtar ikinci kez gelirse (çift tıklama, ağ hatasında tekrar) yeni ödeme açılmaz,
+ * ilk ödeme döner. İki istek aynı anda gelirse veritabanındaki benzersizlik kısıtı ikincisini reddeder.
  */
 @Service
 public class PaymentService {
@@ -40,13 +46,29 @@ public class PaymentService {
     /**
      * Müşterinin siparişini öder. Kart reddi ya da sağlayıcı hatası istisna fırlatmaz;
      * ödeme FAILED olarak kaydedilir ve nedeniyle döner.
+     * Anahtar daha önce kullanılmışsa sağlayıcı çağrılmaz, ilk ödeme olduğu gibi döner.
      */
-    public PaymentResponse pay(UUID customerId, UUID orderId, PaymentRequest request) {
+    public PaymentResponse pay(UUID customerId, UUID orderId, String idempotencyKey, PaymentRequest request) {
+        // Önce anahtara bakılır: sipariş bu arada ödenmiş olsa da tekrar istek aynı cevabı almalı.
+        var existing = paymentRepository.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
+        if (existing.isPresent()) {
+            return replay(existing.get(), orderId, request);
+        }
+
         PayableOrder order = orderApi.getPayableOrder(customerId, orderId);
 
         // 1. Kayıt PENDING açılır; sağlayıcı cevap vermese de denemenin izi kalır.
-        Payment payment = transactionTemplate.execute(status -> paymentRepository.save(
-                new Payment(order.orderId(), customerId, order.totalAmount(), CURRENCY, request.cardLast4())));
+        Payment payment;
+        try {
+            payment = transactionTemplate.execute(status -> paymentRepository.saveAndFlush(
+                    new Payment(order.orderId(), customerId, idempotencyKey, order.totalAmount(), CURRENCY,
+                            request.cardLast4())));
+        } catch (DataIntegrityViolationException ex) {
+            // Aynı anahtarla eşzamanlı başka bir istek kaydı bizden önce açtı.
+            Payment winner = paymentRepository.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey)
+                    .orElseThrow(() -> ex);
+            return replay(winner, orderId, request);
+        }
 
         // 2. Sağlayıcı transaction dışında çağrılır.
         ChargeResult result = charge(payment, request);
@@ -65,6 +87,19 @@ public class PaymentService {
                     saved.getStatus());
             return PaymentResponse.from(paymentRepository.saveAndFlush(saved));
         });
+    }
+
+    /**
+     * Anahtar daha önce kullanılmış: ilk ödeme döner. İlk istek hâlâ sürüyorsa PENDING döner.
+     * Aynı anahtar başka bir sipariş ya da kartla gelirse istemci hatasıdır (409).
+     */
+    private PaymentResponse replay(Payment existing, UUID orderId, PaymentRequest request) {
+        if (!existing.getOrderId().equals(orderId) || !existing.getCardLast4().equals(request.cardLast4())) {
+            throw new BusinessException("IDEMPOTENCY_KEY_REUSED",
+                    "Bu idempotency anahtarı başka bir ödeme için kullanılmış");
+        }
+        log.info("Tekrar ödeme isteği: ödeme={}, ilk sonuç dönüyor", existing.getId());
+        return PaymentResponse.from(existing);
     }
 
     /** Sağlayıcıdan kesin cevap alınamazsa null döner. */

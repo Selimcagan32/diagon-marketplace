@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -85,7 +86,7 @@ class PaymentServiceTest {
     void approvedChargeSucceedsWithOrderTotal() {
         when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
 
-        PaymentResponse payment = paymentService.pay(customerId, orderId, new PaymentRequest(CARD));
+        PaymentResponse payment = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
         assertThat(payment.status()).isEqualTo(PaymentStatus.SUCCEEDED);
         assertThat(payment.amount()).isEqualByComparingTo("460.00");
@@ -112,7 +113,7 @@ class PaymentServiceTest {
     void declinedChargeFailsWithReason() {
         when(paymentProvider.charge(any())).thenReturn(ChargeResult.declined("sim-2", "CARD_DECLINED"));
 
-        PaymentResponse payment = paymentService.pay(customerId, orderId, new PaymentRequest(CARD));
+        PaymentResponse payment = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
         assertThat(payment.status()).isEqualTo(PaymentStatus.FAILED);
         assertThat(payment.failureReason()).isEqualTo("CARD_DECLINED");
@@ -122,7 +123,7 @@ class PaymentServiceTest {
     void providerErrorFailsWithProviderError() {
         when(paymentProvider.charge(any())).thenThrow(new PaymentProviderException("zaman aşımı"));
 
-        PaymentResponse payment = paymentService.pay(customerId, orderId, new PaymentRequest(CARD));
+        PaymentResponse payment = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
         assertThat(payment.status()).isEqualTo(PaymentStatus.FAILED);
         assertThat(payment.failureReason()).isEqualTo(PaymentService.PROVIDER_ERROR);
@@ -130,7 +131,7 @@ class PaymentServiceTest {
 
     @Test
     void otherCustomersOrderIsNotFound() {
-        assertThatThrownBy(() -> paymentService.pay(UUID.randomUUID(), orderId, new PaymentRequest(CARD)))
+        assertThatThrownBy(() -> paymentService.pay(UUID.randomUUID(), orderId, newKey(), new PaymentRequest(CARD)))
                 .isInstanceOf(NotFoundException.class);
         verify(paymentProvider, never()).charge(any());
     }
@@ -139,9 +140,79 @@ class PaymentServiceTest {
     void cancelledOrderCannotBePaid() {
         orderService.cancelMine(customerId, orderId);
 
-        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, new PaymentRequest(CARD)))
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("code").isEqualTo("ORDER_NOT_PAYABLE");
         verify(paymentProvider, never()).charge(any());
+    }
+
+    @Test
+    void sameKeyReturnsFirstPaymentWithoutChargingAgain() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
+        String key = newKey();
+
+        PaymentResponse first = paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+        PaymentResponse second = paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+
+        assertThat(second).isEqualTo(first);
+        verify(paymentProvider, times(1)).charge(any());
+        assertThat(paymentCount()).isEqualTo(1);
+    }
+
+    @Test
+    void sameKeyReturnsFirstResultEvenIfItFailed() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.declined("sim-2", "CARD_DECLINED"));
+        String key = newKey();
+        paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+
+        // Kartı değiştirmeden aynı anahtarla tekrar gelmek yeni deneme değildir; yeni deneme yeni anahtar ister.
+        PaymentResponse retry = paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+
+        assertThat(retry.status()).isEqualTo(PaymentStatus.FAILED);
+        verify(paymentProvider, times(1)).charge(any());
+    }
+
+    @Test
+    void newKeyOpensNewAttempt() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.declined("sim-2", "CARD_DECLINED"));
+
+        paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+        paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+
+        verify(paymentProvider, times(2)).charge(any());
+        assertThat(paymentCount()).isEqualTo(2);
+    }
+
+    @Test
+    void sameKeyWithDifferentCardIsConflict() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
+        String key = newKey();
+        paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, key,
+                new PaymentRequest("4000000000000002")))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("IDEMPOTENCY_KEY_REUSED");
+        verify(paymentProvider, times(1)).charge(any());
+    }
+
+    @Test
+    void sameKeyIsScopedToCustomer() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
+        String key = newKey();
+        paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+
+        // Başka müşteri aynı anahtarı kullansa da ilk ödemeyi göremez; siparişi de onun değil.
+        assertThatThrownBy(() -> paymentService.pay(UUID.randomUUID(), orderId, key, new PaymentRequest(CARD)))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    private Integer paymentCount() {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM payment.payments WHERE order_id = ?",
+                Integer.class, orderId);
+    }
+
+    private static String newKey() {
+        return UUID.randomUUID().toString();
     }
 }
