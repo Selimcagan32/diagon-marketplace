@@ -8,15 +8,18 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Satıcı başvurusu iş kuralları: kullanıcı başvurur, admin onaylar ya da reddeder.
  * Onayda kullanıcıya Keycloak'ta "seller" rolü atanır.
  */
 @Service
-public class SellerService {
+public class SellerService implements SellerApi {
 
     static final String SELLER_ROLE = "seller";
 
@@ -26,6 +29,16 @@ public class SellerService {
     public SellerService(SellerRepository sellerRepository, UserRoleApi userRoleApi) {
         this.sellerRepository = sellerRepository;
         this.userRoleApi = userRoleApi;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> findStoreNames(Collection<UUID> sellerIds) {
+        if (sellerIds.isEmpty()) {
+            return Map.of();
+        }
+        return sellerRepository.findAllById(sellerIds).stream()
+                .collect(Collectors.toMap(Seller::getId, Seller::getStoreName));
     }
 
     /**
