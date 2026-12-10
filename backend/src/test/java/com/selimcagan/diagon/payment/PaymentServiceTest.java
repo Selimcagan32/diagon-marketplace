@@ -10,6 +10,9 @@ import com.selimcagan.diagon.identity.AddressService;
 import com.selimcagan.diagon.order.OrderCreateRequest;
 import com.selimcagan.diagon.order.OrderResponse;
 import com.selimcagan.diagon.order.OrderService;
+import com.selimcagan.diagon.order.OrderStatus;
+import com.selimcagan.diagon.stock.StockApi;
+import com.selimcagan.diagon.stock.StockLevel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,11 +65,16 @@ class PaymentServiceTest {
     private AddressService addressService;
 
     @Autowired
+    private StockApi stockApi;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     private final UUID customerId = UUID.randomUUID();
     private final CartOwner cart = CartOwner.user(customerId);
     private UUID orderId;
+    /** Sipariş oluştuktan sonraki stok: 2 adet ayrılmış durumda. */
+    private StockLevel stockAfterOrder;
 
     @BeforeEach
     void createOrder() {
@@ -75,6 +83,7 @@ class PaymentServiceTest {
         cartService.addItem(cart, BOOK, 2);
         OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
         orderId = order.id();
+        stockAfterOrder = stockApi.getLevel(BOOK);
     }
 
     @AfterEach
@@ -107,6 +116,12 @@ class PaymentServiceTest {
         assertThat(row.get("card_last4")).isEqualTo("4242");
         assertThat(row.get("provider_payment_id")).isEqualTo("sim-1");
         assertThat(row.values()).noneMatch(value -> CARD.equals(value));
+
+        // Sipariş ödendi, ayrılan 2 adet depodan düştü.
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+        StockLevel stock = stockApi.getLevel(BOOK);
+        assertThat(stock.quantity()).isEqualTo(stockAfterOrder.quantity() - 2);
+        assertThat(stock.reserved()).isEqualTo(stockAfterOrder.reserved() - 2);
     }
 
     @Test
@@ -117,6 +132,12 @@ class PaymentServiceTest {
 
         assertThat(payment.status()).isEqualTo(PaymentStatus.FAILED);
         assertThat(payment.failureReason()).isEqualTo("CARD_DECLINED");
+
+        // Kesin ret: sipariş iptal, ayrılan 2 adet satışa döndü, depodaki adet değişmedi.
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CANCELLED);
+        StockLevel stock = stockApi.getLevel(BOOK);
+        assertThat(stock.quantity()).isEqualTo(stockAfterOrder.quantity());
+        assertThat(stock.reserved()).isEqualTo(stockAfterOrder.reserved() - 2);
     }
 
     @Test
@@ -127,6 +148,10 @@ class PaymentServiceTest {
 
         assertThat(payment.status()).isEqualTo(PaymentStatus.FAILED);
         assertThat(payment.failureReason()).isEqualTo(PaymentService.PROVIDER_ERROR);
+
+        // Sonuç belirsiz: sipariş bekliyor, stok ayrılmış duruyor.
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CREATED);
+        assertThat(stockApi.getLevel(BOOK)).isEqualTo(stockAfterOrder);
     }
 
     @Test
@@ -173,14 +198,45 @@ class PaymentServiceTest {
     }
 
     @Test
-    void newKeyOpensNewAttempt() {
-        when(paymentProvider.charge(any())).thenReturn(ChargeResult.declined("sim-2", "CARD_DECLINED"));
+    void newKeyOpensNewAttemptAfterProviderError() {
+        when(paymentProvider.charge(any()))
+                .thenThrow(new PaymentProviderException("zaman aşımı", true))
+                .thenReturn(ChargeResult.approved("sim-1"));
 
-        paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
-        paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+        PaymentResponse first = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+        PaymentResponse second = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
+        assertThat(first.status()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(second.status()).isEqualTo(PaymentStatus.SUCCEEDED);
         verify(paymentProvider, times(2)).charge(any());
         assertThat(paymentCount()).isEqualTo(2);
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void declinedOrderCannotBePaidAgain() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.declined("sim-2", "CARD_DECLINED"));
+        paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("ORDER_NOT_PAYABLE");
+        verify(paymentProvider, times(1)).charge(any());
+    }
+
+    @Test
+    void paidOrderCannotBePaidTwiceButSameKeyStillGetsFirstPayment() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
+        String key = newKey();
+        PaymentResponse first = paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+
+        // Yeni anahtarla ikinci ödeme: sipariş artık ödenmiş, 409.
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("ORDER_NOT_PAYABLE");
+        // Aynı anahtarla tekrar (çift tıklama): ilk ödeme döner, hata değil.
+        assertThat(paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD))).isEqualTo(first);
+        verify(paymentProvider, times(1)).charge(any());
     }
 
     @Test
@@ -205,6 +261,10 @@ class PaymentServiceTest {
         // Başka müşteri aynı anahtarı kullansa da ilk ödemeyi göremez; siparişi de onun değil.
         assertThatThrownBy(() -> paymentService.pay(UUID.randomUUID(), orderId, key, new PaymentRequest(CARD)))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    private OrderStatus orderStatus() {
+        return orderService.getMine(customerId, orderId).status();
     }
 
     private Integer paymentCount() {

@@ -14,13 +14,19 @@ import java.util.UUID;
 /**
  * Ödeme iş kuralları. Tutar her zaman siparişin toplamından alınır, istekten değil.
  *
- * Akış üç adımdır: ödeme kaydı PENDING açılır, sağlayıcı çağrılır, sonuç kayda yazılır.
+ * Akış üç adımdır: ödeme kaydı PENDING açılır, sağlayıcı çağrılır, sonuç kayda ve siparişe yazılır.
  * Sağlayıcı çağrısı transaction dışındadır: dış servis yavaşlasa da veritabanı bağlantısı
  * ve satır kilitleri o süre boyunca tutulmaz.
  *
  * Çift ödeme koruması: istemci her deneme için benzersiz bir idempotency anahtarı gönderir.
  * Aynı anahtar ikinci kez gelirse (çift tıklama, ağ hatasında tekrar) yeni ödeme açılmaz,
  * ilk ödeme döner. İki istek aynı anda gelirse veritabanındaki benzersizlik kısıtı ikincisini reddeder.
+ *
+ * Sonucun siparişe yansıması (ödeme kaydıyla aynı transaction'da):
+ * - Onay: sipariş PAID olur, ayrılan stok depodan düşer.
+ * - Kart reddi: kesin sonuç; sipariş iptal edilir, stok satışa döner.
+ * - Sağlayıcı hatası: para çekilip çekilmediği belli değil; sipariş CREATED kalır, stok ayrılmış durur.
+ *   Müşteri yeni anahtarla tekrar deneyebilir.
  */
 @Service
 public class PaymentService {
@@ -73,15 +79,17 @@ public class PaymentService {
         // 2. Sağlayıcı transaction dışında çağrılır.
         ChargeResult result = charge(payment, request);
 
-        // 3. Sonuç kayda yazılır.
+        // 3. Sonuç kayda ve siparişe aynı transaction'da yazılır: ya hepsi ya hiçbiri.
         return transactionTemplate.execute(status -> {
             Payment saved = paymentRepository.findById(payment.getId()).orElseThrow();
             if (result == null) {
                 saved.markFailed(PROVIDER_ERROR);
             } else if (result.approved()) {
                 saved.markSucceeded(result.providerPaymentId());
+                orderApi.markPaid(saved.getOrderId());
             } else {
                 saved.markFailed(result.declineReason());
+                orderApi.cancelUnpaid(saved.getOrderId());
             }
             log.info("Ödeme sonuçlandı: ödeme={}, sipariş={}, durum={}", saved.getId(), saved.getOrderId(),
                     saved.getStatus());
