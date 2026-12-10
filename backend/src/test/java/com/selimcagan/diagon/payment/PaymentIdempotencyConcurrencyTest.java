@@ -7,6 +7,8 @@ import com.selimcagan.diagon.identity.AddressRequest;
 import com.selimcagan.diagon.identity.AddressService;
 import com.selimcagan.diagon.order.OrderCreateRequest;
 import com.selimcagan.diagon.order.OrderService;
+import com.selimcagan.diagon.order.OrderStatus;
+import com.selimcagan.diagon.stock.StockApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,13 +64,18 @@ class PaymentIdempotencyConcurrencyTest {
     private AddressService addressService;
 
     @Autowired
+    private StockApi stockApi;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     private final UUID customerId = UUID.randomUUID();
     private UUID orderId;
+    private int bookQuantityBefore;
 
     @BeforeEach
     void createOrder() {
+        bookQuantityBefore = stockApi.getLevel(BOOK).quantity();
         UUID addressId = addressService.create(customerId, new AddressRequest("Ev", "Ayşe Yılmaz", "05550000000",
                 "Ankara", "Çankaya", "Atatürk Bulvarı 1", null)).id();
         cartService.addItem(CartOwner.user(customerId), BOOK, 1);
@@ -77,8 +84,12 @@ class PaymentIdempotencyConcurrencyTest {
 
     @AfterEach
     void cleanUp() {
-        // Sipariş iptal edilir, ayrılan stok satışa döner; sonra bu testin bütün kayıtları silinir.
-        orderService.cancelMine(customerId, orderId);
+        // Ödenmediyse sipariş iptal edilir, ayrılan stok satışa döner; ödendiyse düşen adet geri yazılır.
+        // Sonra bu testin bütün kayıtları silinir.
+        if (orderService.getMine(customerId, orderId).status() == OrderStatus.CREATED) {
+            orderService.cancelMine(customerId, orderId);
+        }
+        stockApi.setQuantity(BOOK, bookQuantityBefore);
         jdbcTemplate.update("DELETE FROM payment.payments WHERE order_id = ?", orderId);
         jdbcTemplate.update("DELETE FROM stock.stock_reservations WHERE order_id = ?", orderId);
         jdbcTemplate.update("DELETE FROM orders.order_items WHERE sub_order_id IN "
