@@ -42,6 +42,13 @@ services:
       timeout: 5s
       retries: 5
 
+  payment-simulator:
+    build: ./payment-simulator
+    image: diagon-payment-simulator
+    container_name: diagon-payment-simulator
+    ports:
+      - "8082:8082"
+
 volumes:
   postgres-data:
   keycloak-data:
