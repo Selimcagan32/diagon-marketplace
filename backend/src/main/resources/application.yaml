@@ -29,6 +29,11 @@ diagon:
   order:
     # Platformun her alt siparişten aldığı pay (yüzde 10).
     commission-rate: 0.10
+  payment:
+    provider-url: ${PAYMENT_PROVIDER_URL:http://localhost:8082}
+    connect-timeout: 2s
+    # Sağlayıcı 3 saniyede cevap vermezse istek kesilir.
+    read-timeout: 3s
   keycloak-admin:
     server-url: ${KEYCLOAK_URL:http://localhost:8081}
     realm: diagon
