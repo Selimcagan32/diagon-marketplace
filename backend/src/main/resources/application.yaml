@@ -26,6 +26,9 @@ spring:
       ddl-auto: validate
 
 diagon:
+  order:
+    # Platformun her alt siparişten aldığı pay (yüzde 10).
+    commission-rate: 0.10
   keycloak-admin:
     server-url: ${KEYCLOAK_URL:http://localhost:8081}
     realm: diagon

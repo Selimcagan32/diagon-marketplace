@@ -18,7 +18,7 @@ import java.util.UUID;
  * Sepete eklemek stok ayırmaz; stok sipariş anında ayrılır.
  */
 @Service
-public class CartService {
+public class CartService implements CartApi {
 
     /** Bir kalemden en fazla bu kadar alınabilir. */
     public static final int MAX_QUANTITY_PER_ITEM = 10;
@@ -87,6 +87,16 @@ public class CartService {
 
     public void clear(CartOwner owner) {
         store.clear(owner);
+    }
+
+    @Override
+    public Map<UUID, Integer> getUserCartItems(UUID userId) {
+        return store.items(CartOwner.user(userId));
+    }
+
+    @Override
+    public void clearUserCart(UUID userId) {
+        store.clear(CartOwner.user(userId));
     }
 
     /**
