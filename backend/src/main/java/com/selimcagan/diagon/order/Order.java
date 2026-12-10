@@ -1,0 +1,151 @@
+package com.selimcagan.diagon.order;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import org.hibernate.annotations.BatchSize;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Ana sipariş: müşterinin tek seferde verdiği ve tek ödemeyle ödediği sipariş.
+ * Her satıcı için bir alt sipariş içerir; alt siparişler ve kalemleri bu sınıf üzerinden eklenir
+ * ve birlikte kaydedilir.
+ */
+@Entity
+@Table(name = "orders", schema = "orders")
+public class Order {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    /** Siparişin sahibi; Keycloak'taki kullanıcı kimliği. */
+    @Column(name = "customer_id", nullable = false, updatable = false)
+    private UUID customerId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private OrderStatus status;
+
+    /** Alt siparişlerin alt toplamlarının toplamı. */
+    @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal totalAmount = BigDecimal.ZERO;
+
+    @Embedded
+    private ShippingAddress shippingAddress;
+
+    /** Alt siparişler siparişle birlikte kaydedilir. Bir sayfadaki siparişlerin alt siparişleri tek sorguda yüklenir. */
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sellerName ASC")
+    @BatchSize(size = 50)
+    private List<SubOrder> subOrders = new ArrayList<>();
+
+    /** Ödeme ve iptal aynı anda gelirse ikincisi hata alır (iyimser kilit). */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** JPA'nın veritabanından okurken kullandığı boş constructor. */
+    protected Order() {
+    }
+
+    /** Yeni sipariş her zaman CREATED başlar. */
+    public Order(UUID customerId, ShippingAddress shippingAddress) {
+        this.customerId = customerId;
+        this.shippingAddress = shippingAddress;
+        this.status = OrderStatus.CREATED;
+    }
+
+    /** Bir satıcı için boş alt sipariş açar; kalemler SubOrder.addItem ile eklenir. */
+    public SubOrder addSubOrder(UUID sellerId, String sellerName) {
+        boolean exists = subOrders.stream().anyMatch(s -> s.getSellerId().equals(sellerId));
+        if (exists) {
+            throw new IllegalArgumentException("Bu satıcı için alt sipariş zaten var: " + sellerId);
+        }
+        SubOrder subOrder = new SubOrder(this, sellerId, sellerName);
+        subOrders.add(subOrder);
+        return subOrder;
+    }
+
+    /** Toplam her zaman alt toplamlardan hesaplanır; elle ayarlanmaz. */
+    void recalculateTotal() {
+        totalAmount = subOrders.stream()
+                .map(SubOrder::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public int itemCount() {
+        return subOrders.stream()
+                .flatMap(s -> s.getItems().stream())
+                .mapToInt(OrderItem::getQuantity)
+                .sum();
+    }
+
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getCustomerId() {
+        return customerId;
+    }
+
+    public OrderStatus getStatus() {
+        return status;
+    }
+
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
+
+    public ShippingAddress getShippingAddress() {
+        return shippingAddress;
+    }
+
+    public List<SubOrder> getSubOrders() {
+        return Collections.unmodifiableList(subOrders);
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+}
