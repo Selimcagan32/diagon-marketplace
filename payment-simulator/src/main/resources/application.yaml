@@ -1,0 +1,19 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: payment-simulator
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+simulator:
+  # "Yavaş" test kartının cevap vermeden önce beklediği süre
+  slow-delay: ${SIMULATOR_SLOW_DELAY:5s}

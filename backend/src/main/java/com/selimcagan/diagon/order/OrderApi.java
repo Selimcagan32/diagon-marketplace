@@ -1,0 +1,28 @@
+package com.selimcagan.diagon.order;
+
+import java.util.UUID;
+
+/**
+ * Sipariş modülünün dışarıya açtığı işlemler.
+ * Diğer modüller (payment) sipariş tablolarına değil bu arayüze başvurur.
+ */
+public interface OrderApi {
+
+    /**
+     * Müşterinin ödenmeyi bekleyen siparişi. Başkasının siparişi NotFoundException (404),
+     * CREATED dışındaki sipariş BusinessException (409) fırlatır.
+     */
+    PayableOrder getPayableOrder(UUID customerId, UUID orderId);
+
+    /**
+     * Ödeme onaylandı: sipariş PAID olur, ayrılan stok depodan düşer.
+     * Çağıranın transaction'ına katılır; ödeme kaydı, sipariş ve stok birlikte yazılır.
+     */
+    void markPaid(UUID orderId);
+
+    /**
+     * Ödeme kesin olarak reddedildi: sipariş iptal edilir, ayrılan stok satışa döner.
+     * Çağıranın transaction'ına katılır.
+     */
+    void cancelUnpaid(UUID orderId);
+}

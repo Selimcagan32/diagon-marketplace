@@ -57,6 +57,28 @@ jobs:
       - name: Derle ve test et
         run: chmod +x mvnw && ./mvnw -B verify
 
+  payment-simulator:
+    name: Ödeme simülatörü derleme ve test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: payment-simulator
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v5
+
+      - name: Java 21 kur
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Derle ve test et
+        run: chmod +x mvnw && ./mvnw -B verify
+
   frontend:
     name: Frontend lint ve derleme
     runs-on: ubuntu-latest

@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @EnableConfigurationProperties(OrderProperties.class)
-public class OrderService {
+public class OrderService implements OrderApi {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
@@ -111,6 +111,40 @@ public class OrderService {
         return orderRepository.findByIdAndCustomerId(orderId, customerId)
                 .map(OrderResponse::from)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+    }
+
+    /** Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir. */
+    @Override
+    @Transactional(readOnly = true)
+    public PayableOrder getPayableOrder(UUID customerId, UUID orderId) {
+        Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        if (order.getStatus() != OrderStatus.CREATED) {
+            throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + order.getStatus());
+        }
+        return new PayableOrder(order.getId(), order.getCustomerId(), order.getTotalAmount());
+    }
+
+    /** Ödeme modülü için: ödeme onaylandı, sipariş ödendi ve stok kesinleşti. */
+    @Override
+    @Transactional
+    public void markPaid(UUID orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.markPaid();
+        stockApi.commit(order.getId());
+        flushOrConflict();
+    }
+
+    /** Ödeme modülü için: kart reddedildi, sipariş iptal ve stok serbest. */
+    @Override
+    @Transactional
+    public void cancelUnpaid(UUID orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.cancel();
+        stockApi.release(order.getId());
+        flushOrConflict();
     }
 
     /**
