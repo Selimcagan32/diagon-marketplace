@@ -8,6 +8,8 @@ import { CategoryPage } from './pages/CategoryPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
+import { OrdersPage } from './pages/OrdersPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { PaymentResultPage } from './pages/PaymentResultPage'
 import { ProductPage } from './pages/ProductPage'
@@ -55,6 +57,22 @@ export default function App() {
           element={
             <RequireAuth>
               <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="hesabim/siparisler"
+          element={
+            <RequireAuth>
+              <OrdersPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="hesabim/siparisler/:id"
+          element={
+            <RequireAuth>
+              <OrderDetailPage />
             </RequireAuth>
           }
         />
