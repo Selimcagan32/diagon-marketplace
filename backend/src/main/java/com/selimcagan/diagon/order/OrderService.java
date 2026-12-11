@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -43,6 +45,13 @@ public class OrderService implements OrderApi {
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     static final int MAX_PAGE_SIZE = 50;
+
+    /**
+     * Ödeme başlarken rezervasyonun en az bu kadar süresi kalmış olmalı. Sağlayıcı çağrısı retry'larla
+     * en fazla yaklaşık 11 saniye sürer; bu pay sayesinde para çekilirken rezervasyonun süresi dolmaz
+     * ve zaman aşımı görevi ödenmekte olan siparişi iptal etmez.
+     */
+    static final Duration MIN_TIME_LEFT_TO_PAY = Duration.ofMinutes(1);
 
     private final OrderRepository orderRepository;
     private final SubOrderRepository subOrderRepository;
@@ -113,7 +122,11 @@ public class OrderService implements OrderApi {
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
     }
 
-    /** Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir. */
+    /**
+     * Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir ve stoğu
+     * en az MIN_TIME_LEFT_TO_PAY daha ayrılmış kalmalıdır. Süresi dolmuş ya da dolmak üzere olan
+     * sipariş için para çekilmez (409 RESERVATION_EXPIRED); zaman aşımı görevi onu iptal eder.
+     */
     @Override
     @Transactional(readOnly = true)
     public PayableOrder getPayableOrder(UUID customerId, UUID orderId) {
@@ -121,6 +134,10 @@ public class OrderService implements OrderApi {
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
         if (order.getStatus() != OrderStatus.CREATED) {
             throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + order.getStatus());
+        }
+        if (!stockApi.isReservedUntil(order.getId(), Instant.now().plus(MIN_TIME_LEFT_TO_PAY))) {
+            throw new BusinessException("RESERVATION_EXPIRED",
+                    "Siparişin ödeme süresi doldu, ürünleri sepete ekleyip yeniden sipariş verin");
         }
         return new PayableOrder(order.getId(), order.getCustomerId(), order.getTotalAmount());
     }
