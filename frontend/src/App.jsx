@@ -5,8 +5,11 @@ import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { CartPage } from './pages/CartPage'
 import { CategoryPage } from './pages/CategoryPage'
+import { CheckoutPage } from './pages/CheckoutPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PaymentPage } from './pages/PaymentPage'
+import { PaymentResultPage } from './pages/PaymentResultPage'
 import { ProductPage } from './pages/ProductPage'
 import { SellerPage } from './pages/SellerPage'
 
@@ -23,6 +26,30 @@ export default function App() {
         <Route path="kategori/:slug" element={<CategoryPage />} />
         <Route path="urun/:id" element={<ProductPage />} />
         <Route path="sepet" element={<CartPage />} />
+        <Route
+          path="odeme"
+          element={
+            <RequireAuth>
+              <CheckoutPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="odeme/:orderId"
+          element={
+            <RequireAuth>
+              <PaymentPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="odeme/:orderId/sonuc"
+          element={
+            <RequireAuth>
+              <PaymentResultPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="hesabim"
           element={
