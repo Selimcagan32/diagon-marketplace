@@ -34,6 +34,13 @@ public interface StockApi {
     void release(UUID orderId);
 
     /**
+     * Siparişin stoğu verilen ana kadar ayrılmış kalacak mı? Bütün rezervasyonlar ACTIVE ve
+     * süreleri o andan sonra doluyorsa true döner. Rezervasyon yoksa, kesinleşmiş, serbest kalmış
+     * ya da süresi o ana kadar doluyorsa false döner.
+     */
+    boolean isReservedUntil(UUID orderId, Instant until);
+
+    /**
      * Ödeme süresi dolmuş, stoğu hâlâ ayrılmış (ACTIVE) siparişlerin kimlikleri.
      * Süresi en önce dolan önce gelir; en fazla limit kadar döner.
      */

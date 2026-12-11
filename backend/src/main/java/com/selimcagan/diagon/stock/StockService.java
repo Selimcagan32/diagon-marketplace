@@ -122,6 +122,14 @@ public class StockService implements StockApi {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean isReservedUntil(UUID orderId, Instant until) {
+        List<StockReservation> reservations = reservationRepository.findByOrderId(orderId);
+        return !reservations.isEmpty() && reservations.stream()
+                .allMatch(r -> r.getStatus() == ReservationStatus.ACTIVE && r.getExpiresAt().isAfter(until));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<UUID> findOrdersWithExpiredReservations(Instant now, int limit) {
         return reservationRepository.findOrderIdsWithExpiredReservations(
                 ReservationStatus.ACTIVE, now, PageRequest.of(0, limit));
