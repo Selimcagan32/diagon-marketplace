@@ -148,6 +148,25 @@ public class OrderService implements OrderApi {
     }
 
     /**
+     * Zaman aşımı görevi için: ödeme süresi dolmuş siparişi iptal eder, ayrılan stok satışa döner.
+     * Sipariş bu arada ödendiyse ya da iptal edildiyse dokunulmaz ve false döner.
+     * Ödeme aynı anda siparişi değiştirirse @Version çakışması 409 fırlatır; değişiklik geri alınır.
+     */
+    @Transactional
+    public boolean expireUnpaid(UUID orderId) {
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null || order.getStatus() != OrderStatus.CREATED) {
+            log.warn("Süresi dolan rezervasyonun siparişi iptal edilemedi: sipariş {}, durum {}",
+                    orderId, order == null ? "yok" : order.getStatus());
+            return false;
+        }
+        order.cancel();
+        stockApi.release(order.getId());
+        flushOrConflict();
+        return true;
+    }
+
+    /**
      * Müşteri ödenmemiş siparişini iptal eder; ayrılan stok satışa döner.
      * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş sipariş iptal edilemez (409).
      */
