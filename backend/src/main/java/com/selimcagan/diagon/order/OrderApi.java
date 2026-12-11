@@ -11,6 +11,8 @@ public interface OrderApi {
     /**
      * Müşterinin ödenmeyi bekleyen siparişi. Başkasının siparişi NotFoundException (404),
      * CREATED dışındaki sipariş BusinessException (409) fırlatır.
+     * Rezervasyonun süresi dolmuş ya da bir dakikadan az kalmışsa RESERVATION_EXPIRED (409) fırlatır;
+     * böylece süresi dolmuş sipariş için para çekilmez.
      */
     PayableOrder getPayableOrder(UUID customerId, UUID orderId);
 
