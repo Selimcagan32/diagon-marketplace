@@ -18,6 +18,9 @@ public interface StockReservationRepository extends JpaRepository<StockReservati
 
     boolean existsByOrderId(UUID orderId);
 
+    /** Siparişin rezervasyonları, kilitsiz okuma. */
+    List<StockReservation> findByOrderId(UUID orderId);
+
     /**
      * Siparişin rezervasyonları kilitlenerek okunur. Aynı sipariş için aynı anda gelen
      * kesinleştirme ve serbest bırakma istekleri sıraya girer; ikisi birden işlenemez.
