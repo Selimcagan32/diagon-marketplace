@@ -13,7 +13,10 @@ import { OrdersPage } from './pages/OrdersPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { PaymentResultPage } from './pages/PaymentResultPage'
 import { ProductPage } from './pages/ProductPage'
+import { SellerOrdersPage } from './pages/SellerOrdersPage'
 import { SellerPage } from './pages/SellerPage'
+import { SellerProductEditPage, SellerProductNewPage } from './pages/SellerProductFormPage'
+import { SellerProductsPage } from './pages/SellerProductsPage'
 
 export default function App() {
   const { ready, error } = useAuth()
@@ -83,7 +86,12 @@ export default function App() {
               <SellerPage />
             </RequireAuth>
           }
-        />
+        >
+          <Route index element={<SellerOrdersPage />} />
+          <Route path="urunler" element={<SellerProductsPage />} />
+          <Route path="urunler/yeni" element={<SellerProductNewPage />} />
+          <Route path="urunler/:id" element={<SellerProductEditPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
