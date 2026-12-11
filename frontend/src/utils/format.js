@@ -8,6 +8,38 @@ export function formatPrice(value) {
   return priceFormatter.format(Number(value))
 }
 
+const timeFormatter = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' })
+
+// Saat ve dakika: "14:05".
+export function formatTime(value) {
+  return timeFormatter.format(new Date(value))
+}
+
+const dateTimeFormatter = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyle: 'short' })
+
+// Tarih ve saat: "11 Aralık 2026 14:05".
+export function formatDateTime(value) {
+  return dateTimeFormatter.format(new Date(value))
+}
+
+const ORDER_STATUS_LABELS = {
+  CREATED: 'Ödeme bekleniyor',
+  PAID: 'Ödendi',
+  PREPARING: 'Hazırlanıyor',
+  SHIPPED: 'Kargoda',
+  DELIVERED: 'Teslim edildi',
+  CANCELLED: 'İptal edildi',
+}
+
+export function formatOrderStatus(status) {
+  return ORDER_STATUS_LABELS[status] ?? status
+}
+
+// Siparişin kısa numarası: kimliğin ilk 8 karakteri, büyük harfle.
+export function formatOrderNumber(id) {
+  return id.slice(0, 8).toUpperCase()
+}
+
 // Özellik anahtarları ASCII ve camelCase tutulur; bilinenler Türkçe etiketle gösterilir.
 const ATTRIBUTE_LABELS = {
   adet: 'Adet',

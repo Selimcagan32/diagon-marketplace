@@ -54,6 +54,7 @@ public class CategoryService {
                         category.getId(),
                         category.getName(),
                         category.getSlug(),
+                        category.getSortOrder(),
                         buildLevel(category.getId(), childrenByParent)))
                 .toList();
     }

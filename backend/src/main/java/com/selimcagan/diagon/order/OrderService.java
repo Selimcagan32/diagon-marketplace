@@ -48,6 +48,10 @@ public class OrderService implements OrderApi {
 
     static final int MAX_PAGE_SIZE = 50;
 
+    /** Satıcının panelinde görünen durumlar: ödeme alınmış, satıcıdan iş bekleyen ya da tamamlanmış. */
+    static final List<OrderStatus> SELLER_VISIBLE_STATUSES =
+            List.of(OrderStatus.PAID, OrderStatus.PREPARING, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+
     /**
      * Ödeme başlarken rezervasyonun en az bu kadar süresi kalmış olmalı. Sağlayıcı çağrısı retry'larla
      * en fazla yaklaşık 11 saniye sürer; bu pay sayesinde para çekilirken rezervasyonun süresi dolmaz
@@ -206,6 +210,23 @@ public class OrderService implements OrderApi {
         flushOrConflict();
         appendCancelled(order, OrderCancelledEvent.Reason.CUSTOMER);
         return OrderResponse.from(order);
+    }
+
+    /**
+     * Satıcının ödenmiş alt siparişleri, en yeniden eskiye. Ödenmemiş ya da iptal edilmiş alt siparişler
+     * satıcıya iş çıkarmadığı için listelenmez. status verilirse sadece o durumdakiler gelir.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<SellerSubOrderResponse> listSellerSubOrders(UUID sellerId, OrderStatus status,
+                                                                    int page, int size) {
+        if (status != null && !SELLER_VISIBLE_STATUSES.contains(status)) {
+            throw new BusinessException("INVALID_STATUS_FILTER", "Bu durumdaki alt siparişler listelenemez: " + status);
+        }
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        Collection<OrderStatus> statuses = status == null ? SELLER_VISIBLE_STATUSES : List.of(status);
+        return PageResponse.from(subOrderRepository.findBySellerIdAndStatusIn(sellerId, statuses, pageable)
+                .map(SellerSubOrderResponse::from));
     }
 
     /** Satıcı kendi alt siparişinin durumunu ilerletir; başka satıcının alt siparişi 404 döner. */

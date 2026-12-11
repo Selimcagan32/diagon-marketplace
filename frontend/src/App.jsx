@@ -3,12 +3,23 @@ import { RequireAuth } from './auth/RequireAuth'
 import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
+import { AdminPage } from './pages/AdminPage'
+import { AdminSellersPage } from './pages/AdminSellersPage'
 import { CartPage } from './pages/CartPage'
 import { CategoryPage } from './pages/CategoryPage'
+import { CheckoutPage } from './pages/CheckoutPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { PaymentPage } from './pages/PaymentPage'
+import { PaymentResultPage } from './pages/PaymentResultPage'
 import { ProductPage } from './pages/ProductPage'
+import { SellerOrdersPage } from './pages/SellerOrdersPage'
 import { SellerPage } from './pages/SellerPage'
+import { SellerProductEditPage, SellerProductNewPage } from './pages/SellerProductFormPage'
+import { SellerProductsPage } from './pages/SellerProductsPage'
 
 export default function App() {
   const { ready, error } = useAuth()
@@ -24,10 +35,50 @@ export default function App() {
         <Route path="urun/:id" element={<ProductPage />} />
         <Route path="sepet" element={<CartPage />} />
         <Route
+          path="odeme"
+          element={
+            <RequireAuth>
+              <CheckoutPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="odeme/:orderId"
+          element={
+            <RequireAuth>
+              <PaymentPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="odeme/:orderId/sonuc"
+          element={
+            <RequireAuth>
+              <PaymentResultPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="hesabim"
           element={
             <RequireAuth>
               <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="hesabim/siparisler"
+          element={
+            <RequireAuth>
+              <OrdersPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="hesabim/siparisler/:id"
+          element={
+            <RequireAuth>
+              <OrderDetailPage />
             </RequireAuth>
           }
         />
@@ -38,7 +89,23 @@ export default function App() {
               <SellerPage />
             </RequireAuth>
           }
-        />
+        >
+          <Route index element={<SellerOrdersPage />} />
+          <Route path="urunler" element={<SellerProductsPage />} />
+          <Route path="urunler/yeni" element={<SellerProductNewPage />} />
+          <Route path="urunler/:id" element={<SellerProductEditPage />} />
+        </Route>
+        <Route
+          path="admin"
+          element={
+            <RequireAuth role="admin">
+              <AdminPage />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<AdminSellersPage />} />
+          <Route path="kategoriler" element={<AdminCategoriesPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

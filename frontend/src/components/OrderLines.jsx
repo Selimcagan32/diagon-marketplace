@@ -1,0 +1,37 @@
+import { ImageSlot } from './ImageSlot'
+import { formatPrice } from '../utils/format'
+
+// Sipariş ya da sepet kalemlerinin salt okunur listesi (ödeme adımlarında).
+export function OrderLines({ items }) {
+  return (
+    <ul className="order-lines">
+      {items.map((item) => (
+        <li key={item.variantId} className="order-line">
+          <ImageSlot src={item.imageUrl} alt="" size="thumb" />
+          <div className="order-line-info">
+            <span className="order-line-name">{item.productName}</span>
+            <span className="order-line-meta">
+              {item.variantName} · {item.quantity} × {formatPrice(item.unitPrice)}
+            </span>
+          </div>
+          <span className="order-line-total">{formatPrice(item.lineTotal)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Teslimat adresi; sipariş adresi de kayıtlı adres de aynı alanları taşır.
+export function AddressText({ address }) {
+  return (
+    <address className="address-text">
+      <strong>{address.recipientName}</strong>
+      <span>{address.addressLine}</span>
+      <span>
+        {address.district} / {address.city}
+        {address.postalCode ? ` ${address.postalCode}` : ''}
+      </span>
+      <span>{address.phone}</span>
+    </address>
+  )
+}

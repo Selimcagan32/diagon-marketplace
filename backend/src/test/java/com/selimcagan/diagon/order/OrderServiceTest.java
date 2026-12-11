@@ -199,4 +199,42 @@ class OrderServiceTest {
         assertThatThrownBy(() -> orderService.advanceSubOrder(UUID.randomUUID(), subOrder.id(), OrderStatus.PREPARING))
                 .isInstanceOf(NotFoundException.class);
     }
+
+    @Test
+    void sellerListsOnlyOwnPaidSubOrdersWithShippingAddress() {
+        cartService.addItem(cart, BOOK, 2);
+        cartService.addItem(cart, TSHIRT, 1);
+        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        SubOrderResponse bookSubOrder = order.subOrders().getFirst();
+        UUID bookSeller = bookSubOrder.sellerId();
+
+        // Ödenmemiş alt sipariş satıcıya iş çıkarmaz, listede yoktur.
+        assertThat(orderService.listSellerSubOrders(bookSeller, null, 0, 50).content())
+                .extracting(SellerSubOrderResponse::id).doesNotContain(bookSubOrder.id());
+
+        orderService.markPaid(order.id());
+        entityManager.flush();
+        entityManager.clear();
+
+        SellerSubOrderResponse listed = orderService.listSellerSubOrders(bookSeller, OrderStatus.PAID, 0, 50)
+                .content().stream().filter(s -> s.id().equals(bookSubOrder.id())).findFirst().orElseThrow();
+        assertThat(listed.orderId()).isEqualTo(order.id());
+        assertThat(listed.items()).singleElement().satisfies(item -> assertThat(item.quantity()).isEqualTo(2));
+        assertThat(listed.shippingAddress().city()).isEqualTo("Ankara");
+        assertThat(listed.sellerPayout()).isEqualByComparingTo("414.00");
+
+        // Diğer satıcının alt siparişi bu satıcının listesinde görünmez.
+        UUID tshirtSubOrder = order.subOrders().getLast().id();
+        assertThat(orderService.listSellerSubOrders(bookSeller, null, 0, 50).content())
+                .extracting(SellerSubOrderResponse::id).doesNotContain(tshirtSubOrder);
+
+        // İlerletilen alt sipariş yeni durum süzgecinde görünür.
+        orderService.advanceSubOrder(bookSeller, bookSubOrder.id(), OrderStatus.PREPARING);
+        assertThat(orderService.listSellerSubOrders(bookSeller, OrderStatus.PREPARING, 0, 50).content())
+                .extracting(SellerSubOrderResponse::id).contains(bookSubOrder.id());
+
+        assertThatThrownBy(() -> orderService.listSellerSubOrders(bookSeller, OrderStatus.CREATED, 0, 50))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("INVALID_STATUS_FILTER");
+    }
 }
