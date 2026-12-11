@@ -103,6 +103,11 @@ function AccountActions() {
           Satıcı paneli
         </NavLink>
       )}
+      {hasRole('admin') && (
+        <NavLink to="/admin" className="rail-link">
+          Admin
+        </NavLink>
+      )}
       <NavLink to="/hesabim" className="rail-link">
         {user.name}
       </NavLink>
