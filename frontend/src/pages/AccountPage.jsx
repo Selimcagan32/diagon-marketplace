@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
 
 const ROLE_LABELS = {
@@ -39,6 +40,9 @@ export function AccountPage() {
         <dt>Roller</dt>
         <dd>{roles.length > 0 ? roles.join(', ') : '-'}</dd>
       </dl>
+      <Link to="/hesabim/siparisler" className="button button-secondary account-orders">
+        Siparişlerim
+      </Link>
     </section>
   )
 }
