@@ -3,6 +3,7 @@ package com.selimcagan.diagon.stock;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -117,6 +118,13 @@ public class StockService implements StockApi {
             stocks.get(reservation.getVariantId()).releaseReserved(reservation.getQuantity());
             reservation.release();
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findOrdersWithExpiredReservations(Instant now, int limit) {
+        return reservationRepository.findOrderIdsWithExpiredReservations(
+                ReservationStatus.ACTIVE, now, PageRequest.of(0, limit));
     }
 
     /** Kilit sırası her yerde aynı: önce rezervasyonlar, sonra stok satırları (varyant kimliğine göre). */
