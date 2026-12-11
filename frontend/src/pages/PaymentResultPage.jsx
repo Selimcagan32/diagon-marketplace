@@ -3,7 +3,7 @@ import { useResource } from '../api/useResource'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
-import { formatPrice } from '../utils/format'
+import { formatOrderNumber, formatPrice } from '../utils/format'
 
 const FAILURE_MESSAGES = {
   CARD_DECLINED: 'Kartınız bankanız tarafından reddedildi.',
@@ -61,11 +61,16 @@ function PaidOrder({ order, payment }) {
             hazırlamaya başlayacak.
           </p>
           <p className="order-number">
-            Sipariş numarası <span>{order.id.slice(0, 8).toUpperCase()}</span>
+            Sipariş numarası <span>{formatOrderNumber(order.id)}</span>
           </p>
-          <Link to="/" className="button button-secondary">
-            Alışverişe devam et
-          </Link>
+          <div className="form-actions">
+            <Link to={`/hesabim/siparisler/${order.id}`} className="button button-secondary">
+              Siparişi takip et
+            </Link>
+            <Link to="/" className="button-link">
+              Alışverişe devam et
+            </Link>
+          </div>
         </div>
 
         <section className="checkout-panel" aria-labelledby="items-title">
