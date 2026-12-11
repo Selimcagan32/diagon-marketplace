@@ -3,6 +3,9 @@ import { RequireAuth } from './auth/RequireAuth'
 import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
+import { AdminPage } from './pages/AdminPage'
+import { AdminSellersPage } from './pages/AdminSellersPage'
 import { CartPage } from './pages/CartPage'
 import { CategoryPage } from './pages/CategoryPage'
 import { CheckoutPage } from './pages/CheckoutPage'
@@ -91,6 +94,17 @@ export default function App() {
           <Route path="urunler" element={<SellerProductsPage />} />
           <Route path="urunler/yeni" element={<SellerProductNewPage />} />
           <Route path="urunler/:id" element={<SellerProductEditPage />} />
+        </Route>
+        <Route
+          path="admin"
+          element={
+            <RequireAuth role="admin">
+              <AdminPage />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<AdminSellersPage />} />
+          <Route path="kategoriler" element={<AdminCategoriesPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
