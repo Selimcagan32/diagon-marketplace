@@ -24,6 +24,10 @@ public class OutboxEvent {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /** Gönderim sırası; veritabanının artan sayacından gelir, yeni olay her zaman daha büyük numara alır. */
+    @Column(name = "position", insertable = false, updatable = false)
+    private Long position;
+
     @Column(name = "topic", nullable = false, updatable = false, length = 100)
     private String topic;
 
@@ -64,6 +68,10 @@ public class OutboxEvent {
 
     public UUID getId() {
         return id;
+    }
+
+    public Long getPosition() {
+        return position;
     }
 
     public String getTopic() {
