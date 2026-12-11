@@ -25,6 +25,8 @@ export function CartPage() {
 function CartContents({ cart }) {
   const { authenticated } = useAuth()
   const [actionError, setActionError] = useState(null)
+  // Stoktan fazla adet varsa sipariş backend'de reddedilir; ödemeye geçilmez.
+  const stockProblem = cart.items.some((item) => item.quantity > item.available)
 
   return (
     <div className="cart">
@@ -53,6 +55,16 @@ function CartContents({ cart }) {
             <dd>{formatPrice(cart.totalPrice)}</dd>
           </div>
         </dl>
+        {stockProblem ? (
+          <span className="button button-primary checkout-action" aria-disabled="true">
+            Ödemeye geç
+          </span>
+        ) : (
+          <Link to="/odeme" className="button button-primary checkout-action">
+            Ödemeye geç
+          </Link>
+        )}
+        {stockProblem && <p className="cart-summary-note">Stoğu yetersiz ürünlerin adedini güncelleyin.</p>}
         {!authenticated && (
           <p className="cart-summary-note">Giriş yaptığınızda sepetiniz hesabınıza aktarılır.</p>
         )}
