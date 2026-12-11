@@ -95,7 +95,7 @@ class ProductEventsTest {
         entityManager.flush();
         return jdbcTemplate.queryForList(
                         "SELECT payload::text FROM outbox.events WHERE topic = ? AND message_key = ? "
-                                + "ORDER BY created_at, id",
+                                + "ORDER BY position",
                         String.class, Topics.PRODUCT_CHANGED, productId.toString())
                 .stream().map(jsonMapper::readTree).toList();
     }
