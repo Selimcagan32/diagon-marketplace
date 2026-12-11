@@ -1504,6 +1504,197 @@ input::placeholder {
   }
 }
 
+/* ---------- Siparişler ---------- */
+
+.account-orders {
+  margin-top: 1.5rem;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Kullanıcıdan eylem bekleyen tek durum: ödeme. */
+.status-created {
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.status-delivered {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.status-cancelled {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--seam);
+  color: var(--danger);
+}
+
+.orders-empty {
+  margin-top: 1.5rem;
+}
+
+.order-list {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--seam);
+}
+
+.order-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5rem 5rem 8rem 1rem;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 0.5rem;
+  border-bottom: 1px solid var(--seam);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 180ms var(--ease);
+}
+
+a.order-row:hover {
+  background: var(--panel);
+}
+
+.order-row .status-badge {
+  justify-self: start;
+}
+
+.order-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.order-row-number {
+  font-weight: 600;
+}
+
+.order-row-number span,
+.order-head .page-title {
+  font-variant-numeric: tabular-nums;
+}
+
+.order-row-date,
+.order-row-count {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.order-row-total {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-row-arrow {
+  color: var(--ink-soft);
+}
+
+.order-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.order-head .status-badge {
+  margin-top: 0.5rem;
+}
+
+.order-head-date {
+  color: var(--ink-muted);
+}
+
+.unpaid-actions p:first-child {
+  color: var(--ink-muted);
+}
+
+.unpaid-actions .form-actions {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.cancel-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sub-order-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--seam);
+  color: var(--ink-muted);
+}
+
+.sub-order-total span {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kargo adımları: geçilen adımlar mürekkep, bulunulan adım altın. */
+.shipping-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.shipping-progress li {
+  padding-top: 0.5rem;
+  border-top: 4px solid var(--panel-strong);
+}
+
+.shipping-progress li.done {
+  border-top-color: var(--ink);
+  color: var(--ink-muted);
+}
+
+.shipping-progress li.current {
+  border-top-color: var(--gold);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .order-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 1rem;
+  }
+
+  .order-row-count,
+  .order-row-arrow {
+    display: none;
+  }
+
+  .order-row .status-badge {
+    justify-self: start;
+    grid-row: 2;
+  }
+
+  .order-row-total {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
 @media (max-width: 720px) {
   .form-grid {
     grid-template-columns: 1fr;
