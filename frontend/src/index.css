@@ -900,6 +900,7 @@ select:hover {
   color: var(--ink-muted);
 }
 
+.state-box[role='alert'] h1,
 .state-box[role='alert'] h2 {
   color: var(--danger);
 }
@@ -1179,6 +1180,337 @@ select:hover {
   .cart-item-total {
     grid-column: 2;
     text-align: left;
+  }
+}
+
+/* ---------- Ödeme adımları ---------- */
+
+.checkout-steps {
+  margin-bottom: 1.25rem;
+}
+
+.checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 2rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+.checkout-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.checkout-main > * {
+  align-self: stretch;
+}
+
+.checkout-main > .button {
+  align-self: flex-start;
+}
+
+.checkout-panel {
+  padding: 1.5rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-card);
+}
+
+.checkout-panel h2,
+.aside-subtitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.checkout-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.aside-subtitle {
+  margin-top: 1.5rem;
+}
+
+/* Sepetteki ve ödeme adımlarındaki tek birincil eylem; özet kutusunu boydan boya kaplar. */
+.checkout-action {
+  justify-content: center;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.7rem 1.5rem;
+}
+
+span.checkout-action[aria-disabled='true'] {
+  background: var(--panel);
+  border-color: var(--seam);
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+.countdown {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Adres seçimi: varyant seçicisiyle aynı radyo kartları. */
+.address-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.address-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
+}
+
+.address-option:hover {
+  border-color: var(--ink);
+}
+
+.address-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.address-option:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.address-option:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--gold);
+}
+
+.address-option-title {
+  font-weight: 600;
+}
+
+.address-text {
+  display: flex;
+  flex-direction: column;
+  font-style: normal;
+  color: var(--ink-muted);
+}
+
+.address-text strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Formlar */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.form-field label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+input:not([type='radio']) {
+  font: inherit;
+  color: var(--ink);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+input:not([type='radio']):hover {
+  border-color: var(--ink);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+input::placeholder {
+  color: var(--ink-soft);
+}
+
+.field-error {
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+
+.form-error {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+}
+
+.form-error a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+/* Sipariş kalemleri */
+
+.seller-group + .seller-group {
+  margin-top: 1.25rem;
+}
+
+.seller-group-name {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  margin-bottom: 0.25rem;
+}
+
+.order-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.order-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--seam);
+}
+
+.order-line .image-slot-thumb {
+  width: 56px;
+}
+
+.order-line-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-line-name {
+  font-weight: 500;
+}
+
+.order-line-meta {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.order-line-total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kart formu */
+
+.card-form .form-field {
+  max-width: 22rem;
+}
+
+.card-number {
+  font-size: var(--text-md);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.test-cards {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.test-cards ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.test-cards .button-link {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.card-form .checkout-action {
+  max-width: 22rem;
+}
+
+.result-success {
+  max-width: none;
+}
+
+.result-success h1 {
+  font-size: var(--text-xl);
+}
+
+.order-number {
+  color: var(--ink-muted);
+}
+
+.order-number span {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .checkout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-panel {
+    padding: 1rem;
   }
 }
 
