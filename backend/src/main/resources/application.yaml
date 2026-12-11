@@ -20,6 +20,17 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/diagon}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      # Mesaj bütün kopyalara yazılınca onaylanır; aynı mesaj iki kez yazılmaz (idempotent üretici).
+      acks: all
+      properties:
+        enable.idempotence: true
+        # Kafka kapalıyken gönderim 10 saniyede vazgeçer (varsayılan 2 dakika); olay outbox'ta bekler.
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
   jpa:
     open-in-view: false
     hibernate:
@@ -31,6 +42,9 @@ diagon:
     commission-rate: 0.10
     # Ödeme süresi dolan siparişleri iptal eden görevin çalışma aralığı (ReservationExpiryJob).
     expiry-check-interval: PT1M
+  outbox:
+    # Outbox'taki olayları Kafka'ya taşıyan görevin çalışma aralığı (OutboxPublisher).
+    publish-interval: PT1S
   payment:
     provider-url: ${PAYMENT_PROVIDER_URL:http://localhost:8082}
     connect-timeout: 2s
