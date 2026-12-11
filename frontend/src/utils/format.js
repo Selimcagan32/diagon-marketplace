@@ -8,6 +8,13 @@ export function formatPrice(value) {
   return priceFormatter.format(Number(value))
 }
 
+const timeFormatter = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' })
+
+// Saat ve dakika: "14:05".
+export function formatTime(value) {
+  return timeFormatter.format(new Date(value))
+}
+
 // Özellik anahtarları ASCII ve camelCase tutulur; bilinenler Türkçe etiketle gösterilir.
 const ATTRIBUTE_LABELS = {
   adet: 'Adet',
