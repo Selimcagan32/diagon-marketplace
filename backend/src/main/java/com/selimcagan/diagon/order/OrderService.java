@@ -6,6 +6,8 @@ import com.selimcagan.diagon.catalog.VariantInfo;
 import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.common.outbox.OutboxWriter;
+import com.selimcagan.diagon.common.outbox.Topics;
 import com.selimcagan.diagon.identity.AddressApi;
 import com.selimcagan.diagon.identity.AddressInfo;
 import com.selimcagan.diagon.seller.SellerApi;
@@ -61,10 +63,11 @@ public class OrderService implements OrderApi {
     private final AddressApi addressApi;
     private final SellerApi sellerApi;
     private final OrderProperties properties;
+    private final OutboxWriter outboxWriter;
 
     public OrderService(OrderRepository orderRepository, SubOrderRepository subOrderRepository, CartApi cartApi,
                         CatalogApi catalogApi, StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
-                        OrderProperties properties) {
+                        OrderProperties properties, OutboxWriter outboxWriter) {
         this.orderRepository = orderRepository;
         this.subOrderRepository = subOrderRepository;
         this.cartApi = cartApi;
@@ -73,6 +76,7 @@ public class OrderService implements OrderApi {
         this.addressApi = addressApi;
         this.sellerApi = sellerApi;
         this.properties = properties;
+        this.outboxWriter = outboxWriter;
     }
 
     /**
@@ -100,6 +104,9 @@ public class OrderService implements OrderApi {
 
         // Aynı transaction: stok yetmezse BusinessException fırlar, yukarıdaki sipariş kaydı da geri alınır.
         stockApi.reserve(order.getId(), cartItems);
+
+        // Olay da aynı transaction'da outbox'a yazılır; sipariş geri alınırsa olay da geri alınır.
+        outboxWriter.append(Topics.ORDER_CREATED, order.getId().toString(), OrderCreatedEvent.from(order));
 
         clearCartAfterCommit(customerId);
         return OrderResponse.from(order);
@@ -151,6 +158,7 @@ public class OrderService implements OrderApi {
         order.markPaid();
         stockApi.commit(order.getId());
         flushOrConflict();
+        outboxWriter.append(Topics.ORDER_PAID, order.getId().toString(), OrderPaidEvent.from(order));
     }
 
     /** Ödeme modülü için: kart reddedildi, sipariş iptal ve stok serbest. */
@@ -162,6 +170,7 @@ public class OrderService implements OrderApi {
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
+        appendCancelled(order, OrderCancelledEvent.Reason.PAYMENT_DECLINED);
     }
 
     /**
@@ -180,6 +189,7 @@ public class OrderService implements OrderApi {
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
+        appendCancelled(order, OrderCancelledEvent.Reason.EXPIRED);
         return true;
     }
 
@@ -194,6 +204,7 @@ public class OrderService implements OrderApi {
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
+        appendCancelled(order, OrderCancelledEvent.Reason.CUSTOMER);
         return OrderResponse.from(order);
     }
 
@@ -217,6 +228,10 @@ public class OrderService implements OrderApi {
         } catch (OptimisticLockingFailureException ex) {
             throw new BusinessException("ORDER_CONCURRENT_UPDATE", "Sipariş aynı anda değiştirildi, tekrar deneyin");
         }
+    }
+
+    private void appendCancelled(Order order, OrderCancelledEvent.Reason reason) {
+        outboxWriter.append(Topics.ORDER_CANCELLED, order.getId().toString(), OrderCancelledEvent.from(order, reason));
     }
 
     /** Her satıcı için bir alt sipariş açar; alt siparişler mağaza adına, kalemler ürün adına göre sıralanır. */
