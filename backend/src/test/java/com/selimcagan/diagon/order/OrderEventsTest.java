@@ -123,7 +123,7 @@ class OrderEventsTest {
     private List<String> topics() {
         entityManager.flush();
         return jdbcTemplate.queryForList(
-                "SELECT topic FROM outbox.events WHERE message_key = ? ORDER BY created_at, topic",
+                "SELECT topic FROM outbox.events WHERE message_key = ? ORDER BY position",
                 String.class, orderId.toString());
     }
 
