@@ -6,6 +6,8 @@ import com.selimcagan.diagon.catalog.VariantInfo;
 import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.common.outbox.OutboxWriter;
+import com.selimcagan.diagon.common.outbox.Topics;
 import com.selimcagan.diagon.identity.AddressApi;
 import com.selimcagan.diagon.identity.AddressInfo;
 import com.selimcagan.diagon.seller.SellerApi;
@@ -22,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -44,6 +48,13 @@ public class OrderService implements OrderApi {
 
     static final int MAX_PAGE_SIZE = 50;
 
+    /**
+     * Ödeme başlarken rezervasyonun en az bu kadar süresi kalmış olmalı. Sağlayıcı çağrısı retry'larla
+     * en fazla yaklaşık 11 saniye sürer; bu pay sayesinde para çekilirken rezervasyonun süresi dolmaz
+     * ve zaman aşımı görevi ödenmekte olan siparişi iptal etmez.
+     */
+    static final Duration MIN_TIME_LEFT_TO_PAY = Duration.ofMinutes(1);
+
     private final OrderRepository orderRepository;
     private final SubOrderRepository subOrderRepository;
     private final CartApi cartApi;
@@ -52,10 +63,11 @@ public class OrderService implements OrderApi {
     private final AddressApi addressApi;
     private final SellerApi sellerApi;
     private final OrderProperties properties;
+    private final OutboxWriter outboxWriter;
 
     public OrderService(OrderRepository orderRepository, SubOrderRepository subOrderRepository, CartApi cartApi,
                         CatalogApi catalogApi, StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
-                        OrderProperties properties) {
+                        OrderProperties properties, OutboxWriter outboxWriter) {
         this.orderRepository = orderRepository;
         this.subOrderRepository = subOrderRepository;
         this.cartApi = cartApi;
@@ -64,6 +76,7 @@ public class OrderService implements OrderApi {
         this.addressApi = addressApi;
         this.sellerApi = sellerApi;
         this.properties = properties;
+        this.outboxWriter = outboxWriter;
     }
 
     /**
@@ -92,6 +105,9 @@ public class OrderService implements OrderApi {
         // Aynı transaction: stok yetmezse BusinessException fırlar, yukarıdaki sipariş kaydı da geri alınır.
         stockApi.reserve(order.getId(), cartItems);
 
+        // Olay da aynı transaction'da outbox'a yazılır; sipariş geri alınırsa olay da geri alınır.
+        outboxWriter.append(Topics.ORDER_CREATED, order.getId().toString(), OrderCreatedEvent.from(order));
+
         clearCartAfterCommit(customerId);
         return OrderResponse.from(order);
     }
@@ -113,7 +129,11 @@ public class OrderService implements OrderApi {
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
     }
 
-    /** Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir. */
+    /**
+     * Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir ve stoğu
+     * en az MIN_TIME_LEFT_TO_PAY daha ayrılmış kalmalıdır. Süresi dolmuş ya da dolmak üzere olan
+     * sipariş için para çekilmez (409 RESERVATION_EXPIRED); zaman aşımı görevi onu iptal eder.
+     */
     @Override
     @Transactional(readOnly = true)
     public PayableOrder getPayableOrder(UUID customerId, UUID orderId) {
@@ -121,6 +141,10 @@ public class OrderService implements OrderApi {
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
         if (order.getStatus() != OrderStatus.CREATED) {
             throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + order.getStatus());
+        }
+        if (!stockApi.isReservedUntil(order.getId(), Instant.now().plus(MIN_TIME_LEFT_TO_PAY))) {
+            throw new BusinessException("RESERVATION_EXPIRED",
+                    "Siparişin ödeme süresi doldu, ürünleri sepete ekleyip yeniden sipariş verin");
         }
         return new PayableOrder(order.getId(), order.getCustomerId(), order.getTotalAmount());
     }
@@ -134,6 +158,7 @@ public class OrderService implements OrderApi {
         order.markPaid();
         stockApi.commit(order.getId());
         flushOrConflict();
+        outboxWriter.append(Topics.ORDER_PAID, order.getId().toString(), OrderPaidEvent.from(order));
     }
 
     /** Ödeme modülü için: kart reddedildi, sipariş iptal ve stok serbest. */
@@ -145,6 +170,27 @@ public class OrderService implements OrderApi {
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
+        appendCancelled(order, OrderCancelledEvent.Reason.PAYMENT_DECLINED);
+    }
+
+    /**
+     * Zaman aşımı görevi için: ödeme süresi dolmuş siparişi iptal eder, ayrılan stok satışa döner.
+     * Sipariş bu arada ödendiyse ya da iptal edildiyse dokunulmaz ve false döner.
+     * Ödeme aynı anda siparişi değiştirirse @Version çakışması 409 fırlatır; değişiklik geri alınır.
+     */
+    @Transactional
+    public boolean expireUnpaid(UUID orderId) {
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null || order.getStatus() != OrderStatus.CREATED) {
+            log.warn("Süresi dolan rezervasyonun siparişi iptal edilemedi: sipariş {}, durum {}",
+                    orderId, order == null ? "yok" : order.getStatus());
+            return false;
+        }
+        order.cancel();
+        stockApi.release(order.getId());
+        flushOrConflict();
+        appendCancelled(order, OrderCancelledEvent.Reason.EXPIRED);
+        return true;
     }
 
     /**
@@ -158,6 +204,7 @@ public class OrderService implements OrderApi {
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
+        appendCancelled(order, OrderCancelledEvent.Reason.CUSTOMER);
         return OrderResponse.from(order);
     }
 
@@ -181,6 +228,10 @@ public class OrderService implements OrderApi {
         } catch (OptimisticLockingFailureException ex) {
             throw new BusinessException("ORDER_CONCURRENT_UPDATE", "Sipariş aynı anda değiştirildi, tekrar deneyin");
         }
+    }
+
+    private void appendCancelled(Order order, OrderCancelledEvent.Reason reason) {
+        outboxWriter.append(Topics.ORDER_CANCELLED, order.getId().toString(), OrderCancelledEvent.from(order, reason));
     }
 
     /** Her satıcı için bir alt sipariş açar; alt siparişler mağaza adına, kalemler ürün adına göre sıralanır. */

@@ -147,6 +147,25 @@ class StockServiceTest {
                 .isInstanceOf(BusinessException.class);
     }
 
+    @Test
+    void isReservedUntilChecksStatusAndExpiry() {
+        UUID variantId = newVariantWithStock(5);
+        UUID orderId = UUID.randomUUID();
+        stockApi.reserve(orderId, Map.of(variantId, 1));
+        Instant now = Instant.now();
+
+        // 15 dakikalık rezervasyon 14 dakika sonra hâlâ geçerli, 16 dakika sonra değil.
+        assertThat(stockApi.isReservedUntil(orderId, now.plus(Duration.ofMinutes(14)))).isTrue();
+        assertThat(stockApi.isReservedUntil(orderId, now.plus(Duration.ofMinutes(16)))).isFalse();
+
+        // Serbest kalmış rezervasyon süresi dolmasa da geçerli sayılmaz.
+        stockApi.release(orderId);
+        assertThat(stockApi.isReservedUntil(orderId, now)).isFalse();
+
+        // Rezervasyonu olmayan sipariş.
+        assertThat(stockApi.isReservedUntil(UUID.randomUUID(), now)).isFalse();
+    }
+
     private UUID newVariantWithStock(int quantity) {
         UUID variantId = UUID.randomUUID();
         stockApi.setQuantity(variantId, quantity);

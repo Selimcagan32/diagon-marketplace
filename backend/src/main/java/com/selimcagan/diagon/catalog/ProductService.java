@@ -4,6 +4,8 @@ import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.config.CacheNames;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.common.outbox.OutboxWriter;
+import com.selimcagan.diagon.common.outbox.Topics;
 import com.selimcagan.diagon.stock.StockApi;
 import com.selimcagan.diagon.stock.StockLevel;
 import org.springframework.cache.annotation.CacheEvict;
@@ -29,11 +31,14 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
     private final StockApi stockApi;
+    private final OutboxWriter outboxWriter;
 
-    public ProductService(ProductRepository productRepository, CategoryService categoryService, StockApi stockApi) {
+    public ProductService(ProductRepository productRepository, CategoryService categoryService, StockApi stockApi,
+                          OutboxWriter outboxWriter) {
         this.productRepository = productRepository;
         this.categoryService = categoryService;
         this.stockApi = stockApi;
+        this.outboxWriter = outboxWriter;
     }
 
     /**
@@ -84,6 +89,7 @@ public class ProductService {
         }
         productRepository.save(product);
         flush();
+        appendChanged(product);
         return ProductResponse.from(product);
     }
 
@@ -95,6 +101,7 @@ public class ProductService {
         product.update(request.categoryId(), request.name(), request.description(),
                 request.attributes(), request.active());
         flush();
+        appendChanged(product);
         return ProductResponse.from(product);
     }
 
@@ -106,6 +113,7 @@ public class ProductService {
         ProductVariant variant = product.addVariant(request.sku(), request.name(), request.price(),
                 request.attributes());
         flush();
+        appendChanged(product);
         return VariantResponse.from(variant);
     }
 
@@ -117,6 +125,7 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Varyant bulunamadı"));
         variant.update(request.sku(), request.name(), request.price(), request.attributes());
         flush();
+        appendChanged(product);
         return VariantResponse.from(variant);
     }
 
@@ -134,6 +143,11 @@ public class ProductService {
     private ProductVariant findOwnedVariant(UUID sellerId, UUID productId, UUID variantId) {
         return findOwned(sellerId, productId).findVariant(variantId)
                 .orElseThrow(() -> new NotFoundException("Varyant bulunamadı"));
+    }
+
+    /** Ürünün son hali, değişiklikle aynı transaction'da outbox'a yazılır (arama indeksi için). */
+    private void appendChanged(Product product) {
+        outboxWriter.append(Topics.PRODUCT_CHANGED, product.getId().toString(), ProductChangedEvent.from(product));
     }
 
     /** Sahiplik kontrolü: başkasının ürünü "bulunamadı" olarak döner. */

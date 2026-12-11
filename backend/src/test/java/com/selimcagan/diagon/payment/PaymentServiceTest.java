@@ -13,6 +13,7 @@ import com.selimcagan.diagon.order.OrderService;
 import com.selimcagan.diagon.order.OrderStatus;
 import com.selimcagan.diagon.stock.StockApi;
 import com.selimcagan.diagon.stock.StockLevel;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,9 @@ class PaymentServiceTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private final UUID customerId = UUID.randomUUID();
     private final CartOwner cart = CartOwner.user(customerId);
@@ -172,6 +176,42 @@ class PaymentServiceTest {
     }
 
     @Test
+    void expiredOrderCannotBePaid() {
+        setReservationExpiry("now() - interval '1 minute'");
+
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("RESERVATION_EXPIRED");
+
+        // Para çekilmedi, ödeme kaydı açılmadı; sipariş zaman aşımı görevini bekliyor.
+        verify(paymentProvider, never()).charge(any());
+        assertThat(paymentCount()).isZero();
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CREATED);
+    }
+
+    @Test
+    void orderAboutToExpireCannotBePaid() {
+        // 30 saniye kaldı: ödeme sürerken süre dolabilir, bu yüzden ödeme başlamaz.
+        setReservationExpiry("now() + interval '30 seconds'");
+
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("RESERVATION_EXPIRED");
+        verify(paymentProvider, never()).charge(any());
+    }
+
+    @Test
+    void orderWithEnoughTimeLeftCanBePaid() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
+        setReservationExpiry("now() + interval '2 minutes'");
+
+        PaymentResponse payment = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+
+        assertThat(payment.status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
     void sameKeyReturnsFirstPaymentWithoutChargingAgain() {
         when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
         String key = newKey();
@@ -265,6 +305,14 @@ class PaymentServiceTest {
 
     private OrderStatus orderStatus() {
         return orderService.getMine(customerId, orderId).status();
+    }
+
+    /** Siparişin rezervasyon süresini verilen SQL ifadesine çeker (örnek: "now() - interval '1 minute'"). */
+    private void setReservationExpiry(String sqlExpression) {
+        entityManager.flush();
+        jdbcTemplate.update("UPDATE stock.stock_reservations SET expires_at = " + sqlExpression
+                + " WHERE order_id = ?", orderId);
+        entityManager.clear();
     }
 
     private Integer paymentCount() {
