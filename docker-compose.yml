@@ -78,7 +78,29 @@ services:
     ports:
       - "8082:8082"
 
+  # Tek düğümlü OpenSearch: ürün araması. Yerel geliştirme için güvenlik eklentisi kapalı
+  # (kullanıcı adı ve şifre yok, düz HTTP). Backend bilgisayardan localhost:9200 ile bağlanır.
+  opensearch:
+    image: opensearchproject/opensearch:3.10.1
+    container_name: diagon-opensearch
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      # JVM belleği 512 MB ile sınırlı; varsayılan, bilgisayarın belleğinin yarısını ister.
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
 volumes:
   postgres-data:
   keycloak-data:
   kafka-data:
+  opensearch-data:
