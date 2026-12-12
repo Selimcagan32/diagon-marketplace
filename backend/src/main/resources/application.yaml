@@ -31,6 +31,9 @@ spring:
         max.block.ms: 5000
         request.timeout.ms: 5000
         delivery.timeout.ms: 10000
+    consumer:
+      # Yeni bir tüketici grubu konuyu baştan okur; geçmiş olaylar da işlenir.
+      auto-offset-reset: earliest
   jpa:
     open-in-view: false
     hibernate:

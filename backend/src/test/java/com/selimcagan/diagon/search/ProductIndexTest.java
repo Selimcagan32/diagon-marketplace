@@ -15,9 +15,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * İndeks gerçek OpenSearch'te, gerçek indeksten ayrı bir test indeksinde denenir;
- * test indeksi her testten önce ve sonra silinir.
+ * test indeksi her testten önce ve sonra silinir. Kafka dinleyicisi kapalıdır; bu testlerin
+ * uygulaması gerçek olayları test indeksine yazmaz.
  */
-@SpringBootTest(properties = "diagon.search.product-index=" + ProductIndexTest.TEST_INDEX)
+@SpringBootTest(properties = {
+        "diagon.search.product-index=" + ProductIndexTest.TEST_INDEX,
+        "spring.kafka.listener.auto-startup=false"})
 class ProductIndexTest {
 
     static final String TEST_INDEX = "products-index-test";
