@@ -30,6 +30,7 @@
         <java.version>21</java.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <shedlock.version>7.12.0</shedlock.version>
+        <opensearch-java.version>3.11.0</opensearch-java.version>
     </properties>
     <dependencies>
         <dependency>
@@ -92,6 +93,16 @@
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-provider-jdbc-template</artifactId>
             <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.opensearch.client</groupId>
+            <artifactId>opensearch-java</artifactId>
+            <version>${opensearch-java.version}</version>
+        </dependency>
+        <!-- OpenSearch istemcisi JSON için Jackson 2 kullanır (uygulamanın geri kalanı Jackson 3). -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
 
         <dependency>
