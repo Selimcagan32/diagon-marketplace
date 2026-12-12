@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.common.config;
 
+import com.selimcagan.diagon.common.logging.KafkaLogAppender;
 import com.selimcagan.diagon.common.outbox.Topics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
@@ -26,7 +27,10 @@ public class KafkaTopicConfig {
                 topic(Topics.ORDER_CREATED),
                 topic(Topics.ORDER_PAID),
                 topic(Topics.ORDER_CANCELLED),
-                topic(Topics.PRODUCT_CHANGED));
+                topic(Topics.PRODUCT_CHANGED),
+                // Backend logları (KafkaLogAppender). Appender ilk logda konuyu Kafka'ya açtırmış olabilir;
+                // o durumda bölüm sayısı burada 3'e çıkarılır.
+                topic(KafkaLogAppender.DEFAULT_TOPIC));
     }
 
     private static NewTopic topic(String name) {

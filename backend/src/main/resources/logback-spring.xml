@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Loglar iki yere gider:
+  - Konsol: Spring Boot'un okunabilir varsayılan biçimi (geliştirirken IntelliJ'de okunur).
+  - Kafka: her satır tek bir JSON (Elastic Common Schema), "logs.backend" konusuna; log-consumer okur.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProperty name="KAFKA_SERVERS" source="spring.kafka.bootstrap-servers" defaultValue="localhost:9092"/>
+
+    <appender name="KAFKA" class="com.selimcagan.diagon.common.logging.KafkaLogAppender">
+        <bootstrapServers>${KAFKA_SERVERS}</bootstrapServers>
+        <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+            <format>ecs</format>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!--
+      İstek thread'i satırı sadece kuyruğa bırakır, Kafka'ya ayrı bir thread gönderir.
+      neverBlock: kuyruk dolarsa (Kafka yavaş ya da kapalı) beklemek yerine satır atılır.
+      discardingThreshold 0: kuyruk dolana kadar hiçbir seviye atılmaz.
+    -->
+    <appender name="ASYNC_KAFKA" class="ch.qos.logback.classic.AsyncAppender">
+        <appender-ref ref="KAFKA"/>
+        <queueSize>2048</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_KAFKA"/>
+    </root>
+</configuration>
