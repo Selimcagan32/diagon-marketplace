@@ -7,8 +7,6 @@ import org.opensearch.client.opensearch.generic.Requests;
 import org.opensearch.client.opensearch.generic.Response;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -21,8 +19,8 @@ import java.io.UncheckedIOException;
  * Türkçe analiz (küçük harf, etkisiz kelimeler, kök bulma) ve aynı metnin Türkçe karaktersiz
  * hali ("folded" alt alanı; "kulaklik" yazan da "kulaklık"ı bulur).
  *
- * İndeks uygulama açılınca yoksa oluşturulur. OpenSearch kapalıysa uygulama yine açılır;
- * sadece arama çalışmaz (indeks, bir sonraki açılışta ya da ilk yazmada oluşturulur).
+ * İndeks uygulama açılınca (ProductIndexInitializer) ya da ilk yazmadan önce (ProductIndexConsumer)
+ * yoksa oluşturulur.
  */
 @Component
 public class ProductIndex {
@@ -40,16 +38,6 @@ public class ProductIndex {
 
     public String name() {
         return name;
-    }
-
-    @EventListener(ApplicationReadyEvent.class)
-    void createOnStartup() {
-        try {
-            ensureExists();
-        } catch (IOException | RuntimeException e) {
-            log.warn("Ürün indeksi oluşturulamadı ({}); arama OpenSearch açılana kadar çalışmaz: {}",
-                    name, e.getMessage());
-        }
     }
 
     /**

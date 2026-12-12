@@ -4,21 +4,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * CatalogApi'nin uygulaması: diğer modüllerin varyant okumaları.
+ * CatalogApi'nin uygulaması: diğer modüllerin varyant ve ürün okumaları.
  */
 @Service
 public class VariantQueryService implements CatalogApi {
 
     private final ProductVariantRepository variantRepository;
+    private final ProductRepository productRepository;
 
-    public VariantQueryService(ProductVariantRepository variantRepository) {
+    public VariantQueryService(ProductVariantRepository variantRepository, ProductRepository productRepository) {
         this.variantRepository = variantRepository;
+        this.productRepository = productRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductChangedEvent> findActiveProductSnapshots() {
+        return productRepository.findAllByActiveTrue().stream()
+                .map(ProductChangedEvent::from)
+                .toList();
     }
 
     @Override

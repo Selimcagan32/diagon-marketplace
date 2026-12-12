@@ -26,6 +26,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     Optional<Product> findByIdAndActiveTrue(UUID id);
 
+    /** Bütün aktif ürünler, varyantlarıyla tek sorguda (arama indeksini doldurmak için). */
+    @EntityGraph(attributePaths = "variants")
+    List<Product> findAllByActiveTrue();
+
     boolean existsByCategoryId(UUID categoryId);
 
     /**
