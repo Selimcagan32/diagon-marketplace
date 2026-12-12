@@ -50,6 +50,12 @@ diagon:
     connect-timeout: 2s
     # Sağlayıcı 3 saniyede cevap vermezse istek kesilir.
     read-timeout: 3s
+  search:
+    url: ${OPENSEARCH_URL:http://localhost:9200}
+    product-index: products
+    connect-timeout: 2s
+    # OpenSearch 3 saniyede cevap vermezse arama isteği kesilir.
+    response-timeout: 3s
   keycloak-admin:
     server-url: ${KEYCLOAK_URL:http://localhost:8081}
     realm: diagon
