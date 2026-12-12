@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -18,10 +19,18 @@ public class VariantQueryService implements CatalogApi {
 
     private final ProductVariantRepository variantRepository;
     private final ProductRepository productRepository;
+    private final CategoryService categoryService;
 
-    public VariantQueryService(ProductVariantRepository variantRepository, ProductRepository productRepository) {
+    public VariantQueryService(ProductVariantRepository variantRepository, ProductRepository productRepository,
+                               CategoryService categoryService) {
         this.variantRepository = variantRepository;
         this.productRepository = productRepository;
+        this.categoryService = categoryService;
+    }
+
+    @Override
+    public Set<UUID> findCategoryWithDescendants(UUID categoryId) {
+        return categoryService.withDescendants(categoryId);
     }
 
     @Override
