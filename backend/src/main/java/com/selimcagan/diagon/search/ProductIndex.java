@@ -17,7 +17,11 @@ import java.io.UncheckedIOException;
 /**
  * Ürün indeksi. Ayarlar ve alanlar search/product-index.json dosyasındadır:
  * Türkçe analiz (küçük harf, etkisiz kelimeler, kök bulma) ve aynı metnin Türkçe karaktersiz
- * hali ("folded" alt alanı; "kulaklik" yazan da "kulaklık"ı bulur).
+ * hali ("folded" alt alanı; "kulaklik" yazan da "kulaklık"ı bulur). Folded alanda harfler kök
+ * bulmadan önce sadeleşir; "Yüzüklerin" ile "yuzuklerin" aynı köke iner.
+ *
+ * Bu dosya değişirse var olan indeks kendiliğinden güncellenmez: indeks silinir, uygulama açılışta
+ * yeni ayarlarla oluşturup katalogdan doldurur.
  *
  * İndeks uygulama açılınca (ProductIndexInitializer) ya da ilk yazmadan önce (ProductIndexConsumer)
  * yoksa oluşturulur.

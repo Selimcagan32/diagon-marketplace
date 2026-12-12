@@ -59,6 +59,9 @@ class ProductIndexTest {
         assertThat(analyze("turkish_folded", "Düdüklü Kulaklık"))
                 .isEqualTo(analyze("turkish_folded", "duduklu kulaklik"))
                 .containsExactly("duduklu", "kulaklik");
+        // Ekli kelimede de iki yazım aynı köke iner.
+        assertThat(analyze("turkish_folded", "Yüzüklerin"))
+                .isEqualTo(analyze("turkish_folded", "yuzuklerin"));
     }
 
     private List<String> analyze(String analyzer, String text) throws IOException {
