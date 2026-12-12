@@ -8,6 +8,7 @@ import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.identity.AddressRequest;
 import com.selimcagan.diagon.identity.AddressService;
 import com.selimcagan.diagon.stock.StockApi;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,9 @@ class OrderRollbackTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private MeterRegistry meterRegistry;
+
     private final UUID customerId = UUID.randomUUID();
     private int bookQuantityBefore;
     private UUID addressId;
@@ -79,6 +83,7 @@ class OrderRollbackTest {
         cartService.addItem(CartOwner.user(customerId), BOOK, 2);
         // Sepete ekledikten sonra kitabın stoğu bitmek üzere: sadece 1 adet satılabilir kaldı.
         stockApi.setQuantity(BOOK, bookReserved + 1);
+        double ordersCountedBefore = ordersCounted();
 
         assertThatThrownBy(() -> orderService.create(customerId, new OrderCreateRequest(addressId)))
                 .isInstanceOf(BusinessException.class)
@@ -92,5 +97,11 @@ class OrderRollbackTest {
         assertThat(stockApi.getLevel(IPHONE).reserved()).isEqualTo(iphoneReservedBefore);
         // Sepet silinmedi; müşteri adedi düzeltip tekrar deneyebilir.
         assertThat(cartApi.getUserCartItems(customerId)).containsOnlyKeys(IPHONE, BOOK);
+        // Oluşmayan sipariş metrikte de sayılmadı.
+        assertThat(ordersCounted()).isEqualTo(ordersCountedBefore);
+    }
+
+    private double ordersCounted() {
+        return meterRegistry.get(OrderMetrics.ORDERS_CREATED).counter().count();
     }
 }
