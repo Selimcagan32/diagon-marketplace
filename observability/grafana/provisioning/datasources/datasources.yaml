@@ -1,0 +1,50 @@
+# Grafana açılırken veri kaynaklarını kendisi kurar; elle ayar gerekmez.
+# Üçü birbirine bağlıdır: Tempo'daki bir izden o isteğin loglarına, logdaki traceId'den ize gidilir.
+
+apiVersion: 1
+
+datasources:
+  # Metrikler (istek sayısı, yanıt süresi, hata oranı, sipariş sayısı).
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      # Prometheus'un çekme aralığı; Grafana rate() penceresini buna göre seçer.
+      timeInterval: 15s
+
+  # İzler. Bir span'den "Logs for this span" ile aynı traceId'li loglar açılır.
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: opensearch-logs
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        customQuery: true
+        query: 'traceId:"${__trace.traceId}"'
+
+  # Backend logları (log-consumer'ın yazdığı günlük indeksler).
+  - name: OpenSearch Logs
+    uid: opensearch-logs
+    type: grafana-opensearch-datasource
+    access: proxy
+    url: http://opensearch:9200
+    jsonData:
+      flavor: opensearch
+      version: "3.10.1"
+      database: "logs-backend-*"
+      timeField: "@timestamp"
+      logMessageField: message
+      logLevelField: log.level
+      # Log satırındaki traceId'ye tıklayınca iz Tempo'da açılır.
+      dataLinks:
+        - field: traceId
+          title: Tempo'da aç
+          url: "${__value.raw}"
+          datasourceUid: tempo

@@ -1,0 +1,13 @@
+# Panel dosyaları (observability/grafana/dashboards) Grafana açılırken yüklenir.
+# Panel değişikliği arayüzden değil dosyadan yapılır; dosya repoda olduğu için panel kaybolmaz.
+
+apiVersion: 1
+
+providers:
+  - name: diagon
+    folder: Diagon
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
