@@ -617,6 +617,13 @@ a.plate:focus-visible {
   font-weight: 600;
 }
 
+/* Arama süzgecinde seçili ana kategorinin alt kategorileri. */
+.listing-side .side-sublist {
+  margin: 0.125rem 0 0.25rem 0.6rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--seam);
+}
+
 .listing-head {
   display: flex;
   justify-content: space-between;
