@@ -3,6 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { CartIcon } from './Icons'
+import { SearchBox } from './SearchBox'
 
 export function Layout() {
   return (
@@ -10,13 +11,17 @@ export function Layout() {
       <a href="#icerik" className="skip-link">
         İçeriğe geç
       </a>
+      {/* Üst satırda logo, arama ve hesap eylemleri; alt satırda kategoriler. */}
       <header className="rail">
         <div className="rail-inner">
           <Link to="/" className="wordmark">
             <img src="/logo/diagon-yatay-beyaz.svg" alt="Diagon ana sayfa" width="112" height="29" />
           </Link>
-          <CategoryNav />
+          <SearchBox />
           <AccountActions />
+        </div>
+        <div className="rail-inner rail-row">
+          <CategoryNav />
         </div>
       </header>
       <main id="icerik" className="site-main">
