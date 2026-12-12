@@ -9,10 +9,12 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
@@ -35,6 +37,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
         return build(HttpStatus.CONFLICT, ApiError.of(ex.getCode(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnavailable(ServiceUnavailableException ex) {
+        log.warn("Bağlı servis kullanılamıyor: {}", ex.getCode(), ex);
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ApiError.of(ex.getCode(), ex.getMessage()));
+    }
+
+    /** Sorgu ya da adres parametresindeki doğrulama hatası (örneğin @NotBlank bir @RequestParam). */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleParameterValidation(HandlerMethodValidationException ex) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            String name = result.getMethodParameter().getParameterName();
+            result.getResolvableErrors().stream().findFirst()
+                    .ifPresent(error -> fieldErrors.putIfAbsent(name, error.getDefaultMessage()));
+        }
+        ApiError error = new ApiError("VALIDATION_ERROR", "Gönderilen veri geçersiz", fieldErrors);
+        return build(HttpStatus.BAD_REQUEST, error);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
