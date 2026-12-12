@@ -1,12 +1,14 @@
 package com.selimcagan.diagon.catalog;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Katalog modülünün dışarıya açtığı okuma işlemleri.
- * Diğer modüller (cart, order) ürün tablolarına değil bu arayüze başvurur.
+ * Diğer modüller (cart, order, search) ürün tablolarına değil bu arayüze başvurur.
  */
 public interface CatalogApi {
 
@@ -15,4 +17,17 @@ public interface CatalogApi {
      * Bulunamayan ya da pasif ürüne ait varyant sonuçta yer almaz.
      */
     Map<UUID, VariantInfo> findPurchasableVariants(Collection<UUID> variantIds);
+
+    /**
+     * Bütün aktif ürünlerin şu anki hali, product.changed olayıyla aynı biçimde
+     * (boş arama indeksini baştan doldurmak için).
+     */
+    List<ProductChangedEvent> findActiveProductSnapshots();
+
+    /**
+     * Verilen kategori ve bütün alt kategorileri (kategori filtresi için).
+     *
+     * @throws com.selimcagan.diagon.common.exception.NotFoundException kategori yoksa
+     */
+    Set<UUID> findCategoryWithDescendants(UUID categoryId);
 }

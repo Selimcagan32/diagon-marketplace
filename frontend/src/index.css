@@ -250,6 +250,56 @@ img {
   border-color: #eab441;
 }
 
+/* Kategorilerin satırı: üst satırdan ince bir çizgiyle ayrılır. */
+.rail-row {
+  min-height: 2.75rem;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.rail-row .rail-nav {
+  margin: 0 -0.75rem;
+}
+
+/* Arama kutusu: rayın ortasında beyaz alan, büyüteç alanın içinde sağda. */
+.rail-search {
+  position: relative;
+  flex: 1;
+  max-width: 36rem;
+  display: flex;
+}
+
+.rail-search input {
+  width: 100%;
+  height: 2.5rem;
+  padding-right: 2.75rem;
+  border-color: var(--ground);
+}
+
+.rail-search input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.rail-search-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 180ms var(--ease);
+}
+
+.rail-search-button:hover {
+  color: var(--ink);
+}
+
 /* ---------- Sayfa iskeleti ---------- */
 
 .site-main {
@@ -615,6 +665,13 @@ a.plate:focus-visible {
 .listing-side a[aria-current='page'] {
   background: var(--gold);
   font-weight: 600;
+}
+
+/* Arama süzgecinde seçili ana kategorinin alt kategorileri. */
+.listing-side .side-sublist {
+  margin: 0.125rem 0 0.25rem 0.6rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--seam);
 }
 
 .listing-head {
@@ -2088,10 +2145,23 @@ textarea[aria-invalid='true'] {
     flex: 1;
   }
 
-  .rail-nav {
+  .rail-nav,
+  .rail-row .rail-nav {
     order: 3;
     flex-basis: 100%;
     margin: 0 -1rem;
+  }
+
+  /* Dar ekranda arama kutusu logo ve hesap eylemlerinin altında tam genişlikte durur. */
+  .rail-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    margin: 0.25rem 0 0.75rem;
+  }
+
+  .rail-row {
+    padding-top: 0;
   }
 
   .rail-nav ul {

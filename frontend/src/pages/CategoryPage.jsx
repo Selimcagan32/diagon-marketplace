@@ -4,7 +4,7 @@ import { useCategories } from '../catalog/useCategories'
 import { useProducts } from '../catalog/useProducts'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { ChevronLeft, ChevronRight } from '../components/Icons'
+import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -129,29 +129,11 @@ function CategoryProducts({ category }) {
       {status === 'ready' && data.content.length > 0 && (
         <>
           <ProductGrid products={data.content} />
-          {data.totalPages > 1 && (
-            <nav className="pagination" aria-label="Sayfalar">
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page === 0}
-                onClick={() => update({ sayfa: page === 1 ? null : String(page) })}
-              >
-                <ChevronLeft /> Önceki
-              </button>
-              <span className="pagination-status">
-                Sayfa {page + 1} / {data.totalPages}
-              </span>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => update({ sayfa: String(page + 2) })}
-              >
-                Sonraki <ChevronRight />
-              </button>
-            </nav>
-          )}
+          <Pagination
+            page={page}
+            totalPages={data.totalPages}
+            onChange={(next) => update({ sayfa: next === 0 ? null : String(next + 1) })}
+          />
         </>
       )}
     </section>

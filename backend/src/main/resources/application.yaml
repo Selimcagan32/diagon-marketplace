@@ -31,6 +31,9 @@ spring:
         max.block.ms: 5000
         request.timeout.ms: 5000
         delivery.timeout.ms: 10000
+    consumer:
+      # Yeni bir tüketici grubu konuyu baştan okur; geçmiş olaylar da işlenir.
+      auto-offset-reset: earliest
   jpa:
     open-in-view: false
     hibernate:
@@ -50,6 +53,12 @@ diagon:
     connect-timeout: 2s
     # Sağlayıcı 3 saniyede cevap vermezse istek kesilir.
     read-timeout: 3s
+  search:
+    url: ${OPENSEARCH_URL:http://localhost:9200}
+    product-index: products
+    connect-timeout: 2s
+    # OpenSearch 3 saniyede cevap vermezse arama isteği kesilir.
+    response-timeout: 3s
   keycloak-admin:
     server-url: ${KEYCLOAK_URL:http://localhost:8081}
     realm: diagon

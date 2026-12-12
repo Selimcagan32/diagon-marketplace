@@ -16,6 +16,7 @@ import { OrdersPage } from './pages/OrdersPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { PaymentResultPage } from './pages/PaymentResultPage'
 import { ProductPage } from './pages/ProductPage'
+import { SearchPage } from './pages/SearchPage'
 import { SellerOrdersPage } from './pages/SellerOrdersPage'
 import { SellerPage } from './pages/SellerPage'
 import { SellerProductEditPage, SellerProductNewPage } from './pages/SellerProductFormPage'
@@ -33,6 +34,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="kategori/:slug" element={<CategoryPage />} />
         <Route path="urun/:id" element={<ProductPage />} />
+        <Route path="arama" element={<SearchPage />} />
         <Route path="sepet" element={<CartPage />} />
         <Route
           path="odeme"

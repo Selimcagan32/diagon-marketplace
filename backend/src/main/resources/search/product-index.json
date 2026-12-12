@@ -1,0 +1,66 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "filter": {
+        "turkish_lowercase": {
+          "type": "lowercase",
+          "language": "turkish"
+        },
+        "turkish_stop": {
+          "type": "stop",
+          "stopwords": "_turkish_"
+        },
+        "turkish_stemmer": {
+          "type": "stemmer",
+          "language": "turkish"
+        }
+      },
+      "analyzer": {
+        "turkish_text": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["apostrophe", "turkish_lowercase", "turkish_stop", "turkish_stemmer"]
+        },
+        "turkish_folded": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["apostrophe", "turkish_lowercase", "asciifolding", "turkish_stop", "turkish_stemmer"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "productId": { "type": "keyword" },
+      "sellerId": { "type": "keyword" },
+      "categoryId": { "type": "keyword" },
+      "name": {
+        "type": "text",
+        "analyzer": "turkish_text",
+        "fields": {
+          "folded": { "type": "text", "analyzer": "turkish_folded" }
+        }
+      },
+      "brand": {
+        "type": "text",
+        "analyzer": "turkish_text",
+        "fields": {
+          "folded": { "type": "text", "analyzer": "turkish_folded" }
+        }
+      },
+      "description": {
+        "type": "text",
+        "analyzer": "turkish_text",
+        "fields": {
+          "folded": { "type": "text", "analyzer": "turkish_folded" }
+        }
+      },
+      "imageUrl": { "type": "keyword", "index": false },
+      "minPrice": { "type": "scaled_float", "scaling_factor": 100 },
+      "updatedAt": { "type": "date" }
+    }
+  }
+}
