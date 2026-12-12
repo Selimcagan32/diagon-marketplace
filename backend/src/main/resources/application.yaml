@@ -39,6 +39,42 @@ spring:
     hibernate:
       ddl-auto: validate
 
+management:
+  tracing:
+    sampling:
+      # Her istek izlenir (varsayılan yüzde 10). Trafik artarsa düşürülür.
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          # İzler OTel Collector'a gider; Collector Tempo'ya iletir.
+          endpoint: ${OTEL_COLLECTOR_URL:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        # Metrikler 10 saniyede bir Collector'a gider; Prometheus Collector'dan çeker.
+        url: ${OTEL_COLLECTOR_URL:http://localhost:4318}/v1/metrics
+        step: 10s
+        # Süreler saniye olarak gider (Prometheus geleneği: http_server_requests_seconds).
+        base-time-unit: seconds
+  metrics:
+    distribution:
+      percentiles-histogram:
+        # Yanıt süresi dağılımı kovalarla gider; Grafana'da yüzde 95'lik süre hesaplanabilir.
+        http.server.requests: true
+  observations:
+    enable:
+      # Zamanlanmış görevler izlenmez: OutboxPublisher her saniye çalışır ve Tempo'yu boş izlerle doldururdu.
+      tasks.scheduled: false
+
+logging:
+  structured:
+    ecs:
+      service:
+        # Kafka'ya giden JSON loglarda satırı hangi kopyanın yazdığı (Kubernetes'te pod adı).
+        node-name: ${HOSTNAME:local}
+
 diagon:
   order:
     # Platformun her alt siparişten aldığı pay (yüzde 10).

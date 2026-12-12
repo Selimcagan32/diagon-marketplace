@@ -1,0 +1,31 @@
+server:
+  port: ${PORT:8083}
+
+spring:
+  application:
+    name: log-consumer
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: log-consumer
+      # Grup ilk kez açılınca konu baştan okunur; servis kapalıyken yazılan loglar da gelir.
+      auto-offset-reset: earliest
+      # Bir partide en fazla 500 satır. Kafka en az 16 KB birikene ya da 1 saniye geçene kadar bekler;
+      # az log varken de her saniye bir toplu yazma yapılır.
+      max-poll-records: 500
+      fetch-min-size: 16KB
+      fetch-max-wait: 1s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+log-consumer:
+  topic: logs.backend
+  index-prefix: logs-backend
+  opensearch-url: ${OPENSEARCH_URL:http://localhost:9200}
+  connect-timeout: 2s
+  # 500 satırlık toplu yazma tek aramadan uzun sürebilir.
+  response-timeout: 10s

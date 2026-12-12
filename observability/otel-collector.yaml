@@ -1,0 +1,38 @@
+# OpenTelemetry Collector: uygulamalar izlerini ve metriklerini tek bir yere (OTLP ile) gönderir;
+# Collector bunları depolara dağıtır. Backend Tempo'yu ya da Prometheus'u tanımaz; depo değişirse
+# sadece bu dosya değişir.
+#
+#   backend ──OTLP──▶ Collector ──▶ Tempo        (izler)
+#                              └──▶ :8889/metrics ◀── Prometheus çeker (metrikler)
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Veriyi biriktirip toplu gönderir; her span için ayrı istek atılmaz.
+  batch: {}
+
+exporters:
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  # Metrikleri Prometheus biçiminde yayınlar. Servis adı "job", kopya kimliği "instance" etiketi olur.
+  prometheus:
+    endpoint: 0.0.0.0:8889
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_grpc/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]

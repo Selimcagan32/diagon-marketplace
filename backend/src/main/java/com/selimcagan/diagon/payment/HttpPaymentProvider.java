@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.retry.Retry;
+import io.micrometer.observation.ObservationRegistry;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -35,7 +36,8 @@ public class HttpPaymentProvider implements PaymentProvider {
     private final Retry retry;
     private final CircuitBreaker circuitBreaker;
 
-    public HttpPaymentProvider(PaymentProperties properties, Retry retry, CircuitBreaker circuitBreaker) {
+    public HttpPaymentProvider(PaymentProperties properties, Retry retry, CircuitBreaker circuitBreaker,
+                               ObservationRegistry observationRegistry) {
         this.retry = retry;
         this.circuitBreaker = circuitBreaker;
 
@@ -44,9 +46,11 @@ public class HttpPaymentProvider implements PaymentProvider {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.readTimeout());
 
+        // Her istek izde ayrı bir adım (span) olur ve iz kimliği "traceparent" başlığıyla sağlayıcıya gider.
         this.restClient = RestClient.builder()
                 .baseUrl(properties.providerUrl())
                 .requestFactory(requestFactory)
+                .observationRegistry(observationRegistry)
                 .build();
     }
 

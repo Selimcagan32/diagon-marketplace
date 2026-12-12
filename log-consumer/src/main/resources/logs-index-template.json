@@ -1,0 +1,58 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic_templates": [
+      {
+        "strings_as_keyword": {
+          "match_mapping_type": "string",
+          "mapping": {
+            "type": "keyword",
+            "ignore_above": 1024
+          }
+        }
+      }
+    ],
+    "properties": {
+      "@timestamp": { "type": "date" },
+      "message": { "type": "text" },
+      "log": {
+        "properties": {
+          "level": { "type": "keyword" },
+          "logger": { "type": "keyword" }
+        }
+      },
+      "service": {
+        "properties": {
+          "name": { "type": "keyword" },
+          "node": {
+            "properties": {
+              "name": { "type": "keyword" }
+            }
+          }
+        }
+      },
+      "process": {
+        "properties": {
+          "pid": { "type": "long" },
+          "thread": {
+            "properties": {
+              "name": { "type": "keyword" }
+            }
+          }
+        }
+      },
+      "error": {
+        "properties": {
+          "type": { "type": "keyword" },
+          "message": { "type": "text" },
+          "stack_trace": { "type": "text", "index": false }
+        }
+      },
+      "traceId": { "type": "keyword" },
+      "spanId": { "type": "keyword" }
+    }
+  }
+}

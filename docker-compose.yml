@@ -43,17 +43,19 @@ services:
       retries: 5
 
   # Tek düğümlü Kafka (KRaft modu: broker ve controller aynı süreçte, ZooKeeper yok).
-  # Backend bilgisayardan localhost:9092 ile bağlanır.
+  # İki dinleyici: backend bilgisayardan localhost:9092 ile, Compose'daki servisler (log-consumer)
+  # kafka:29092 ile bağlanır. Kafka istemciye "bana bu adresten gel" der; konteynerin içinde
+  # localhost konteynerin kendisi olduğu için ayrı bir adres gerekir.
   kafka:
     image: apache/kafka:4.2.2
     container_name: diagon-kafka
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://:9092,DOCKER://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,DOCKER://kafka:29092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,DOCKER:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       # Tek düğüm olduğu için iç konuların kopya sayısı 1.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -99,8 +101,92 @@ services:
       timeout: 10s
       retries: 12
 
+  # Backend loglarını Kafka'dan ("logs.backend") okuyup OpenSearch'e günlük indekslere yazar.
+  log-consumer:
+    build: ./log-consumer
+    image: diagon-log-consumer
+    container_name: diagon-log-consumer
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OPENSEARCH_URL: http://opensearch:9200
+    ports:
+      - "8083:8083"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+
+  # İzler ve metrikler için toplama noktası. Backend bilgisayardan localhost:4318 (OTLP HTTP) ile gönderir.
+  # Ayarlar observability/otel-collector.yaml dosyasında.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    container_name: diagon-otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    depends_on:
+      - tempo
+
+  # İz deposu; Grafana 3200 portundan sorgular.
+  tempo:
+    image: grafana/tempo:3.1.2
+    container_name: diagon-tempo
+    command: ["-target=all", "-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "3200:3200"
+
+  # Metrik deposu; Collector'dan metrikleri çeker. Arayüz: http://localhost:9090
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: diagon-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      # Metrikler 7 gün saklanır.
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - otel-collector
+
+  # Panel: http://localhost:3000. Veri kaynakları ve "Diagon" paneli observability/grafana
+  # klasöründen açılışta yüklenir. Girişsiz izleyici olarak açılır; Explore da kullanılabilir.
+  grafana:
+    image: grafana/grafana:13.3.3
+    container_name: diagon-grafana
+    environment:
+      # OpenSearch veri kaynağı ayrı bir eklentidir; açılışta bu sürümü kurar, kendiliğinden güncellemez.
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-opensearch-datasource@2.34.9
+      GF_PLUGINS_PREINSTALL_AUTO_UPDATE: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_VIEWERS_CAN_EDIT: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/diagon.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - tempo
+      - opensearch
+
 volumes:
   postgres-data:
   keycloak-data:
   kafka-data:
   opensearch-data:
+  tempo-data:
+  prometheus-data:
+  grafana-data:

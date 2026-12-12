@@ -6,6 +6,7 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
+import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -155,7 +156,8 @@ class HttpPaymentProviderTest {
                 .permittedNumberOfCallsInHalfOpenState(1)
                 .recordException(PaymentProviderException::isTransient)
                 .build());
-        HttpPaymentProvider provider = new HttpPaymentProvider(properties(), noRetry(), circuitBreaker);
+        HttpPaymentProvider provider =
+                new HttpPaymentProvider(properties(), noRetry(), circuitBreaker, ObservationRegistry.NOOP);
 
         defaultReply = new Reply(503, "{}", 0);
         for (int i = 0; i < 2; i++) {
@@ -183,7 +185,8 @@ class HttpPaymentProviderTest {
     }
 
     private HttpPaymentProvider provider(CircuitBreaker circuitBreaker) {
-        return new HttpPaymentProvider(properties(), resilienceConfig.paymentProviderRetry(), circuitBreaker);
+        return new HttpPaymentProvider(properties(), resilienceConfig.paymentProviderRetry(), circuitBreaker,
+                ObservationRegistry.NOOP);
     }
 
     private PaymentProperties properties() {

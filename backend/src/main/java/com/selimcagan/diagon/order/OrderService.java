@@ -68,10 +68,11 @@ public class OrderService implements OrderApi {
     private final SellerApi sellerApi;
     private final OrderProperties properties;
     private final OutboxWriter outboxWriter;
+    private final OrderMetrics metrics;
 
     public OrderService(OrderRepository orderRepository, SubOrderRepository subOrderRepository, CartApi cartApi,
                         CatalogApi catalogApi, StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
-                        OrderProperties properties, OutboxWriter outboxWriter) {
+                        OrderProperties properties, OutboxWriter outboxWriter, OrderMetrics metrics) {
         this.orderRepository = orderRepository;
         this.subOrderRepository = subOrderRepository;
         this.cartApi = cartApi;
@@ -81,6 +82,7 @@ public class OrderService implements OrderApi {
         this.sellerApi = sellerApi;
         this.properties = properties;
         this.outboxWriter = outboxWriter;
+        this.metrics = metrics;
     }
 
     /**
@@ -113,6 +115,7 @@ public class OrderService implements OrderApi {
         outboxWriter.append(Topics.ORDER_CREATED, order.getId().toString(), OrderCreatedEvent.from(order));
 
         clearCartAfterCommit(customerId);
+        metrics.countCreatedAfterCommit();
         return OrderResponse.from(order);
     }
 

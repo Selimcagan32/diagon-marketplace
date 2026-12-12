@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Testlerde loglar sadece konsola gider. logback-spring.xml'deki Kafka appender'ı burada yok;
+  yoksa test logları gerçek "logs.backend" konusuna karışırdı. Bu dosya testte logback-spring.xml'in yerine geçer.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
