@@ -25,6 +25,12 @@ public interface CatalogApi {
     List<ProductChangedEvent> findActiveProductSnapshots();
 
     /**
+     * Verilen ürünlerden aktif olanların liste kartları, verilen sırayla (öneri listesi için).
+     * Bulunamayan ya da pasif ürün sonuçta yer almaz.
+     */
+    List<ProductSummaryResponse> findActiveSummaries(List<UUID> productIds);
+
+    /**
      * Verilen kategori ve bütün alt kategorileri (kategori filtresi için).
      *
      * @throws com.selimcagan.diagon.common.exception.NotFoundException kategori yoksa

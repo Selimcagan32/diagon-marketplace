@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -38,6 +39,22 @@ public class VariantQueryService implements CatalogApi {
     public List<ProductChangedEvent> findActiveProductSnapshots() {
         return productRepository.findAllByActiveTrue().stream()
                 .map(ProductChangedEvent::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductSummaryResponse> findActiveSummaries(List<UUID> productIds) {
+        if (productIds.isEmpty()) {
+            return List.of();
+        }
+        // Veritabanı sırası rastgeledir; sonuç istenen sıraya (öneri skoruna) göre dizilir.
+        Map<UUID, ProductSummaryResponse> byId = productRepository.findActiveSummariesByIds(productIds).stream()
+                .collect(Collectors.toMap(ProductSummaryResponse::id, Function.identity()));
+        return productIds.stream()
+                .distinct()
+                .map(byId::get)
+                .filter(Objects::nonNull)
                 .toList();
     }
 

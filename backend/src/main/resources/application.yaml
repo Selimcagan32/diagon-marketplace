@@ -95,6 +95,11 @@ diagon:
     connect-timeout: 2s
     # OpenSearch 3 saniyede cevap vermezse arama isteği kesilir.
     response-timeout: 3s
+  recommendation:
+    service-url: ${ML_SERVICE_URL:http://localhost:8084}
+    # Öneri ürün sayfasını bekletmemeli: ml-service 1 saniyede cevap vermezse öneri gösterilmez.
+    connect-timeout: 1s
+    read-timeout: 1s
   keycloak-admin:
     server-url: ${KEYCLOAK_URL:http://localhost:8081}
     realm: diagon

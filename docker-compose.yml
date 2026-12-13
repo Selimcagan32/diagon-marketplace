@@ -117,6 +117,22 @@ services:
       opensearch:
         condition: service_healthy
 
+  # Öneri servisi (FastAPI): "order.paid" olaylarından birlikte alınan ürünleri Redis'te sayar.
+  ml-service:
+    build: ./ml-service
+    image: diagon-ml-service
+    container_name: diagon-ml-service
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      REDIS_HOST: redis
+    ports:
+      - "8084:8084"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   # İzler ve metrikler için toplama noktası. Backend bilgisayardan localhost:4318 (OTLP HTTP) ile gönderir.
   # Ayarlar observability/otel-collector.yaml dosyasında.
   otel-collector:
