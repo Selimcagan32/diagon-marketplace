@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -58,4 +59,14 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
             countQuery = "select count(p) from Product p where p.active = true and p.categoryId in :categoryIds")
     Page<ProductSummaryResponse> findActiveSummariesByCategoryIds(@Param("categoryIds") Set<UUID> categoryIds,
                                                                    Pageable pageable);
+
+    /** Verilen ürünlerden aktif olanların liste kartları; sıra belirsizdir. */
+    @Query("""
+            select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
+                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
+            from Product p join p.variants v
+            where p.active = true and p.id in :ids
+            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
+            """)
+    List<ProductSummaryResponse> findActiveSummariesByIds(@Param("ids") Collection<UUID> ids);
 }
