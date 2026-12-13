@@ -3,7 +3,7 @@ import json
 import pytest
 
 from app import consumer
-from app.consumer import handle, product_ids_of
+from app.consumer import handle, parse_event
 
 
 def paid_event(*product_ids: str) -> bytes:
@@ -19,24 +19,26 @@ def paid_event(*product_ids: str) -> bytes:
 
 class RecordingCounter:
     def __init__(self, failures: int = 0):
-        self.calls: list[list[str]] = []
+        self.calls: list[tuple[str, list[str]]] = []
         self._failures = failures
 
-    async def record(self, product_ids: list[str]) -> None:
+    async def record(self, order_id: str, product_ids: list[str]) -> bool:
         if self._failures > 0:
             self._failures -= 1
             raise ConnectionError("redis kapalı")
-        self.calls.append(product_ids)
+        self.calls.append((order_id, product_ids))
+        return True
 
 
-def test_reads_product_ids_from_event():
-    assert product_ids_of(paid_event("a", "b")) == ["a", "b"]
+def test_reads_order_id_and_product_ids_from_event():
+    assert parse_event(paid_event("a", "b")) == ("o-1", ["a", "b"])
 
 
-@pytest.mark.parametrize("raw", [b"{bozuk", b'{"orderId": "o-1"}', b'{"items": [{"variantId": "v"}]}', b"\xff"])
+@pytest.mark.parametrize("raw", [b"{bozuk", b'{"orderId": "o-1"}', b'{"items": []}',
+                                 b'{"orderId": "o-1", "items": [{"variantId": "v"}]}', b"\xff"])
 def test_invalid_body_raises_value_error(raw):
     with pytest.raises(ValueError):
-        product_ids_of(raw)
+        parse_event(raw)
 
 
 async def test_handle_records_products():
@@ -44,7 +46,7 @@ async def test_handle_records_products():
 
     await handle(paid_event("a", "b"), counter)
 
-    assert counter.calls == [["a", "b"]]
+    assert counter.calls == [("o-1", ["a", "b"])]
 
 
 async def test_handle_skips_broken_message():
@@ -66,5 +68,5 @@ async def test_handle_retries_until_redis_succeeds(monkeypatch):
 
     await handle(paid_event("a", "b"), counter)
 
-    assert counter.calls == [["a", "b"]]
+    assert counter.calls == [("o-1", ["a", "b"])]
     assert waits == [1, 2, 4]

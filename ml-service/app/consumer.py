@@ -13,11 +13,11 @@ MIN_BACKOFF_SECONDS = 1
 MAX_BACKOFF_SECONDS = 30
 
 
-def product_ids_of(raw: bytes) -> list[str]:
-    """order.paid gövdesinden kalemlerin ürün kimlikleri. Bozuk JSON ya da eksik alan ValueError verir."""
+def parse_event(raw: bytes) -> tuple[str, list[str]]:
+    """order.paid gövdesinden sipariş kimliği ve kalemlerin ürün kimlikleri. Bozuk JSON ya da eksik alan ValueError verir."""
     try:
         event = json.loads(raw)
-        return [item["productId"] for item in event["items"]]
+        return event["orderId"], [item["productId"] for item in event["items"]]
     except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError) as e:
         raise ValueError(f"order.paid gövdesi okunamadı: {e}") from e
 
@@ -25,7 +25,7 @@ def product_ids_of(raw: bytes) -> list[str]:
 async def handle(raw: bytes, counter: CoPurchaseCounter) -> None:
     """Bir olayı işler. Redis hatasında 1 sn'den 30 sn'ye artan beklemeyle başarana kadar tekrar dener."""
     try:
-        product_ids = product_ids_of(raw)
+        order_id, product_ids = parse_event(raw)
     except ValueError:
         # Bozuk mesaj tekrar denense de düzelmez; atlanır.
         log.warning("Bozuk order.paid mesajı atlandı", exc_info=True)
@@ -33,7 +33,8 @@ async def handle(raw: bytes, counter: CoPurchaseCounter) -> None:
     backoff = MIN_BACKOFF_SECONDS
     while True:
         try:
-            await counter.record(product_ids)
+            if not await counter.record(order_id, product_ids):
+                log.info("Sipariş %s daha önce sayılmış, tekrar gelen olay atlandı", order_id)
             return
         except Exception:
             log.warning("Redis'e yazılamadı, %s sn sonra tekrar denenecek", backoff, exc_info=True)
