@@ -18,6 +18,12 @@ def processed_order_key(order_id: str) -> str:
     return PROCESSED_ORDER_PREFIX + order_id
 
 
+async def top_co_purchased(redis: Redis, product_id: str, limit: int) -> list[tuple[str, int]]:
+    """Ürünle en çok birlikte alınan ürünler, çoktan aza. Hiç sayılmamışsa boş liste."""
+    members = await redis.zrevrange(co_purchase_key(product_id), 0, limit - 1, withscores=True)
+    return [(member, int(score)) for member, score in members]
+
+
 class CoPurchaseCounter:
     """Ödenmiş bir siparişteki her ürün çifti için "birlikte alındı" sayacını artırır; her sipariş bir kez sayılır."""
 
