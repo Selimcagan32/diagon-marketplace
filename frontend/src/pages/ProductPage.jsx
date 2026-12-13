@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
+import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { CartIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
+import { ProductGrid } from '../components/ProductGrid'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -124,7 +126,26 @@ function ProductDetail({ product }) {
           )}
         </div>
       </article>
+
+      <Recommendations productId={product.id} />
     </>
+  )
+}
+
+// "Bunu alanlar şunları da aldı": öneri yardımcı bir alandır. Yüklenirken, hata olursa ya da
+// öneri yoksa hiç gösterilmez; sayfanın geri kalanı önerilerden bağımsız açılır.
+function Recommendations({ productId }) {
+  const { status, data } = useResource(`/products/${productId}/recommendations`)
+
+  if (status !== 'ready' || data.length === 0) return null
+
+  return (
+    <section className="section" aria-labelledby="recommendations-title">
+      <h2 id="recommendations-title" className="section-title">
+        Bunu alanlar şunları da aldı
+      </h2>
+      <ProductGrid products={data} />
+    </section>
   )
 }
 
