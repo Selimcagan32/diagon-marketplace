@@ -173,6 +173,31 @@ jobs:
       - name: Derle ve test et
         run: chmod +x mvnw && ./mvnw -B verify
 
+  ml-service:
+    name: ml-service test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ml-service
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v5
+
+      - name: Python 3.14 kur
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: ml-service/requirements*.txt
+
+      - name: Bağımlılıkları kur
+        run: pip install -r requirements-dev.txt
+
+      - name: Test et
+        run: pytest
+
   frontend:
     name: Frontend lint ve derleme
     runs-on: ubuntu-latest
