@@ -1,0 +1,8 @@
+# Bütün servislerin ortak ayarı. Sitenin adresi sadece burada yazılır;
+# Keycloak, backend ve Grafana kendi adreslerini bundan türetir.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: diagon-config
+data:
+  PUBLIC_URL: https://diagon.selimcagan.com

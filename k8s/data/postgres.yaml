@@ -1,0 +1,79 @@
+# PostgreSQL: uygulamanın veritabanı (diagon) ve Keycloak'ın veritabanı (keycloak).
+# Veri kalıcı diskte (PersistentVolumeClaim); pod yeniden oluşsa da kaybolmaz.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+data:
+  # Sadece veri klasörü boşken, ilk açılışta çalışır.
+  01-keycloak-database.sql: |
+    CREATE DATABASE keycloak;
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:17
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: diagon
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_PASSWORD
+            # Veri, diskin kök klasörü yerine alt klasörde durur (kökte başka dosya olabilir).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: postgres-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi
