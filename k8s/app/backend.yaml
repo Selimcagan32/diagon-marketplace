@@ -1,0 +1,78 @@
+# Backend (Spring Boot). Bağlandığı her servisin adresi ortam değişkeniyle verilir;
+# application.yaml'daki localhost varsayılanları sadece yerel geliştirme içindir.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: backend
+          image: diagon-backend
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: diagon-config
+                  key: PUBLIC_URL
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/diagon
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_PASSWORD
+            - name: REDIS_HOST
+              value: redis
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            # Token'daki issuer sitenin genel adresidir; imza anahtarları ise küme içinden okunur,
+            # backend kendi alan adına dışarıdan dolaşmaz.
+            - name: KEYCLOAK_ISSUER_URI
+              value: $(PUBLIC_URL)/auth/realms/diagon
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+              value: http://keycloak:8080/auth/realms/diagon/protocol/openid-connect/certs
+            - name: KEYCLOAK_URL
+              value: http://keycloak:8080/auth
+            - name: DIAGON_BACKEND_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: DIAGON_BACKEND_CLIENT_SECRET
+            - name: PAYMENT_PROVIDER_URL
+              value: http://payment-simulator:8082
+            - name: OPENSEARCH_URL
+              value: http://opensearch:9200
+            - name: ML_SERVICE_URL
+              value: http://ml-service:8084
+            - name: OTEL_COLLECTOR_URL
+              value: http://otel-collector:4318

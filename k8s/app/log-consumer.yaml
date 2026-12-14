@@ -1,0 +1,28 @@
+# Log consumer: Kafka'dan logları okuyup OpenSearch'e yazar. Kimse onu çağırmadığı için Service yok.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: log-consumer
+  template:
+    metadata:
+      labels:
+        app: log-consumer
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: log-consumer
+          image: diagon-log-consumer
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8083
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: OPENSEARCH_URL
+              value: http://opensearch:9200

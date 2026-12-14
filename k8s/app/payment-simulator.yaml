@@ -1,0 +1,34 @@
+# Ödeme simülatörü: sadece backend çağırır, dışarı açılmaz.
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-simulator
+spec:
+  selector:
+    app: payment-simulator
+  ports:
+    - name: http
+      port: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-simulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-simulator
+  template:
+    metadata:
+      labels:
+        app: payment-simulator
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: payment-simulator
+          image: diagon-payment-simulator
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8082
