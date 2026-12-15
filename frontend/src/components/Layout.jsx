@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { useCart } from '../cart/useCart'
@@ -35,9 +36,13 @@ export function Layout() {
   )
 }
 
+// Üst bardaki kategoriler. Fareyle ya da klavyeyle bir kategoriye gelince alt kategorileri açılır;
+// Esc, menüden çıkmak ya da bir bağlantıya tıklamak menüyü kapatır. Dar ekranda menü açılmaz,
+// kategori sayfasındaki yan liste aynı bağlantıları verir.
 function CategoryNav() {
   const { status, menu, byId, bySlug } = useCategories()
   const { pathname } = useLocation()
+  const [openId, setOpenId] = useState(null)
 
   if (status !== 'ready') return <nav className="rail-nav" aria-label="Kategoriler" />
 
@@ -46,18 +51,50 @@ function CategoryNav() {
   let activeRoot = slug ? bySlug.get(slug) : null
   while (activeRoot?.parentId) activeRoot = byId.get(activeRoot.parentId)
 
+  const close = () => setOpenId(null)
+
   return (
     <nav className="rail-nav" aria-label="Kategoriler">
       <ul>
         {menu.map((category) => (
-          <li key={category.id}>
+          <li
+            key={category.id}
+            onMouseEnter={() => setOpenId(category.id)}
+            onMouseLeave={close}
+            onFocus={() => setOpenId(category.id)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) close()
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return
+              close()
+              e.currentTarget.querySelector('a')?.focus()
+            }}
+          >
             <NavLink
               to={`/kategori/${category.slug}`}
               className={category.id === activeRoot?.id ? 'active' : undefined}
+              onClick={close}
               end
             >
               {category.name}
             </NavLink>
+            {openId === category.id && category.children.length > 0 && (
+              <ul className="rail-submenu">
+                {category.children.map((child) => (
+                  <li key={child.id}>
+                    <Link to={`/kategori/${child.slug}`} onClick={close}>
+                      {child.name}
+                    </Link>
+                  </li>
+                ))}
+                <li className="rail-submenu-all">
+                  <Link to={`/kategori/${category.slug}`} onClick={close}>
+                    Tümünü gör
+                  </Link>
+                </li>
+              </ul>
+            )}
           </li>
         ))}
       </ul>

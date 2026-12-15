@@ -150,18 +150,20 @@ img {
   align-self: stretch;
 }
 
-.rail-nav ul {
+.rail-nav > ul {
   display: flex;
   gap: 0.25rem;
   height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.rail-nav a {
+.rail-nav > ul > li {
+  position: relative;
+}
+
+.rail-nav > ul > li > a {
   position: relative;
   display: flex;
   align-items: center;
@@ -174,11 +176,11 @@ img {
   transition: color 180ms var(--ease);
 }
 
-.rail-nav a:hover {
+.rail-nav > ul > li > a:hover {
   color: #ffffff;
 }
 
-.rail-nav a::after {
+.rail-nav > ul > li > a::after {
   content: '';
   position: absolute;
   left: 0.75rem;
@@ -191,12 +193,59 @@ img {
   transition: transform 180ms var(--ease);
 }
 
-.rail-nav a.active {
+.rail-nav > ul > li > a.active {
   color: #ffffff;
 }
 
-.rail-nav a.active::after {
+.rail-nav > ul > li > a.active::after {
   transform: scaleX(1);
+}
+
+/* Alt kategori menüsü: kategorinin altında beyaz bir pano; gölge yok, ince çerçeve. */
+.rail-submenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.375rem;
+  list-style: none;
+  background: var(--ground);
+  border: 1px solid var(--seam);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.rail-submenu a {
+  display: block;
+  padding: 0.45rem 0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+}
+
+.rail-submenu a:hover,
+.rail-submenu a:focus-visible {
+  background: var(--panel);
+}
+
+.rail-submenu-all {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--seam);
+}
+
+.rail-submenu-all a {
+  font-weight: 600;
+}
+
+/* Dokunmatik ekranda fareyle gezinme yok; menü açılmaz. */
+@media (hover: none) {
+  .rail-submenu {
+    display: none;
+  }
 }
 
 .rail-actions {
@@ -2358,9 +2407,15 @@ textarea[aria-invalid='true'] {
     padding-top: 0;
   }
 
-  .rail-nav ul {
+  .rail-nav > ul {
     padding: 0 0.25rem;
     min-height: 2.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .rail-submenu {
+    display: none;
   }
 
   .site-main {
