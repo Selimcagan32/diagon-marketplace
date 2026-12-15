@@ -17,6 +17,21 @@ Realm dosyaları (`keycloak/`) ve gözlemlenebilirlik ayarları (`observability/
 kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl apply -f -
 ```
 
+## Sunucu hazırlığı
+
+Sunucu Oracle Cloud'da Ampere A1 (arm64), Ubuntu 24.04; Always Free sınırı 4 OCPU ve 24 GB bellek.
+
+1. Oracle konsolunda sunucunun ağına (VCN → Security List → Ingress Rules) iki kural eklenir: kaynak `0.0.0.0/0`, TCP, hedef port `80` ve `443`. SSH (22) zaten açıktır. Kubernetes API (6443) açılmaz.
+2. Sunucuda repo klonlanır ve betik çalıştırılır:
+
+   ```sh
+   git clone https://github.com/Selimcagan32/diagon-marketplace.git
+   sudo bash diagon-marketplace/k8s/server-setup.sh
+   ```
+
+   Betik sunucunun kendi güvenlik duvarında (iptables) 80 ve 443'ü ve pod ağını açar, k3s'i kurar (`--secrets-encryption`: Secret'lar diskte şifreli) ve `kubectl`'i sudo'suz kullanılabilir yapar. Tekrar çalıştırmak zararsızdır.
+3. Kontrol: sunucuda `kubectl get nodes` → `Ready`. Kendi bilgisayarından `curl http://<sunucu IP>` → Traefik'ten `404 page not found` (80 portu kümeye ulaşıyor demektir; site henüz yüklenmedi).
+
 ## Şifreler
 
 Şifreler repoda durmaz. Uygulamadan önce sunucuda `base/secrets.env.example` dosyası `base/secrets.env` adıyla kopyalanır ve değerleri değiştirilir (`secrets.env` Git dışındadır). Kustomize bu dosyadan `diagon-secrets` Secret'ını üretir; dosya yoksa derleme hata verir. Bir şifre değişince Secret'ın adı da değişir ve onu kullanan pod'lar yeniden başlar.
