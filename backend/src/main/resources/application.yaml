@@ -45,6 +45,10 @@ management:
       # Her istek izlenir (varsayılan yüzde 10). Trafik artarsa düşürülür.
       probability: 1.0
   opentelemetry:
+    resource-attributes:
+      # Metriklerde her kopya ayrı seri olur (Prometheus'ta "instance" etiketi);
+      # iki pod'un sayaçları birbirinin üzerine yazılmaz.
+      "[service.instance.id]": ${HOSTNAME:local}
     tracing:
       export:
         otlp:
