@@ -17,7 +17,7 @@ export function HomePage() {
 }
 
 function CategoryDirectory() {
-  const { status, tree, error, reload } = useCategories()
+  const { status, menu, error, reload } = useCategories()
 
   return (
     <section className="directory" aria-labelledby="directory-title">
@@ -28,7 +28,7 @@ function CategoryDirectory() {
       {status === 'loading' && <div className="directory-grid skeleton-board" aria-hidden="true" />}
       {status === 'ready' && (
         <ul className="directory-grid">
-          {tree.map((category) => (
+          {menu.map((category) => (
             <li key={category.id} className="directory-sign">
               <Plate to={`/kategori/${category.slug}`} size="lg">
                 {category.name}

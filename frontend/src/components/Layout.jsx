@@ -36,7 +36,7 @@ export function Layout() {
 }
 
 function CategoryNav() {
-  const { status, tree, byId, bySlug } = useCategories()
+  const { status, menu, byId, bySlug } = useCategories()
   const { pathname } = useLocation()
 
   if (status !== 'ready') return <nav className="rail-nav" aria-label="Kategoriler" />
@@ -49,7 +49,7 @@ function CategoryNav() {
   return (
     <nav className="rail-nav" aria-label="Kategoriler">
       <ul>
-        {tree.map((category) => (
+        {menu.map((category) => (
           <li key={category.id}>
             <NavLink
               to={`/kategori/${category.slug}`}

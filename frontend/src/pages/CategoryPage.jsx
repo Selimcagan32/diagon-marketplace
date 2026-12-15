@@ -19,7 +19,7 @@ const SORT_OPTIONS = [
 
 export function CategoryPage() {
   const { slug } = useParams()
-  const { status, error, reload, bySlug, byId, pathOf } = useCategories()
+  const { status, error, reload, bySlug, byId, pathOf, menuChildrenOf } = useCategories()
 
   if (status === 'loading') return <ProductGridSkeleton />
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />
@@ -29,8 +29,9 @@ export function CategoryPage() {
 
   const path = pathOf(category.id)
   const parent = category.parentId ? byId.get(category.parentId) : null
-  // Alt kategorisi varsa onları, yoksa kardeşlerini göster.
-  const sideLinks = category.children.length > 0 ? category.children : (parent?.children ?? [])
+  // Alt kategorisi varsa onları, yoksa kardeşlerini göster (menüde paylaşılan kategoriler de dahil).
+  const ownLinks = menuChildrenOf(category.id)
+  const sideLinks = ownLinks.length > 0 ? ownLinks : parent ? menuChildrenOf(parent.id) : []
 
   return (
     <>
@@ -43,7 +44,7 @@ export function CategoryPage() {
       <div className="listing">
         {sideLinks.length > 0 && (
           <aside className="listing-side" aria-label="Alt kategoriler">
-            <h2 className="side-title">{category.children.length > 0 ? category.name : parent.name}</h2>
+            <h2 className="side-title">{ownLinks.length > 0 ? category.name : parent.name}</h2>
             <ul>
               {sideLinks.map((node) => (
                 <li key={node.id}>
