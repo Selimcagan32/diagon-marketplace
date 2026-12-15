@@ -4,8 +4,12 @@ import com.selimcagan.diagon.catalog.CatalogApi;
 import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.ServiceUnavailableException;
 import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch._types.FieldValue;
 import org.opensearch.client.opensearch._types.OpenSearchException;
+import org.opensearch.client.opensearch._types.SortOptions;
+import org.opensearch.client.opensearch._types.SortOrder;
+import org.opensearch.client.opensearch._types.aggregations.Aggregate;
 import org.opensearch.client.opensearch._types.query_dsl.Operator;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch._types.query_dsl.TextQueryType;
@@ -17,6 +21,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -27,7 +32,8 @@ import java.util.UUID;
  * (fuzziness AUTO; "termoss" → "Termos"). İlk harf doğru olmalıdır; bu, alakasız eşleşmeleri
  * ve sorgu maliyetini azaltır. Kelimelerin hepsi aynı alanda geçmelidir (operator and).
  *
- * Sonuçlar alaka puanına göre sıralanır; adda geçen kelime açıklamada geçenden daha önemlidir.
+ * Varsayılan sıralama alaka puanıdır; adda geçen kelime açıklamada geçenden daha önemlidir.
+ * İstenirse fiyata göre sıralanır; marka ve fiyat aralığıyla süzülebilir.
  */
 @Service
 public class ProductSearchService {
@@ -36,6 +42,10 @@ public class ProductSearchService {
 
     /** OpenSearch'ün varsayılan sınırı: from + size en fazla 10.000 olabilir. */
     private static final int MAX_RESULT_WINDOW = 10_000;
+
+    /** Marka süzgecinde en fazla kaç marka gösterilir (en çok ürünü olanlar). */
+    private static final int MAX_BRANDS = 30;
+    private static final String BRANDS = "brands";
 
     private static final List<String> FIELDS = List.of(
             "name^3", "name.folded^3",
@@ -53,24 +63,31 @@ public class ProductSearchService {
     }
 
     /**
-     * @param text       aranan metin
-     * @param categoryId verilirse sadece bu kategori ve alt kategorilerindeki ürünler
+     * Aranan metin ve kategori sorguyu oluşturur; marka listesi bu sorgunun sonuçlarından hesaplanır.
+     * Marka ve fiyat süzgeçleri "post_filter" olarak uygulanır: sadece dönen ürünleri daraltır,
+     * marka listesini değiştirmez.
      */
-    public PageResponse<ProductSearchHit> search(String text, UUID categoryId, int page, int size) {
+    public ProductSearchResponse search(String text, SearchFilters filters, SearchSort sort, int page, int size) {
         int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         int pageNumber = Math.max(page, 0);
         long from = (long) pageNumber * pageSize;
         // Pencerenin dışındaki sayfa boş döner; toplam sayı yine gelir.
         boolean outOfWindow = from + pageSize > MAX_RESULT_WINDOW;
 
-        Query query = buildQuery(text.strip(), categoryId);
+        Query query = buildQuery(text.strip(), filters.categoryId());
         SearchResponse<ProductDocument> response;
         try {
-            response = client.search(s -> s.index(productIndex.name())
-                    .query(query)
-                    .from(outOfWindow ? 0 : (int) from)
-                    .size(outOfWindow ? 0 : pageSize)
-                    .trackTotalHits(t -> t.enabled(true)), ProductDocument.class);
+            response = client.search(s -> {
+                s.index(productIndex.name())
+                        .query(query)
+                        .from(outOfWindow ? 0 : (int) from)
+                        .size(outOfWindow ? 0 : pageSize)
+                        .trackTotalHits(t -> t.enabled(true))
+                        .sort(sortOptions(sort))
+                        .aggregations(BRANDS, a -> a.terms(t -> t.field("brand.keyword").size(MAX_BRANDS)));
+                postFilter(filters).ifPresent(s::postFilter);
+                return s;
+            }, ProductDocument.class);
         } catch (IOException | OpenSearchException e) {
             throw new ServiceUnavailableException("SEARCH_UNAVAILABLE",
                     "Arama şu an yapılamıyor, biraz sonra tekrar deneyin", e);
@@ -83,7 +100,8 @@ public class ProductSearchService {
                 .toList();
         long total = response.hits().total() == null ? content.size() : response.hits().total().value();
         int totalPages = (int) ((total + pageSize - 1) / pageSize);
-        return new PageResponse<>(content, pageNumber, pageSize, total, totalPages);
+        return new ProductSearchResponse(new PageResponse<>(content, pageNumber, pageSize, total, totalPages),
+                brands(response));
     }
 
     private Query buildQuery(String text, UUID categoryId) {
@@ -105,5 +123,54 @@ public class ProductSearchService {
         return Query.of(q -> q.bool(b -> b
                 .must(match)
                 .filter(f -> f.terms(t -> t.field("categoryId").terms(v -> v.value(categoryIds))))));
+    }
+
+    /** Marka ve fiyat süzgeçleri; ikisi de yoksa boş. */
+    private static Optional<Query> postFilter(SearchFilters filters) {
+        List<Query> conditions = new ArrayList<>();
+        if (!filters.brands().isEmpty()) {
+            List<FieldValue> brands = filters.brands().stream().map(FieldValue::of).toList();
+            conditions.add(Query.of(q -> q.terms(t -> t.field("brand.keyword").terms(v -> v.value(brands)))));
+        }
+        if (filters.minPrice() != null || filters.maxPrice() != null) {
+            conditions.add(Query.of(q -> q.range(r -> {
+                r.field("minPrice");
+                if (filters.minPrice() != null) {
+                    r.gte(JsonData.of(filters.minPrice()));
+                }
+                if (filters.maxPrice() != null) {
+                    r.lte(JsonData.of(filters.maxPrice()));
+                }
+                return r;
+            })));
+        }
+        if (conditions.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(Query.of(q -> q.bool(b -> b.filter(conditions))));
+    }
+
+    private static List<SortOptions> sortOptions(SearchSort sort) {
+        SortOptions byScore = SortOptions.of(o -> o.score(sc -> sc.order(SortOrder.Desc)));
+        SortOptions byId = SortOptions.of(o -> o.field(f -> f.field("productId").order(SortOrder.Asc)));
+        return switch (sort) {
+            case RELEVANCE -> List.of(byScore, byId);
+            case PRICE_ASC -> List.of(byPrice(SortOrder.Asc), byScore, byId);
+            case PRICE_DESC -> List.of(byPrice(SortOrder.Desc), byScore, byId);
+        };
+    }
+
+    private static SortOptions byPrice(SortOrder order) {
+        return SortOptions.of(o -> o.field(f -> f.field("minPrice").order(order)));
+    }
+
+    private static List<ProductSearchResponse.BrandCount> brands(SearchResponse<ProductDocument> response) {
+        Aggregate aggregate = response.aggregations().get(BRANDS);
+        if (aggregate == null || !aggregate.isSterms()) {
+            return List.of();
+        }
+        return aggregate.sterms().buckets().array().stream()
+                .map(b -> new ProductSearchResponse.BrandCount(b.key(), b.docCount()))
+                .toList();
     }
 }
