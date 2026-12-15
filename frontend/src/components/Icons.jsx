@@ -42,3 +42,20 @@ export function CartIcon(props) {
     </svg>
   )
 }
+
+export function PauseIcon(props) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" {...props}>
+      <rect x="4" y="3" width="2.5" height="10" rx="0.75" />
+      <rect x="9.5" y="3" width="2.5" height="10" rx="0.75" />
+    </svg>
+  )
+}
+
+export function PlayIcon(props) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.4-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z" />
+    </svg>
+  )
+}
