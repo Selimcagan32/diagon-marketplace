@@ -1,8 +1,7 @@
-import { Link } from 'react-router'
-import { useCategories } from '../catalog/useCategories'
+import { useResource } from '../api/useResource'
 import { useProducts } from '../catalog/useProducts'
+import { CampaignCarousel } from '../components/CampaignCarousel'
 import { ErrorState } from '../components/ErrorState'
-import { Plate } from '../components/Plate'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 
 const NEWEST_COUNT = 8
@@ -10,42 +9,26 @@ const NEWEST_COUNT = 8
 export function HomePage() {
   return (
     <>
-      <CategoryDirectory />
+      <h1 className="visually-hidden">Diagon pazar yeri</h1>
+      <CampaignCarousel />
+      <BestSellers />
       <NewestProducts />
     </>
   )
 }
 
-function CategoryDirectory() {
-  const { status, tree, error, reload } = useCategories()
+// Ödenmiş siparişlerde en çok satan ürünler. Yeterince satış yoksa liste boş gelir ve bölüm hiç görünmez;
+// yüklenirken ya da hata olursa da gösterilmez, ana sayfanın geri kalanını bekletmez.
+function BestSellers() {
+  const { status, data } = useResource('/products/best-sellers')
+  if (status !== 'ready' || data.length === 0) return null
 
   return (
-    <section className="directory" aria-labelledby="directory-title">
-      <h1 id="directory-title" className="section-title">
-        Kategoriler
-      </h1>
-      {status === 'error' && <ErrorState message={error} onRetry={reload} />}
-      {status === 'loading' && <div className="directory-grid skeleton-board" aria-hidden="true" />}
-      {status === 'ready' && (
-        <ul className="directory-grid">
-          {tree.map((category) => (
-            <li key={category.id} className="directory-sign">
-              <Plate to={`/kategori/${category.slug}`} size="lg">
-                {category.name}
-              </Plate>
-              {category.children.length > 0 && (
-                <ul className="directory-streets">
-                  {category.children.map((child) => (
-                    <li key={child.id}>
-                      <Link to={`/kategori/${child.slug}`}>{child.name}</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+    <section className="section" aria-labelledby="best-sellers-title">
+      <h2 id="best-sellers-title" className="section-title">
+        Çok satanlar
+      </h2>
+      <ProductGrid products={data} />
     </section>
   )
 }

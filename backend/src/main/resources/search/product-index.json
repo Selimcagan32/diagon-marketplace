@@ -48,7 +48,8 @@
         "type": "text",
         "analyzer": "turkish_text",
         "fields": {
-          "folded": { "type": "text", "analyzer": "turkish_folded" }
+          "folded": { "type": "text", "analyzer": "turkish_folded" },
+          "keyword": { "type": "keyword" }
         }
       },
       "description": {

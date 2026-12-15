@@ -2,6 +2,7 @@ package com.selimcagan.diagon.common.config;
 
 import com.selimcagan.diagon.catalog.CategoryTreeResponse;
 import com.selimcagan.diagon.catalog.ProductResponse;
+import com.selimcagan.diagon.catalog.ProductSummaryResponse;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
@@ -34,11 +35,15 @@ public class CacheConfig implements CachingConfigurer {
 
     static final Duration PRODUCTS_TTL = Duration.ofMinutes(10);
     static final Duration CATEGORY_TREE_TTL = Duration.ofHours(1);
+    /** Çok satanlar her satışta değişebilir; liste en fazla 5 dakika eski kalır. */
+    static final Duration BEST_SELLERS_TTL = Duration.ofMinutes(5);
 
     @Bean
     CacheManager cacheManager(RedisConnectionFactory connectionFactory, JsonMapper jsonMapper) {
         JavaType categoryTree = jsonMapper.getTypeFactory()
                 .constructCollectionType(List.class, CategoryTreeResponse.class);
+        JavaType productSummaries = jsonMapper.getTypeFactory()
+                .constructCollectionType(List.class, ProductSummaryResponse.class);
         // Yazma ve silme hemen yapılır. Varsayılanda arka planda yapılır; geciken bir silme,
         // ondan sonra önbelleğe yazılmış güncel kaydı silebilir ya da eski kaydı bırakabilir.
         RedisCacheWriter cacheWriter = RedisCacheWriter.create(connectionFactory,
@@ -48,7 +53,9 @@ public class CacheConfig implements CachingConfigurer {
                         CacheNames.PRODUCTS, config(PRODUCTS_TTL,
                                 new JacksonJsonRedisSerializer<>(jsonMapper, ProductResponse.class)),
                         CacheNames.CATEGORY_TREE, config(CATEGORY_TREE_TTL,
-                                new JacksonJsonRedisSerializer<>(jsonMapper, categoryTree))))
+                                new JacksonJsonRedisSerializer<>(jsonMapper, categoryTree)),
+                        CacheNames.BEST_SELLERS, config(BEST_SELLERS_TTL,
+                                new JacksonJsonRedisSerializer<>(jsonMapper, productSummaries))))
                 // Tanımlı olmayan bir önbellek adı yazım hatasıdır; sessizce yeni önbellek açılmaz.
                 .disableCreateOnMissingCache()
                 // Silme, veritabanı transaction'ı commit olduktan sonra yapılır; aksi halde

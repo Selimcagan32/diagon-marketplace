@@ -67,6 +67,8 @@ class ProductSearchServiceTest {
         index("Yüzüklerin Efendisi Üçlemesi", null, otherCategory, "950.00");
         index("Kadın V Yaka Kısa Kollu Tişört Kırmızı", null, otherCategory, "299.90");
         index("Mavi 3'lü Bol Kesim Basic Tişört", "Mavi", otherCategory, "499.90");
+        index("Mavi Bisiklet Yaka Tişört", "Mavi", otherCategory, "199.90");
+        index("Nike Spor Tişört", "Nike", otherCategory, "899.90");
         client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
     }
 
@@ -85,13 +87,14 @@ class ProductSearchServiceTest {
     @Test
     void findsSuffixedWords() {
         assertThat(names(search("tişörtler"))).containsExactlyInAnyOrder(
-                "Kadın V Yaka Kısa Kollu Tişört Kırmızı", "Mavi 3'lü Bol Kesim Basic Tişört");
+                "Kadın V Yaka Kısa Kollu Tişört Kırmızı", "Mavi 3'lü Bol Kesim Basic Tişört",
+                "Mavi Bisiklet Yaka Tişört", "Nike Spor Tişört");
     }
 
     @Test
     void everyWordMustMatch() {
         assertThat(names(search("sony termos"))).isEmpty();
-        assertThat(names(search("mavi tişört"))).containsExactly("Mavi 3'lü Bol Kesim Basic Tişört");
+        assertThat(names(search("basic tişört"))).containsExactly("Mavi 3'lü Bol Kesim Basic Tişört");
     }
 
     @Test
@@ -106,33 +109,72 @@ class ProductSearchServiceTest {
 
     @Test
     void categoryFilterIncludesSubcategories() {
-        assertThat(names(searchService.search("termos", parentCategory, 0, 20)))
+        assertThat(names(searchService.search("termos", SearchFilters.category(parentCategory), SearchSort.RELEVANCE, 0, 20).results()))
                 .containsExactly("Stanley Classic Vakumlu Termos 1,9 L");
-        assertThat(names(searchService.search("termos", otherCategory, 0, 20))).isEmpty();
+        assertThat(names(searchService.search("termos", SearchFilters.category(otherCategory), SearchSort.RELEVANCE, 0, 20).results())).isEmpty();
     }
 
     @Test
     void unknownCategoryIsNotFound() {
-        assertThatThrownBy(() -> searchService.search("termos", UUID.randomUUID(), 0, 20))
+        assertThatThrownBy(() -> searchService.search("termos", SearchFilters.category(UUID.randomUUID()),
+                SearchSort.RELEVANCE, 0, 20))
                 .isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void pagesResults() {
-        PageResponse<ProductSearchHit> second = searchService.search("tişört", null, 1, 1);
+        PageResponse<ProductSearchHit> second = searchService.search("tişört", SearchFilters.none(),
+                SearchSort.RELEVANCE, 1, 1).results();
 
         assertThat(second.content()).hasSize(1);
         assertThat(second.page()).isEqualTo(1);
-        assertThat(second.totalElements()).isEqualTo(2);
-        assertThat(second.totalPages()).isEqualTo(2);
+        assertThat(second.totalElements()).isEqualTo(4);
+        assertThat(second.totalPages()).isEqualTo(4);
     }
 
     @Test
     void pageBeyondResultWindowIsEmptyButCountsTotal() {
-        PageResponse<ProductSearchHit> far = searchService.search("tişört", null, 10_000, 20);
+        PageResponse<ProductSearchHit> far = searchService.search("tişört", SearchFilters.none(),
+                SearchSort.RELEVANCE, 10_000, 20).results();
 
         assertThat(far.content()).isEmpty();
-        assertThat(far.totalElements()).isEqualTo(2);
+        assertThat(far.totalElements()).isEqualTo(4);
+    }
+
+    @Test
+    void filtersByBrand() {
+        assertThat(names(search("tişört", filters(List.of("Mavi"), null, null), SearchSort.RELEVANCE)))
+                .containsExactlyInAnyOrder("Mavi 3'lü Bol Kesim Basic Tişört", "Mavi Bisiklet Yaka Tişört");
+        assertThat(names(search("tişört", filters(List.of("Mavi", "Nike"), null, null), SearchSort.RELEVANCE)))
+                .hasSize(3);
+    }
+
+    @Test
+    void filtersByPriceRangeInclusive() {
+        assertThat(names(search("tişört", filters(List.of(), "299.90", "499.90"), SearchSort.RELEVANCE)))
+                .containsExactlyInAnyOrder("Kadın V Yaka Kısa Kollu Tişört Kırmızı", "Mavi 3'lü Bol Kesim Basic Tişört");
+        assertThat(names(search("tişört", filters(List.of(), "800", null), SearchSort.RELEVANCE)))
+                .containsExactly("Nike Spor Tişört");
+    }
+
+    @Test
+    void sortsByPrice() {
+        assertThat(names(search("tişört", SearchFilters.none(), SearchSort.PRICE_ASC))).containsExactly(
+                "Mavi Bisiklet Yaka Tişört", "Kadın V Yaka Kısa Kollu Tişört Kırmızı",
+                "Mavi 3'lü Bol Kesim Basic Tişört", "Nike Spor Tişört");
+        assertThat(names(search("tişört", SearchFilters.none(), SearchSort.PRICE_DESC)).getFirst())
+                .isEqualTo("Nike Spor Tişört");
+    }
+
+    @Test
+    void brandListCountsMatchesAndIgnoresBrandAndPriceFilters() {
+        ProductSearchResponse response = searchService.search("tişört", filters(List.of("Nike"), "500", null),
+                SearchSort.RELEVANCE, 0, 20);
+
+        assertThat(names(response.results())).containsExactly("Nike Spor Tişört");
+        // Ürünü markasız olan sayılmaz; seçili marka ve fiyat listeyi daraltmaz.
+        assertThat(response.brands()).containsExactly(
+                new ProductSearchResponse.BrandCount("Mavi", 2), new ProductSearchResponse.BrandCount("Nike", 1));
     }
 
     @Test
@@ -145,7 +187,16 @@ class ProductSearchServiceTest {
     }
 
     private PageResponse<ProductSearchHit> search(String text) {
-        return searchService.search(text, null, 0, 20);
+        return search(text, SearchFilters.none(), SearchSort.RELEVANCE);
+    }
+
+    private PageResponse<ProductSearchHit> search(String text, SearchFilters filters, SearchSort sort) {
+        return searchService.search(text, filters, sort, 0, 20).results();
+    }
+
+    private static SearchFilters filters(List<String> brands, String minPrice, String maxPrice) {
+        return new SearchFilters(null, brands, minPrice == null ? null : new BigDecimal(minPrice),
+                maxPrice == null ? null : new BigDecimal(maxPrice));
     }
 
     private static List<String> names(PageResponse<ProductSearchHit> page) {

@@ -11,6 +11,9 @@ public final class CacheNames {
     /** Kategori ağacının tamamı; tek anahtar. */
     public static final String CATEGORY_TREE = "categoryTree";
 
+    /** Ana sayfadaki çok satanlar listesi; tek anahtar. */
+    public static final String BEST_SELLERS = "bestSellers";
+
     private CacheNames() {
     }
 }
