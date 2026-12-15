@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: diagon
+
+resources:
+  - keycloak.yaml
+  - backend.yaml
+  - frontend.yaml
+  - payment-simulator.yaml
+  - log-consumer.yaml
+  - ml-service.yaml
+
+# Realm dosyaları repodaki keycloak/ klasöründen alınır; ikinci bir kopya tutulmaz.
+configMapGenerator:
+  - name: keycloak-realm
+    files:
+      - ../../keycloak/diagon-realm.json
+      - ../../keycloak/diagon-users-0.json
+
+# Uygulama imajları CI'ın GHCR'a yüklediği imajlardır.
+images:
+  - name: diagon-backend
+    newName: ghcr.io/selimcagan32/diagon-backend
+    newTag: latest
+  - name: diagon-frontend
+    newName: ghcr.io/selimcagan32/diagon-frontend
+    newTag: latest
+  - name: diagon-payment-simulator
+    newName: ghcr.io/selimcagan32/diagon-payment-simulator
+    newTag: latest
+  - name: diagon-log-consumer
+    newName: ghcr.io/selimcagan32/diagon-log-consumer
+    newTag: latest
+  - name: diagon-ml-service
+    newName: ghcr.io/selimcagan32/diagon-ml-service
+    newTag: latest

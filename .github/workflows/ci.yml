@@ -225,3 +225,62 @@ jobs:
 
       - name: Derle
         run: npm run build
+
+  images:
+    name: İmaj (${{ matrix.service }})
+    needs: [backend, payment-simulator, log-consumer, ml-service, frontend]
+    # Sunucu arm64; imajlar arm64 makinede, emülasyonsuz kurulur.
+    runs-on: ubuntu-24.04-arm
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: backend
+          - service: payment-simulator
+          - service: log-consumer
+          - service: ml-service
+          - service: frontend
+            build-args: |
+              VITE_KEYCLOAK_URL=https://diagon.selimcagan.com/auth
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v5
+
+      - name: Buildx kur
+        uses: docker/setup-buildx-action@v4
+
+      - name: GHCR'a giriş
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Etiketler
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/selimcagan32/diagon-${{ matrix.service }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # PR'da imaj sadece kurulur; main'e push'ta GHCR'a yüklenir.
+      - name: Kur ve yükle
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.service }}
+          platforms: linux/arm64
+          build-args: ${{ matrix.build-args }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

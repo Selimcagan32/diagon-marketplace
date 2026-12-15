@@ -1,0 +1,118 @@
+# Backend (Spring Boot). Bağlandığı her servisin adresi ortam değişkeniyle verilir;
+# application.yaml'daki localhost varsayılanları sadece yerel geliştirme içindir.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  # İki kopya: biri çökerse ya da güncellenirken diğeri istekleri karşılar.
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Güncellemede önce yeni pod hazır olur, sonra eskisi kapanır; hazır kopya sayısı 2'nin altına inmez.
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: backend
+          image: diagon-backend
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: diagon-config
+                  key: PUBLIC_URL
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/diagon
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_PASSWORD
+            - name: REDIS_HOST
+              value: redis
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            # Token'daki issuer sitenin genel adresidir; imza anahtarları ise küme içinden okunur,
+            # backend kendi alan adına dışarıdan dolaşmaz.
+            - name: KEYCLOAK_ISSUER_URI
+              value: $(PUBLIC_URL)/auth/realms/diagon
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+              value: http://keycloak:8080/auth/realms/diagon/protocol/openid-connect/certs
+            - name: KEYCLOAK_URL
+              value: http://keycloak:8080/auth
+            - name: DIAGON_BACKEND_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: DIAGON_BACKEND_CLIENT_SECRET
+            - name: PAYMENT_PROVIDER_URL
+              value: http://payment-simulator:8082
+            - name: OPENSEARCH_URL
+              value: http://opensearch:9200
+            - name: ML_SERVICE_URL
+              value: http://ml-service:8084
+            - name: OTEL_COLLECTOR_URL
+              value: http://otel-collector:4318
+            # JVM, belleğin yüzde 75'ini heap'e ayırır (varsayılan yüzde 25); geri kalanı
+            # thread, sınıf ve tampon belleği içindir.
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=75
+          # Bellek isteği limite eşit: pod'a ayrılan bellek garanti, limiti aşarsa yeniden başlatılır.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 1Gi
+          # Açılış (Flyway, Kafka, OpenSearch) yavaş olabilir; 3 dakika boyunca diğer kontroller beklemede.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          # Süreç kilitlenirse pod yeniden başlatılır. Veritabanı gibi dış servislere bakmaz;
+          # PostgreSQL kapalı diye backend'i yeniden başlatmak bir şey çözmez.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          # Hazır olmayan kopyaya Service istek göndermez (açılışta ve kapanırken).
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3

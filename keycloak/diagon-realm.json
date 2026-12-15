@@ -74,16 +74,16 @@
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
-      "rootUrl": "http://localhost:5173",
+      "rootUrl": "${DIAGON_FRONTEND_URL:http://localhost:5173}",
       "redirectUris": [
-        "http://localhost:5173/*"
+        "${DIAGON_FRONTEND_URL:http://localhost:5173}/*"
       ],
       "webOrigins": [
-        "http://localhost:5173"
+        "${DIAGON_FRONTEND_URL:http://localhost:5173}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*"
+        "post.logout.redirect.uris": "${DIAGON_FRONTEND_URL:http://localhost:5173}/*"
       }
     },
     {

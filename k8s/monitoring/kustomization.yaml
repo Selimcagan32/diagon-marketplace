@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: diagon
+
+resources:
+  - otel-collector.yaml
+  - tempo.yaml
+  - prometheus.yaml
+  - grafana.yaml
+
+# Ayar dosyaları Docker Compose ile ortak: repodaki observability/ klasöründen alınır.
+# Servis adları Compose'dakilerle aynı olduğu için dosyalardaki adresler burada da geçerli.
+configMapGenerator:
+  - name: otel-collector-config
+    files:
+      - ../../observability/otel-collector.yaml
+  - name: tempo-config
+    files:
+      - ../../observability/tempo.yaml
+  - name: prometheus-config
+    files:
+      - ../../observability/prometheus.yml
+  - name: grafana-datasources
+    files:
+      - ../../observability/grafana/provisioning/datasources/datasources.yaml
+  - name: grafana-dashboard-provider
+    files:
+      - ../../observability/grafana/provisioning/dashboards/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - ../../observability/grafana/dashboards/diagon.json

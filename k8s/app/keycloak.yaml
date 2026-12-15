@@ -1,0 +1,126 @@
+# Keycloak üretim modunda (start): veritabanı PostgreSQL, sitenin /auth yolunda yayınlanır.
+# HTTPS'i önündeki Ingress sağlar; Keycloak içeride düz HTTP konuşur ve X-Forwarded başlıklarına güvenir.
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  selector:
+    app: keycloak
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8
+          # Realm sadece ilk açılışta yüklenir; realm varsa dosya atlanır.
+          args: ["start", "--import-realm"]
+          ports:
+            - name: http
+              containerPort: 8080
+            # Sağlık adresleri ayrı yönetim portunda (dışarı açılmaz).
+            - name: management
+              containerPort: 9000
+          env:
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: diagon-config
+                  key: PUBLIC_URL
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL
+              value: jdbc:postgresql://postgres:5432/keycloak
+            - name: KC_DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_USER
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: POSTGRES_PASSWORD
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HTTP_RELATIVE_PATH
+              value: /auth
+            - name: KC_HOSTNAME
+              value: $(PUBLIC_URL)/auth
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: KEYCLOAK_ADMIN
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
+            # Realm dosyalarındaki ${...} değişkenleri.
+            - name: DIAGON_FRONTEND_URL
+              value: $(PUBLIC_URL)
+            - name: DIAGON_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: DIAGON_ADMIN_PASSWORD
+            - name: DIAGON_BACKEND_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: DIAGON_BACKEND_CLIENT_SECRET
+          # Keycloak JVM'i heap'i kendisi ayarlar (konteyner belleğinin yüzde 70'i).
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1536Mi
+            limits:
+              memory: 1536Mi
+          # İlk açılışta veritabanı tabloları ve realm yüklenir; 3 dakika beklenir.
+          startupProbe:
+            httpGet:
+              path: /auth/health/started
+              port: management
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /auth/health/live
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /auth/health/ready
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm

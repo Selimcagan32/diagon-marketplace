@@ -9,3 +9,6 @@ docs/architecture.png
 PRODUCT.md
 DESIGN.md
 .impeccable/
+
+# Kubernetes şifreleri (sunucuda oluşturulur)
+k8s/base/secrets.env
