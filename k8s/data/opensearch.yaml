@@ -43,6 +43,31 @@ spec:
               value: "true"
             - name: OPENSEARCH_JAVA_OPTS
               value: -Xms512m -Xmx512m
+          # Heap 512 MB; geri kalanı Lucene'in dosya önbelleği ve JVM'in kendisi için.
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1536Mi
+            limits:
+              memory: 1536Mi
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          # Küme en az "yellow" değilse hazır sayılmaz (Docker Compose'daki kontrolle aynı).
+          readinessProbe:
+            httpGet:
+              path: /_cluster/health?wait_for_status=yellow&timeout=1s
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           volumeMounts:
             - name: data
               mountPath: /usr/share/opensearch/data

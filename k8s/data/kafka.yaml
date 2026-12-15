@@ -62,6 +62,32 @@ spec:
               value: "0"
             - name: KAFKA_LOG_DIRS
               value: /var/lib/kafka/data
+            # Varsayılan heap 1 GB; tek düğüm ve az trafik için yarısı yeter.
+            - name: KAFKA_HEAP_OPTS
+              value: -Xmx512m -Xms512m
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1Gi
+            limits:
+              memory: 1Gi
+          # Kontrol port'a bağlanmaktır. Docker Compose'daki kafka-broker-api-versions.sh her seferinde
+          # yeni bir JVM açar; 10 saniyede bir çalışması pod'un belleğini zorlar.
+          startupProbe:
+            tcpSocket:
+              port: kafka
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            tcpSocket:
+              port: kafka
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: kafka
+            periodSeconds: 5
+            failureThreshold: 3
           volumeMounts:
             - name: data
               mountPath: /var/lib/kafka/data

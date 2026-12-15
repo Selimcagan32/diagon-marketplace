@@ -16,7 +16,14 @@ kind: Deployment
 metadata:
   name: backend
 spec:
-  replicas: 1
+  # İki kopya: biri çökerse ya da güncellenirken diğeri istekleri karşılar.
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Güncellemede önce yeni pod hazır olur, sonra eskisi kapanır; hazır kopya sayısı 2'nin altına inmez.
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: backend
@@ -76,3 +83,36 @@ spec:
               value: http://ml-service:8084
             - name: OTEL_COLLECTOR_URL
               value: http://otel-collector:4318
+            # JVM, belleğin yüzde 75'ini heap'e ayırır (varsayılan yüzde 25); geri kalanı
+            # thread, sınıf ve tampon belleği içindir.
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=75
+          # Bellek isteği limite eşit: pod'a ayrılan bellek garanti, limiti aşarsa yeniden başlatılır.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 1Gi
+          # Açılış (Flyway, Kafka, OpenSearch) yavaş olabilir; 3 dakika boyunca diğer kontroller beklemede.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          # Süreç kilitlenirse pod yeniden başlatılır. Veritabanı gibi dış servislere bakmaz;
+          # PostgreSQL kapalı diye backend'i yeniden başlatmak bir şey çözmez.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          # Hazır olmayan kopyaya Service istek göndermez (açılışta ve kapanırken).
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3

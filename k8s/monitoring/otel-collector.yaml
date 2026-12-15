@@ -41,6 +41,20 @@ spec:
               containerPort: 4318
             - name: metrics
               containerPort: 8889
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 256Mi
+          livenessProbe:
+            tcpSocket:
+              port: otlp-http
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: otlp-http
+            periodSeconds: 10
           volumeMounts:
             - name: config
               mountPath: /etc/otelcol

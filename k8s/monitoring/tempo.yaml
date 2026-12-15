@@ -38,6 +38,22 @@ spec:
               containerPort: 3200
             - name: otlp-grpc
               containerPort: 4317
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 512Mi
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          # /ready, Tempo'nun bütün parçaları açılınca 200 döner.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 10
           volumeMounts:
             - name: config
               mountPath: /etc/tempo

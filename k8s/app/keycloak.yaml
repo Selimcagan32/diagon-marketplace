@@ -34,7 +34,12 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            # Sağlık adresleri ayrı yönetim portunda (dışarı açılmaz).
+            - name: management
+              containerPort: 9000
           env:
+            - name: KC_HEALTH_ENABLED
+              value: "true"
             - name: PUBLIC_URL
               valueFrom:
                 configMapKeyRef:
@@ -85,6 +90,32 @@ spec:
                 secretKeyRef:
                   name: diagon-secrets
                   key: DIAGON_BACKEND_CLIENT_SECRET
+          # Keycloak JVM'i heap'i kendisi ayarlar (konteyner belleğinin yüzde 70'i).
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1536Mi
+            limits:
+              memory: 1536Mi
+          # İlk açılışta veritabanı tabloları ve realm yüklenir; 3 dakika beklenir.
+          startupProbe:
+            httpGet:
+              path: /auth/health/started
+              port: management
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /auth/health/live
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /auth/health/ready
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
           volumeMounts:
             - name: realm
               mountPath: /opt/keycloak/data/import
