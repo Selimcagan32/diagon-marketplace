@@ -2463,3 +2463,21 @@ textarea[aria-invalid='true'] {
     animation: none !important;
   }
 }
+
+/* ---------- Satıcı başvurusu ---------- */
+
+.seller-application {
+  max-width: 48rem;
+  margin-top: 2rem;
+}
+
+.seller-application > p,
+.seller-application-intro,
+.seller-application-rejected {
+  margin: 0.75rem 0 1rem;
+  color: var(--ink-muted);
+}
+
+.seller-application-rejected strong {
+  color: var(--danger);
+}

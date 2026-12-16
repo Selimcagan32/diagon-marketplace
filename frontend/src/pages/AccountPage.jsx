@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
+import { SellerApplication } from '../components/SellerApplication'
 
 const ROLE_LABELS = {
   customer: 'Müşteri',
@@ -43,6 +44,7 @@ export function AccountPage() {
       <Link to="/hesabim/siparisler" className="button button-secondary account-orders">
         Siparişlerim
       </Link>
+      <SellerApplication />
     </section>
   )
 }
