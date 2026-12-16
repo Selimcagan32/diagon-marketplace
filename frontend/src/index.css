@@ -1321,6 +1321,17 @@ select:hover {
   border-top: 1px solid var(--seam);
 }
 
+.cart-clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
 .cart-item {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr) auto auto;
