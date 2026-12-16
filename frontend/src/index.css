@@ -1053,6 +1053,16 @@ select:hover {
   gap: 1rem;
 }
 
+.product-seller {
+  margin: -0.5rem 0 0;
+  color: var(--ink-muted);
+}
+
+.product-seller strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .product-price {
   font-size: var(--text-2xl);
   font-weight: 600;
@@ -1352,6 +1362,7 @@ select:hover {
 }
 
 .cart-item-variant,
+.cart-item-seller,
 .cart-item-unit {
   color: var(--ink-muted);
   font-size: var(--text-sm);

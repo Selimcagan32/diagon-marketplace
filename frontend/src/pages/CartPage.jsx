@@ -102,6 +102,7 @@ function CartItem({ item, onError }) {
           {item.productName}
         </Link>
         <span className="cart-item-variant">{item.variantName}</span>
+        {item.storeName && <span className="cart-item-seller">Satıcı: {item.storeName}</span>}
         <span className="cart-item-unit">{formatPrice(item.unitPrice)}</span>
         {outOfStock && <span className="text-error">Bu ürün şu an stokta yok.</span>}
         {overStock && <span className="text-error">Stokta {item.available} adet kaldı.</span>}
