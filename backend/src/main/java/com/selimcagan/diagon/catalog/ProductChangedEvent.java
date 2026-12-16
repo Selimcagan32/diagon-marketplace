@@ -11,9 +11,15 @@ import java.util.UUID;
  * dinleyen (arama indeksi) ürünü bu olaydan tek başına yazabilir, veritabanına sormaz.
  * Ürün pasife alındıysa active=false gelir.
  */
-public record ProductChangedEvent(UUID productId, UUID sellerId, UUID categoryId, String name, String description,
+public record ProductChangedEvent(UUID productId, UUID sellerId, UUID categoryId, List<UUID> extraCategoryIds,
+                                  String name, String description,
                                   Map<String, Object> attributes, String imageUrl, boolean active,
                                   List<Variant> variants, Instant occurredAt) {
+
+    /** Bu alan eklenmeden önce yazılmış olaylarda ek kategori yoktur. */
+    public ProductChangedEvent {
+        extraCategoryIds = extraCategoryIds == null ? List.of() : List.copyOf(extraCategoryIds);
+    }
 
     public record Variant(UUID variantId, String sku, String name, BigDecimal price) {
     }
@@ -22,7 +28,8 @@ public record ProductChangedEvent(UUID productId, UUID sellerId, UUID categoryId
         List<Variant> variants = product.getVariants().stream()
                 .map(v -> new Variant(v.getId(), v.getSku(), v.getName(), v.getPrice()))
                 .toList();
-        return new ProductChangedEvent(product.getId(), product.getSellerId(), product.getCategoryId(),
+        List<UUID> extraCategoryIds = product.getExtraCategoryIds().stream().sorted().toList();
+        return new ProductChangedEvent(product.getId(), product.getSellerId(), product.getCategoryId(), extraCategoryIds,
                 product.getName(), product.getDescription(), product.getAttributes(), product.getImageUrl(),
                 product.isActive(), variants, Instant.now());
     }

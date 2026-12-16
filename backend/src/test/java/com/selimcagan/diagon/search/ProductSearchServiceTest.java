@@ -194,6 +194,17 @@ class ProductSearchServiceTest {
         return searchService.search(text, filters, sort, 0, 20).results();
     }
 
+    @Test
+    void categoryFilterIncludesExtraCategories() throws IOException {
+        index("New Balance 530 Unisex Ayakkabı", "New Balance", otherCategory, List.of(childCategory), "4499.00");
+        client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
+
+        assertThat(names(searchService.search("ayakkabı", SearchFilters.category(parentCategory),
+                SearchSort.RELEVANCE, 0, 20).results())).containsExactly("New Balance 530 Unisex Ayakkabı");
+        assertThat(names(searchService.search("ayakkabı", SearchFilters.category(otherCategory),
+                SearchSort.RELEVANCE, 0, 20).results())).containsExactly("New Balance 530 Unisex Ayakkabı");
+    }
+
     private static SearchFilters filters(List<String> brands, String minPrice, String maxPrice) {
         return new SearchFilters(null, brands, minPrice == null ? null : new BigDecimal(minPrice),
                 maxPrice == null ? null : new BigDecimal(maxPrice));
@@ -204,8 +215,14 @@ class ProductSearchServiceTest {
     }
 
     private void index(String name, String brand, UUID categoryId, String price) throws IOException {
+        index(name, brand, categoryId, List.of(), price);
+    }
+
+    private void index(String name, String brand, UUID categoryId, List<UUID> extraCategoryIds, String price)
+            throws IOException {
         Map<String, Object> attributes = brand == null ? Map.of() : Map.of("marka", brand);
-        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), UUID.randomUUID(), categoryId, name, null,
+        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), UUID.randomUUID(), categoryId, extraCategoryIds,
+                name, null,
                 attributes, "/images/products/test.webp", true,
                 List.of(new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU", "Tek", new BigDecimal(price))),
                 Instant.now()));

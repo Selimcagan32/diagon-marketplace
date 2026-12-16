@@ -20,23 +20,29 @@ import java.util.UUID;
  */
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
-    /** Varyantlar aynı sorguda gelir; her ürün için ayrı varyant sorgusu atılmaz. */
-    @EntityGraph(attributePaths = "variants")
+    /** Varyantlar ve ek kategoriler aynı sorguda gelir; her ürün için ayrı sorgu atılmaz. */
+    @EntityGraph(attributePaths = {"variants", "extraCategoryIds"})
     List<Product> findAllBySellerIdOrderByCreatedAtDesc(UUID sellerId);
 
     Optional<Product> findByIdAndSellerId(UUID id, UUID sellerId);
 
     Optional<Product> findByIdAndActiveTrue(UUID id);
 
-    /** Bütün aktif ürünler, varyantlarıyla tek sorguda (arama indeksini doldurmak için). */
-    @EntityGraph(attributePaths = "variants")
+    /** Bütün aktif ürünler, varyantları ve ek kategorileriyle tek sorguda (arama indeksini doldurmak için). */
+    @EntityGraph(attributePaths = {"variants", "extraCategoryIds"})
     List<Product> findAllByActiveTrue();
 
-    boolean existsByCategoryId(UUID categoryId);
+    /** Kategoride ürün var mı: ana kategorisi ya da ek kategorilerinden biri bu olan ürünler sayılır. */
+    @Query("""
+            select count(p) > 0 from Product p left join p.extraCategoryIds e
+            where p.categoryId = :categoryId or e = :categoryId
+            """)
+    boolean existsByCategoryId(@Param("categoryId") UUID categoryId);
 
     /**
      * Herkese açık liste: aktif ürünler, her biri en ucuz varyantının fiyatıyla.
      * Süzgeçler isteğe bağlıdır; kullanılmayan süzgecin bayrağı true gelir (any...).
+     * Kategori süzgecine ürünün ek kategorileri de dahildir.
      * Marka, ürün özelliklerindeki "marka" alanıdır. Fiyat süzgeci en ucuz varyanta göre çalışır:
      * "en az X" = X'ten ucuz varyant yok, "en çok Y" = Y'den ucuz ya da eşit bir varyant var.
      * Fiyat şartları GROUP BY'dan önce alt sorguyla yazıldı ki sayım sorgusu da aynı şartları kullanabilsin.
@@ -47,7 +53,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                 p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
             from Product p join p.variants v
             where p.active = true
-              and (:anyCategory = true or p.categoryId in :categoryIds)
+              and (:anyCategory = true or p.categoryId in :categoryIds
+                   or exists (select 1 from Product q join q.extraCategoryIds e where q = p and e in :categoryIds))
               and (:anyBrand = true or function('jsonb_extract_path_text', p.attributes, 'marka') in :brands)
               and (:minPrice is null or not exists (
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
@@ -58,7 +65,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
             countQuery = """
             select count(p) from Product p
             where p.active = true
-              and (:anyCategory = true or p.categoryId in :categoryIds)
+              and (:anyCategory = true or p.categoryId in :categoryIds
+                   or exists (select 1 from Product q join q.extraCategoryIds e where q = p and e in :categoryIds))
               and (:anyBrand = true or function('jsonb_extract_path_text', p.attributes, 'marka') in :brands)
               and (:minPrice is null or not exists (
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
@@ -82,7 +90,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                 cast(function('jsonb_extract_path_text', p.attributes, 'marka') as String), count(p))
             from Product p
             where p.active = true
-              and (:anyCategory = true or p.categoryId in :categoryIds)
+              and (:anyCategory = true or p.categoryId in :categoryIds
+                   or exists (select 1 from Product q join q.extraCategoryIds e where q = p and e in :categoryIds))
               and function('jsonb_extract_path_text', p.attributes, 'marka') is not null
             group by function('jsonb_extract_path_text', p.attributes, 'marka')
             order by count(p) desc, function('jsonb_extract_path_text', p.attributes, 'marka')

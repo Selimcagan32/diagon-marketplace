@@ -9,6 +9,7 @@ import org.opensearch.client.opensearch.core.GetResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -102,7 +103,7 @@ class ProductIndexConsumerTest {
 
     @Test
     void productWithoutVariantsIsNotIndexed() throws IOException {
-        consumer.apply(new ProductChangedEvent(productId, SELLER, CATEGORY, "Varyantsız ürün", null,
+        consumer.apply(new ProductChangedEvent(productId, SELLER, CATEGORY, List.of(), "Varyantsız ürün", null,
                 Map.of(), null, true, List.of(), EARLIER));
 
         assertThat(find().found()).isFalse();
@@ -115,11 +116,22 @@ class ProductIndexConsumerTest {
         assertThat(find().source().name()).isEqualTo("Sony WH-1000XM6 Kulaklık");
     }
 
+    @Test
+    void eventWrittenBeforeExtraCategoriesIsRead() throws IOException {
+        // Ek kategori alanı eklenmeden önce Kafka'ya yazılmış bir olay.
+        ObjectNode json = (ObjectNode) jsonMapper.valueToTree(event("Sony WH-1000XM6 Kulaklık", true, EARLIER));
+        json.remove("extraCategoryIds");
+
+        consumer.onProductChanged(jsonMapper.writeValueAsString(json));
+
+        assertThat(find().source().extraCategoryIds()).isEmpty();
+    }
+
     private ProductChangedEvent event(String name, boolean active, Instant occurredAt) {
         List<ProductChangedEvent.Variant> variants = List.of(
                 new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU-1", "Siyah", new BigDecimal("100.00")),
                 new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU-2", "Beyaz", new BigDecimal("80.50")));
-        return new ProductChangedEvent(productId, SELLER, CATEGORY, name, "Kablosuz kulak üstü kulaklık",
+        return new ProductChangedEvent(productId, SELLER, CATEGORY, List.of(), name, "Kablosuz kulak üstü kulaklık",
                 Map.of("marka", "Sony"), "/images/products/test.webp", active, variants, occurredAt);
     }
 

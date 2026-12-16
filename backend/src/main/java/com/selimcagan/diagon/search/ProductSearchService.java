@@ -115,14 +115,17 @@ public class ProductSearchService {
         if (categoryId == null) {
             return match;
         }
-        // Kategori puanı etkilemez, sadece süzer (filter); alt kategoriler de dahildir.
+        // Kategori puanı etkilemez, sadece süzer (filter); alt kategoriler ve ürünün ek kategorileri de dahildir.
         List<FieldValue> categoryIds = new ArrayList<>();
         for (UUID id : catalogApi.findCategoryWithDescendants(categoryId)) {
             categoryIds.add(FieldValue.of(id.toString()));
         }
         return Query.of(q -> q.bool(b -> b
                 .must(match)
-                .filter(f -> f.terms(t -> t.field("categoryId").terms(v -> v.value(categoryIds))))));
+                .filter(f -> f.bool(c -> c
+                        .should(s -> s.terms(t -> t.field("categoryId").terms(v -> v.value(categoryIds))))
+                        .should(s -> s.terms(t -> t.field("extraCategoryIds").terms(v -> v.value(categoryIds))))
+                        .minimumShouldMatch("1")))));
     }
 
     /** Marka ve fiyat süzgeçleri; ikisi de yoksa boş. */

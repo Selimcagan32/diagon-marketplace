@@ -37,6 +37,7 @@
       "productId": { "type": "keyword" },
       "sellerId": { "type": "keyword" },
       "categoryId": { "type": "keyword" },
+      "extraCategoryIds": { "type": "keyword" },
       "name": {
         "type": "text",
         "analyzer": "turkish_text",

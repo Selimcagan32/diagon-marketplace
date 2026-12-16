@@ -102,6 +102,20 @@ class ProductListFiltersTest {
     }
 
     @Test
+    void productIsListedInItsExtraCategoryToo() {
+        UUID kadinAyakkabi = categoryId("kadin-ayakkabi");
+        Product unisex = productRepository.findAllByActiveTrue().stream()
+                .filter(p -> p.getExtraCategoryIds().contains(kadinAyakkabi))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(ids(list(ProductFilters.category(kadinAyakkabi)))).contains(unisex.getId());
+        assertThat(ids(list(ProductFilters.category(categoryId("kadin"))))).contains(unisex.getId());
+        assertThat(ids(list(ProductFilters.category(unisex.getCategoryId())))).contains(unisex.getId());
+        assertThat(productService.listBrands(kadinAyakkabi)).extracting(BrandCountResponse::name).contains(brand(unisex));
+    }
+
+    @Test
     void endpointsArePublicAndValidatePrice() {
         assertThat(mvc.get().uri("/api/v1/products/brands").param("categoryId", categoryId("erkek").toString()))
                 .hasStatusOk();
@@ -126,7 +140,8 @@ class ProductListFiltersTest {
     private List<Product> activeProducts(UUID categoryId) {
         Set<UUID> categories = categoryId == null ? null : categoryService.withDescendants(categoryId);
         return productRepository.findAllByActiveTrue().stream()
-                .filter(p -> categories == null || categories.contains(p.getCategoryId()))
+                .filter(p -> categories == null || categories.contains(p.getCategoryId())
+                        || p.getExtraCategoryIds().stream().anyMatch(categories::contains))
                 .toList();
     }
 
