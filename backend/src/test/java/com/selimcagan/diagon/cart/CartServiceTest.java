@@ -57,6 +57,7 @@ class CartServiceTest {
         assertThat(cart.cartId()).isEqualTo(guest.id());
         assertThat(cart.items()).singleElement().satisfies(item -> {
             assertThat(item.quantity()).isEqualTo(2);
+            assertThat(item.storeName()).isEqualTo("Yuva Store");
             assertThat(item.unitPrice()).isEqualByComparingTo("349.00");
             assertThat(item.lineTotal()).isEqualByComparingTo("698.00");
         });

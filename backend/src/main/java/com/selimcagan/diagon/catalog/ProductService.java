@@ -6,6 +6,7 @@ import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import com.selimcagan.diagon.common.outbox.OutboxWriter;
 import com.selimcagan.diagon.common.outbox.Topics;
+import com.selimcagan.diagon.seller.SellerApi;
 import com.selimcagan.diagon.stock.StockApi;
 import com.selimcagan.diagon.stock.StockLevel;
 import org.springframework.cache.annotation.CacheEvict;
@@ -39,13 +40,15 @@ public class ProductService {
     private final CategoryService categoryService;
     private final StockApi stockApi;
     private final OutboxWriter outboxWriter;
+    private final SellerApi sellerApi;
 
     public ProductService(ProductRepository productRepository, CategoryService categoryService, StockApi stockApi,
-                          OutboxWriter outboxWriter) {
+                          OutboxWriter outboxWriter, SellerApi sellerApi) {
         this.productRepository = productRepository;
         this.categoryService = categoryService;
         this.stockApi = stockApi;
         this.outboxWriter = outboxWriter;
+        this.sellerApi = sellerApi;
     }
 
     /**
@@ -55,8 +58,9 @@ public class ProductService {
     @Cacheable(cacheNames = CacheNames.PRODUCTS, key = "#productId")
     @Transactional(readOnly = true)
     public ProductResponse getActive(UUID productId) {
-        return ProductResponse.from(productRepository.findByIdAndActiveTrue(productId)
-                .orElseThrow(() -> new NotFoundException("Ürün bulunamadı")));
+        Product product = productRepository.findByIdAndActiveTrue(productId)
+                .orElseThrow(() -> new NotFoundException("Ürün bulunamadı"));
+        return ProductResponse.from(product, storeName(product.getSellerId()));
     }
 
     /**
@@ -83,20 +87,25 @@ public class ProductService {
                 categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds, PageRequest.of(0, MAX_BRANDS));
     }
 
+    private String storeName(UUID sellerId) {
+        return sellerApi.findStoreNames(Set.of(sellerId)).get(sellerId);
+    }
+
     private Set<UUID> categoryIds(UUID categoryId) {
         return categoryId == null ? Set.of() : categoryService.withDescendants(categoryId);
     }
 
     @Transactional(readOnly = true)
     public List<ProductResponse> listOwn(UUID sellerId) {
+        String storeName = storeName(sellerId);
         return productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId).stream()
-                .map(ProductResponse::from)
+                .map(product -> ProductResponse.from(product, storeName))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public ProductResponse getOwn(UUID sellerId, UUID productId) {
-        return ProductResponse.from(findOwned(sellerId, productId));
+        return ProductResponse.from(findOwned(sellerId, productId), storeName(sellerId));
     }
 
     /** Ürün ve varyantları tek seferde kaydedilir (cascade); biri hata verirse hiçbiri yazılmaz. */
@@ -111,7 +120,7 @@ public class ProductService {
         productRepository.save(product);
         flush();
         appendChanged(product);
-        return ProductResponse.from(product);
+        return ProductResponse.from(product, storeName(sellerId));
     }
 
     @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#productId")
@@ -123,7 +132,7 @@ public class ProductService {
                 request.attributes(), request.active());
         flush();
         appendChanged(product);
-        return ProductResponse.from(product);
+        return ProductResponse.from(product, storeName(sellerId));
     }
 
     /** Ürün zaten yönetilen (managed) durumda; yeni varyant flush sırasında cascade ile kaydedilir. */
