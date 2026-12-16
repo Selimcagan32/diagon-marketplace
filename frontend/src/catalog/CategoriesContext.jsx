@@ -2,21 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { CategoriesContext } from './useCategories'
 
-// Tek kategori olup birden fazla ana kategorinin menüsünde görünenler: slug → menüsünde göründüğü ana kategoriler.
-// Bunlar üst barda ayrıca listelenmez.
-const SHARED_IN_MENUS = { ayakkabi: ['kadin', 'erkek'] }
-
-// Menüde gösterilecek ağaç: paylaşılan kategoriler kökten çıkar, göründükleri kategorilerin altına eklenir.
-function menuTree(tree) {
-  const shared = tree.filter((node) => SHARED_IN_MENUS[node.slug])
-  return tree
-    .filter((node) => !SHARED_IN_MENUS[node.slug])
-    .map((node) => {
-      const extra = shared.filter((s) => SHARED_IN_MENUS[s.slug].includes(node.slug))
-      return extra.length > 0 ? { ...node, children: [...node.children, ...extra] } : node
-    })
-}
-
 // Kategori ağacını düz bir sözlüğe çevirir: her düğüm üst kategorisini bilir.
 function index(tree) {
   const byId = new Map()
@@ -57,10 +42,8 @@ export function CategoriesProvider({ children }) {
       for (let node = byId.get(id); node; node = byId.get(node.parentId)) path.unshift(node)
       return path
     }
-    const menu = menuTree(state.tree)
-    // Menüdeki alt kategoriler; paylaşılan kategoriler de dahil.
-    const menuChildrenOf = (id) => menu.find((node) => node.id === id)?.children ?? byId.get(id)?.children ?? []
-    return { ...state, byId, bySlug, pathOf, menu, menuChildrenOf, reload: load }
+    const childrenOf = (id) => byId.get(id)?.children ?? []
+    return { ...state, byId, bySlug, pathOf, childrenOf, reload: load }
   }, [state, load])
 
   return <CategoriesContext.Provider value={value}>{children}</CategoriesContext.Provider>

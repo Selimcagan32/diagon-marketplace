@@ -20,11 +20,11 @@ export const CAMPAIGNS = [
     image: '/images/products/mavi-3lu-bol-kesim-tisort.webp',
   },
   {
-    category: 'ayakkabi',
-    eyebrow: 'Ayakkabı',
-    title: 'Sokaktan patikaya',
-    text: 'Koşu, günlük ve outdoor ayakkabıları aynı rafta.',
-    cta: 'Ayakkabılara git',
+    category: 'erkek-ayakkabi',
+    eyebrow: 'Erkek ayakkabı',
+    title: 'Sokaktan sahaya',
+    text: 'New Balance ve Nike; günlük ve spor ayakkabılar.',
+    cta: 'Erkek ayakkabılarına git',
     image: '/images/products/new-balance-530.webp',
   },
   {

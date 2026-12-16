@@ -22,7 +22,7 @@ const SORT_OPTIONS = [
 
 export function CategoryPage() {
   const { slug } = useParams()
-  const { status, error, reload, bySlug, byId, pathOf, menuChildrenOf } = useCategories()
+  const { status, error, reload, bySlug, byId, pathOf, childrenOf } = useCategories()
 
   if (status === 'loading') return <ProductGridSkeleton />
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />
@@ -32,9 +32,9 @@ export function CategoryPage() {
 
   const path = pathOf(category.id)
   const parent = category.parentId ? byId.get(category.parentId) : null
-  // Alt kategorisi varsa onları, yoksa kardeşlerini göster (menüde paylaşılan kategoriler de dahil).
-  const ownLinks = menuChildrenOf(category.id)
-  const sideLinks = ownLinks.length > 0 ? ownLinks : parent ? menuChildrenOf(parent.id) : []
+  // Alt kategorisi varsa onları, yoksa kardeşlerini göster.
+  const ownLinks = childrenOf(category.id)
+  const sideLinks = ownLinks.length > 0 ? ownLinks : parent ? childrenOf(parent.id) : []
 
   return (
     <>
