@@ -40,7 +40,7 @@ export function Layout() {
 // Esc, menüden çıkmak ya da bir bağlantıya tıklamak menüyü kapatır. Dar ekranda menü açılmaz,
 // kategori sayfasındaki yan liste aynı bağlantıları verir.
 function CategoryNav() {
-  const { status, menu, byId, bySlug } = useCategories()
+  const { status, tree, byId, bySlug } = useCategories()
   const { pathname } = useLocation()
   const [openId, setOpenId] = useState(null)
 
@@ -56,7 +56,7 @@ function CategoryNav() {
   return (
     <nav className="rail-nav" aria-label="Kategoriler">
       <ul>
-        {menu.map((category) => (
+        {tree.map((category) => (
           <li
             key={category.id}
             onMouseEnter={() => setOpenId(category.id)}

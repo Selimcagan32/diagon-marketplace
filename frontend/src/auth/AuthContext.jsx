@@ -44,6 +44,9 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => keycloak.logout({ redirectUri: window.location.origin }), [])
 
+  // Token'ı süresini beklemeden yeniler; örneğin satıcı onayından sonra yeni rol gelsin diye.
+  const refreshUser = useCallback(() => keycloak.updateToken(-1).catch(() => {}), [])
+
   const value = useMemo(
     () => ({
       ready: state.ready,
@@ -54,8 +57,9 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      refreshUser,
     }),
-    [state, login, register, logout],
+    [state, login, register, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

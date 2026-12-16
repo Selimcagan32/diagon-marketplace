@@ -2,23 +2,27 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 
 // Ürün listesini sayfa sayfa getirir; parametre değişince yeniden yükler.
-// Cevap, hangi isteğe ait olduğunu gösteren anahtarla saklanır; anahtar
-// güncel değilse liste "yükleniyor" sayılır.
-export function useProducts({ categoryId, sort, page, size }) {
+// Marka ve fiyat süzgeçleri isteğe bağlıdır. Cevap, hangi isteğe ait olduğunu gösteren
+// anahtarla saklanır; anahtar güncel değilse liste "yükleniyor" sayılır.
+export function useProducts({ categoryId, brands = [], minPrice, maxPrice, sort, page, size }) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState({ key: null, data: null, error: null })
-  const key = [categoryId, sort, page, size, attempt].join('|')
+  // Dizi her çizimde yeni nesne olur; etkiye metin olarak verilir ki boşuna yeniden yüklenmesin.
+  const brandKey = JSON.stringify(brands)
+  const key = [categoryId, brandKey, minPrice, maxPrice, sort, page, size, attempt].join('|')
 
   useEffect(() => {
     let active = true
+    const params = { categoryId, brand: JSON.parse(brandKey), minPrice, maxPrice, sort, page, size }
     api
-      .get('/products', { params: { categoryId, sort, page, size } })
+      // Marka listesi brand=a&brand=b biçiminde gider (köşeli parantezsiz), backend böyle okur.
+      .get('/products', { params, paramsSerializer: { indexes: null } })
       .then((data) => active && setResult({ key, data, error: null }))
       .catch((err) => active && setResult({ key, data: null, error: err.message }))
     return () => {
       active = false
     }
-  }, [key, categoryId, sort, page, size])
+  }, [key, categoryId, brandKey, minPrice, maxPrice, sort, page, size])
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
 

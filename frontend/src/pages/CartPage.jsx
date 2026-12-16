@@ -41,6 +41,7 @@ function CartContents({ cart }) {
             <CartItem key={item.variantId} item={item} onError={setActionError} />
           ))}
         </ul>
+        <ClearCart onError={setActionError} />
       </section>
 
       <aside className="cart-summary" aria-labelledby="summary-title">
@@ -69,6 +70,43 @@ function CartContents({ cart }) {
           <p className="cart-summary-note">Giriş yaptığınızda sepetiniz hesabınıza aktarılır.</p>
         )}
       </aside>
+    </div>
+  )
+}
+
+function ClearCart({ onError }) {
+  const { clear } = useCart()
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  // Başarılı olursa sepet boşalır ve bu bileşen ekrandan kalkar; busy sadece hatada sıfırlanır.
+  const run = () => {
+    setBusy(true)
+    onError(null)
+    clear().catch((err) => {
+      onError(err.message)
+      setBusy(false)
+      setConfirming(false)
+    })
+  }
+
+  return (
+    <div className="cart-clear">
+      {confirming ? (
+        <>
+          <span>Sepetteki bütün ürünler kaldırılsın mı?</span>
+          <button type="button" className="button-link" disabled={busy} onClick={run}>
+            {busy ? 'Boşaltılıyor…' : 'Evet, boşalt'}
+          </button>
+          <button type="button" className="button-link" disabled={busy} onClick={() => setConfirming(false)}>
+            Vazgeç
+          </button>
+        </>
+      ) : (
+        <button type="button" className="button-link" onClick={() => setConfirming(true)}>
+          Sepeti boşalt
+        </button>
+      )}
     </div>
   )
 }
@@ -102,6 +140,7 @@ function CartItem({ item, onError }) {
           {item.productName}
         </Link>
         <span className="cart-item-variant">{item.variantName}</span>
+        {item.storeName && <span className="cart-item-seller">Satıcı: {item.storeName}</span>}
         <span className="cart-item-unit">{formatPrice(item.unitPrice)}</span>
         {outOfStock && <span className="text-error">Bu ürün şu an stokta yok.</span>}
         {overStock && <span className="text-error">Stokta {item.available} adet kaldı.</span>}

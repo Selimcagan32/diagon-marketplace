@@ -1,11 +1,15 @@
 package com.selimcagan.diagon.catalog;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
@@ -19,9 +23,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -41,6 +47,16 @@ public class Product {
 
     @Column(name = "category_id", nullable = false)
     private UUID categoryId;
+
+    /**
+     * Ana kategori dışında listelendiği kategoriler (ör. unisex ürün iki cinsiyetin altında).
+     * Az sayıda olduğu için ürünle birlikte yüklenir; satıcı formu bunları değiştirmez.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "product_extra_categories", schema = "catalog",
+            joinColumns = @JoinColumn(name = "product_id"))
+    @Column(name = "category_id")
+    private Set<UUID> extraCategoryIds = new HashSet<>();
 
     @Column(name = "name", nullable = false, length = 200)
     private String name;
@@ -123,6 +139,10 @@ public class Product {
 
     public UUID getCategoryId() {
         return categoryId;
+    }
+
+    public Set<UUID> getExtraCategoryIds() {
+        return Collections.unmodifiableSet(extraCategoryIds);
     }
 
     public String getName() {

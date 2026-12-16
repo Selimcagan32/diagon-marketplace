@@ -68,6 +68,11 @@ function ProductDetail({ product }) {
 
         <div className="product-info">
           <h1 className="page-title">{product.name}</h1>
+          {product.storeName && (
+            <p className="product-seller">
+              Satıcı: <strong>{product.storeName}</strong>
+            </p>
+          )}
 
           {variant ? (
             <>

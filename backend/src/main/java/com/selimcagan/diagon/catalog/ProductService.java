@@ -6,6 +6,7 @@ import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import com.selimcagan.diagon.common.outbox.OutboxWriter;
 import com.selimcagan.diagon.common.outbox.Topics;
+import com.selimcagan.diagon.seller.SellerApi;
 import com.selimcagan.diagon.stock.StockApi;
 import com.selimcagan.diagon.stock.StockLevel;
 import org.springframework.cache.annotation.CacheEvict;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -28,17 +30,25 @@ public class ProductService {
 
     private static final int MAX_PAGE_SIZE = 50;
 
+    /** Marka süzgecinde en fazla kaç marka gösterilir (en çok ürünü olanlar); aramayla aynı. */
+    static final int MAX_BRANDS = 30;
+
+    /** Kapalı "in" süzgeçleri için yer tutucu kimlik; hiçbir kayıtla eşleşmez. */
+    private static final UUID NO_ID = new UUID(0, 0);
+
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
     private final StockApi stockApi;
     private final OutboxWriter outboxWriter;
+    private final SellerApi sellerApi;
 
     public ProductService(ProductRepository productRepository, CategoryService categoryService, StockApi stockApi,
-                          OutboxWriter outboxWriter) {
+                          OutboxWriter outboxWriter, SellerApi sellerApi) {
         this.productRepository = productRepository;
         this.categoryService = categoryService;
         this.stockApi = stockApi;
         this.outboxWriter = outboxWriter;
+        this.sellerApi = sellerApi;
     }
 
     /**
@@ -48,34 +58,54 @@ public class ProductService {
     @Cacheable(cacheNames = CacheNames.PRODUCTS, key = "#productId")
     @Transactional(readOnly = true)
     public ProductResponse getActive(UUID productId) {
-        return ProductResponse.from(productRepository.findByIdAndActiveTrue(productId)
-                .orElseThrow(() -> new NotFoundException("Ürün bulunamadı")));
+        Product product = productRepository.findByIdAndActiveTrue(productId)
+                .orElseThrow(() -> new NotFoundException("Ürün bulunamadı"));
+        return ProductResponse.from(product, storeName(product.getSellerId()));
     }
 
     /**
-     * Herkese açık liste. Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir;
+     * Herkese açık liste, süzgeçlerle (kategori, marka, fiyat). Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir;
      * istemci tek istekte bütün tabloyu isteyemez.
      */
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummaryResponse> listActive(UUID categoryId, ProductSort sort, int page, int size) {
+    public PageResponse<ProductSummaryResponse> listActive(ProductFilters filters, ProductSort sort, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort.toSort());
-        if (categoryId == null) {
-            return PageResponse.from(productRepository.findActiveSummaries(pageable));
-        }
-        return PageResponse.from(productRepository.findActiveSummariesByCategoryIds(
-                categoryService.withDescendants(categoryId), pageable));
+        Set<UUID> categoryIds = categoryIds(filters.categoryId());
+        List<String> brands = filters.brands();
+        // "in" boş listeyle yazılamaz; süzgeç kapalıyken yer tutucu bir değer gider, bayrak onu devre dışı bırakır.
+        return PageResponse.from(productRepository.findActiveSummaries(
+                categoryIds.isEmpty(), categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds,
+                brands.isEmpty(), brands.isEmpty() ? List.of("") : brands,
+                filters.minPrice(), filters.maxPrice(), pageable));
+    }
+
+    /** Kategorideki (alt kategoriler dahil) aktif ürünlerin markaları; kategori yoksa bütün katalog. */
+    @Transactional(readOnly = true)
+    public List<BrandCountResponse> listBrands(UUID categoryId) {
+        Set<UUID> categoryIds = categoryIds(categoryId);
+        return productRepository.countActiveByBrand(categoryIds.isEmpty(),
+                categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds, PageRequest.of(0, MAX_BRANDS));
+    }
+
+    private String storeName(UUID sellerId) {
+        return sellerApi.findStoreNames(Set.of(sellerId)).get(sellerId);
+    }
+
+    private Set<UUID> categoryIds(UUID categoryId) {
+        return categoryId == null ? Set.of() : categoryService.withDescendants(categoryId);
     }
 
     @Transactional(readOnly = true)
     public List<ProductResponse> listOwn(UUID sellerId) {
+        String storeName = storeName(sellerId);
         return productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId).stream()
-                .map(ProductResponse::from)
+                .map(product -> ProductResponse.from(product, storeName))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public ProductResponse getOwn(UUID sellerId, UUID productId) {
-        return ProductResponse.from(findOwned(sellerId, productId));
+        return ProductResponse.from(findOwned(sellerId, productId), storeName(sellerId));
     }
 
     /** Ürün ve varyantları tek seferde kaydedilir (cascade); biri hata verirse hiçbiri yazılmaz. */
@@ -90,7 +120,7 @@ public class ProductService {
         productRepository.save(product);
         flush();
         appendChanged(product);
-        return ProductResponse.from(product);
+        return ProductResponse.from(product, storeName(sellerId));
     }
 
     @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#productId")
@@ -102,7 +132,7 @@ public class ProductService {
                 request.attributes(), request.active());
         flush();
         appendChanged(product);
-        return ProductResponse.from(product);
+        return ProductResponse.from(product, storeName(sellerId));
     }
 
     /** Ürün zaten yönetilen (managed) durumda; yeni varyant flush sırasında cascade ile kaydedilir. */

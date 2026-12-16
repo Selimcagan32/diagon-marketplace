@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
-import { AddressForm } from '../components/AddressForm'
+import { AddressForm, MAX_ADDRESSES } from '../components/AddressForm'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
@@ -94,7 +94,7 @@ function AddressStep({ addresses, selectedId, onSelect, onSaved, cart, onNext })
             <AddressForm onSaved={saved} onCancel={addresses.length > 0 ? () => setFormOpen(false) : undefined} />
           </div>
         ) : (
-          addresses.length < 10 && (
+          addresses.length < MAX_ADDRESSES && (
             <button type="button" className="button button-secondary" onClick={() => setFormOpen(true)}>
               Yeni adres ekle
             </button>

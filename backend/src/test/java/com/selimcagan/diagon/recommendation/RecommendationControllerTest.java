@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.recommendation;
 
+import com.selimcagan.diagon.catalog.ProductFilters;
 import com.selimcagan.diagon.catalog.ProductService;
 import com.selimcagan.diagon.catalog.ProductSort;
 import com.selimcagan.diagon.catalog.ProductSummaryResponse;
@@ -35,7 +36,7 @@ class RecommendationControllerTest {
 
     @Test
     void recommendationsArePublicAndKeepServiceOrder() {
-        List<ProductSummaryResponse> products = productService.listActive(null, ProductSort.NEWEST, 0, 3).content();
+        List<ProductSummaryResponse> products = productService.listActive(ProductFilters.none(), ProductSort.NEWEST, 0, 3).content();
         UUID product = products.get(0).id();
         UUID first = products.get(2).id();
         UUID second = products.get(1).id();
@@ -49,7 +50,7 @@ class RecommendationControllerTest {
 
     @Test
     void unknownProductsAreLeftOut() {
-        List<ProductSummaryResponse> products = productService.listActive(null, ProductSort.NEWEST, 0, 2).content();
+        List<ProductSummaryResponse> products = productService.listActive(ProductFilters.none(), ProductSort.NEWEST, 0, 2).content();
         UUID product = products.get(0).id();
         UUID known = products.get(1).id();
         when(client.recommend(product, RecommendationService.MAX_RECOMMENDATIONS))

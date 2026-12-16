@@ -51,6 +51,9 @@ class ProductSearchServiceTest {
     private UUID childCategory;
     private UUID otherCategory;
 
+    /** Her indekslenen ürün bir öncekinden bir dakika sonra eklenmiş sayılır. */
+    private Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
+
     @BeforeEach
     void indexProducts() throws IOException {
         deleteIndex();
@@ -167,6 +170,25 @@ class ProductSearchServiceTest {
     }
 
     @Test
+    void sortsByNewest() {
+        assertThat(names(search("tişört", SearchFilters.none(), SearchSort.NEWEST))).containsExactly(
+                "Nike Spor Tişört", "Mavi Bisiklet Yaka Tişört", "Mavi 3'lü Bol Kesim Basic Tişört",
+                "Kadın V Yaka Kısa Kollu Tişört Kırmızı");
+    }
+
+    @Test
+    void sortsByNameInTurkishAlphabeticalOrder() throws IOException {
+        index("Zarf Dosya", null, otherCategory, "10.00");
+        index("Şeffaf Dosya", null, otherCategory, "10.00");
+        index("Sarı Dosya", null, otherCategory, "10.00");
+        index("çizgili dosya", null, otherCategory, "10.00");
+        client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
+
+        assertThat(names(search("dosya", SearchFilters.none(), SearchSort.NAME)))
+                .containsExactly("çizgili dosya", "Sarı Dosya", "Şeffaf Dosya", "Zarf Dosya");
+    }
+
+    @Test
     void brandListCountsMatchesAndIgnoresBrandAndPriceFilters() {
         ProductSearchResponse response = searchService.search("tişört", filters(List.of("Nike"), "500", null),
                 SearchSort.RELEVANCE, 0, 20);
@@ -194,6 +216,17 @@ class ProductSearchServiceTest {
         return searchService.search(text, filters, sort, 0, 20).results();
     }
 
+    @Test
+    void categoryFilterIncludesExtraCategories() throws IOException {
+        index("New Balance 530 Unisex Ayakkabı", "New Balance", otherCategory, List.of(childCategory), "4499.00");
+        client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
+
+        assertThat(names(searchService.search("ayakkabı", SearchFilters.category(parentCategory),
+                SearchSort.RELEVANCE, 0, 20).results())).containsExactly("New Balance 530 Unisex Ayakkabı");
+        assertThat(names(searchService.search("ayakkabı", SearchFilters.category(otherCategory),
+                SearchSort.RELEVANCE, 0, 20).results())).containsExactly("New Balance 530 Unisex Ayakkabı");
+    }
+
     private static SearchFilters filters(List<String> brands, String minPrice, String maxPrice) {
         return new SearchFilters(null, brands, minPrice == null ? null : new BigDecimal(minPrice),
                 maxPrice == null ? null : new BigDecimal(maxPrice));
@@ -204,10 +237,21 @@ class ProductSearchServiceTest {
     }
 
     private void index(String name, String brand, UUID categoryId, String price) throws IOException {
+        index(name, brand, categoryId, List.of(), price);
+    }
+
+    private void index(String name, String brand, UUID categoryId, List<UUID> extraCategoryIds, String price)
+            throws IOException {
         Map<String, Object> attributes = brand == null ? Map.of() : Map.of("marka", brand);
-        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), UUID.randomUUID(), categoryId, name, null,
+        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), UUID.randomUUID(), categoryId, extraCategoryIds,
+                name, null,
                 attributes, "/images/products/test.webp", true,
                 List.of(new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU", "Tek", new BigDecimal(price))),
-                Instant.now()));
+                nextCreatedAt(), Instant.now()));
+    }
+
+    private Instant nextCreatedAt() {
+        createdAt = createdAt.plusSeconds(60);
+        return createdAt;
     }
 }

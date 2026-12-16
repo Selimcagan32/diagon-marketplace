@@ -9,10 +9,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Ürün indeksi. Ayarlar ve alanlar search/product-index.json dosyasındadır:
@@ -31,9 +33,12 @@ public class ProductIndex {
 
     private static final Logger log = LoggerFactory.getLogger(ProductIndex.class);
     private static final String DEFINITION = "search/product-index.json";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final OpenSearchClient client;
     private final String name;
+    /** Var olan indeksin alan tanımları bu süreçte güncellendi mi (her olayda tekrar istek atılmasın). */
+    private final AtomicBoolean mappingUpdated = new AtomicBoolean();
 
     public ProductIndex(OpenSearchClient client, SearchProperties properties) {
         this.client = client;
@@ -45,12 +50,17 @@ public class ProductIndex {
     }
 
     /**
-     * İndeks yoksa oluşturur, varsa dokunmaz; kaç kez çağrılırsa çağrılsın sonuç aynıdır.
+     * İndeks yoksa oluşturur. Varsa, tanımdaki yeni alanları ekler (süreç başına bir kez);
+     * kaç kez çağrılırsa çağrılsın sonuç aynıdır.
      *
      * @return indeks bu çağrıda oluşturulduysa true
      */
     public boolean ensureExists() throws IOException {
         if (client.indices().exists(e -> e.index(name)).value()) {
+            if (!mappingUpdated.get()) {
+                updateMapping();
+                mappingUpdated.set(true);
+            }
             return false;
         }
         Request request = Requests.builder()
@@ -72,7 +82,26 @@ public class ProductIndex {
         }
     }
 
-    private static byte[] readDefinition() {
+    /**
+     * Tanımdaki alanları var olan indekse yazar. OpenSearch yeni alan eklemeye izin verir, var olan alanın
+     * türünü değiştirmeye izin vermez; böylece yeni bir alan eklendiğinde indeksi silip baştan doldurmak gerekmez.
+     */
+    void updateMapping() throws IOException {
+        byte[] mappings = JSON.writeValueAsBytes(JSON.readTree(readDefinition()).get("mappings"));
+        Request request = Requests.builder()
+                .method("PUT")
+                .endpoint("/" + name + "/_mapping")
+                .body(Body.from(mappings, "application/json"))
+                .build();
+        try (Response response = client.generic().execute(request)) {
+            if (response.getStatus() != 200) {
+                String body = response.getBody().map(Body::bodyAsString).orElse("");
+                throw new IOException("İndeks alanları güncellenemedi (" + response.getStatus() + "): " + body);
+            }
+        }
+    }
+
+    static byte[] readDefinition() {
         try (InputStream in = new ClassPathResource(DEFINITION).getInputStream()) {
             return in.readAllBytes();
         } catch (IOException e) {

@@ -115,14 +115,17 @@ public class ProductSearchService {
         if (categoryId == null) {
             return match;
         }
-        // Kategori puanı etkilemez, sadece süzer (filter); alt kategoriler de dahildir.
+        // Kategori puanı etkilemez, sadece süzer (filter); alt kategoriler ve ürünün ek kategorileri de dahildir.
         List<FieldValue> categoryIds = new ArrayList<>();
         for (UUID id : catalogApi.findCategoryWithDescendants(categoryId)) {
             categoryIds.add(FieldValue.of(id.toString()));
         }
         return Query.of(q -> q.bool(b -> b
                 .must(match)
-                .filter(f -> f.terms(t -> t.field("categoryId").terms(v -> v.value(categoryIds))))));
+                .filter(f -> f.bool(c -> c
+                        .should(s -> s.terms(t -> t.field("categoryId").terms(v -> v.value(categoryIds))))
+                        .should(s -> s.terms(t -> t.field("extraCategoryIds").terms(v -> v.value(categoryIds))))
+                        .minimumShouldMatch("1")))));
     }
 
     /** Marka ve fiyat süzgeçleri; ikisi de yoksa boş. */
@@ -157,11 +160,18 @@ public class ProductSearchService {
             case RELEVANCE -> List.of(byScore, byId);
             case PRICE_ASC -> List.of(byPrice(SortOrder.Asc), byScore, byId);
             case PRICE_DESC -> List.of(byPrice(SortOrder.Desc), byScore, byId);
+            case NEWEST -> List.of(byField("createdAt", SortOrder.Desc), byId);
+            case NAME -> List.of(byField("nameSort", SortOrder.Asc), byId);
         };
     }
 
     private static SortOptions byPrice(SortOrder order) {
-        return SortOptions.of(o -> o.field(f -> f.field("minPrice").order(order)));
+        return byField("minPrice", order);
+    }
+
+    /** Alanı olmayan belgeler (ör. eski olaydan yazılmış) sıralamada sona düşer. */
+    private static SortOptions byField(String field, SortOrder order) {
+        return SortOptions.of(o -> o.field(f -> f.field(field).order(order).missing(FieldValue.of("_last"))));
     }
 
     private static List<ProductSearchResponse.BrandCount> brands(SearchResponse<ProductDocument> response) {

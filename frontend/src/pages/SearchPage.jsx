@@ -4,8 +4,10 @@ import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
+import { BrandFilter, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
+import { parsePrice } from '../utils/parsePrice'
 
 const PAGE_SIZE = 12
 const MAX_QUERY_LENGTH = 100
@@ -13,8 +15,10 @@ const MAX_QUERY_LENGTH = 100
 const DEFAULT_SORT = 'RELEVANCE'
 const SORT_OPTIONS = [
   { value: 'RELEVANCE', label: 'Önerilen' },
+  { value: 'NEWEST', label: 'En yeni' },
   { value: 'PRICE_ASC', label: 'Fiyat: düşükten yükseğe' },
   { value: 'PRICE_DESC', label: 'Fiyat: yüksekten düşüğe' },
+  { value: 'NAME', label: 'Ada göre (A–Z)' },
 ]
 
 // Arama sonuçları: aranan metin, kategori, süzgeçler, sıralama ve sayfa adreste durur;
@@ -99,88 +103,6 @@ function CategoryFilter({ q, selected, sort }) {
       </ul>
     </div>
   )
-}
-
-// Marka süzgeci: aranan metne ve kategoriye uyan markalar, yanlarında ürün sayısı.
-// Birden fazla marka seçilebilir; seçilen markalardan herhangi birinin ürünleri listelenir.
-function BrandFilter({ brands, selected, onChange }) {
-  if (brands.length === 0) return null
-
-  const toggle = (name) =>
-    onChange(selected.includes(name) ? selected.filter((b) => b !== name) : [...selected, name])
-
-  return (
-    <fieldset className="side-group">
-      <legend className="side-title">Marka</legend>
-      <ul className="filter-options">
-        {brands.map((brand) => (
-          <li key={brand.name}>
-            <label className="filter-option">
-              <input type="checkbox" checked={selected.includes(brand.name)} onChange={() => toggle(brand.name)} />
-              <span>{brand.name}</span>
-              <span className="filter-count">{brand.count}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
-    </fieldset>
-  )
-}
-
-// Fiyat aralığı: iki kutu ve "Uygula"; boş bırakılan sınır uygulanmaz.
-function PriceFilter({ min, max, onApply }) {
-  const [values, setValues] = useState({ min: min ?? '', max: max ?? '' })
-
-  const submit = (e) => {
-    e.preventDefault()
-    onApply(parsePrice(values.min), parsePrice(values.max))
-  }
-
-  return (
-    <form className="side-group" onSubmit={submit} aria-labelledby="price-filter-title">
-      <h2 id="price-filter-title" className="side-title">
-        Fiyat (₺)
-      </h2>
-      <div className="price-range">
-        <label>
-          <span className="visually-hidden">En az</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="any"
-            placeholder="En az"
-            value={values.min}
-            onChange={(e) => setValues((v) => ({ ...v, min: e.target.value }))}
-          />
-        </label>
-        <span aria-hidden="true">–</span>
-        <label>
-          <span className="visually-hidden">En çok</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="any"
-            placeholder="En çok"
-            value={values.max}
-            onChange={(e) => setValues((v) => ({ ...v, max: e.target.value }))}
-          />
-        </label>
-      </div>
-      <button type="submit" className="button button-secondary price-apply">
-        Uygula
-      </button>
-    </form>
-  )
-}
-
-// Geçerli, negatif olmayan sayı değilse süzgeç uygulanmaz.
-function parsePrice(value) {
-  const text = String(value ?? '').trim().replace(',', '.')
-  if (text === '') return null
-  const number = Number(text)
-  return Number.isFinite(number) && number >= 0 ? text : null
 }
 
 // Sonuçlar ve süzgeçler. Adres: /arama?q=tisort&kategori=erkek&marka=Mavi&marka=Nike&enaz=100&encok=500&sirala=PRICE_ASC&sayfa=2

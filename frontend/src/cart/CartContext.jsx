@@ -71,6 +71,12 @@ export function CartProvider({ children }) {
     [authenticated, apply],
   )
 
+  // Sunucu boş cevap (204) döner; boş sepet yeniden okunur.
+  const clear = useCallback(
+    () => api.delete('/cart', cartConfig(authenticated)).then(load),
+    [authenticated, load],
+  )
+
   const value = useMemo(
     () => ({
       ...state,
@@ -79,8 +85,9 @@ export function CartProvider({ children }) {
       addItem,
       updateQuantity,
       removeItem,
+      clear,
     }),
-    [state, load, addItem, updateQuantity, removeItem],
+    [state, load, addItem, updateQuantity, removeItem, clear],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

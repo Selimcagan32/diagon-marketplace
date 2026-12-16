@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 
+// Backend'deki kullanıcı başına adres sınırı (AddressService.MAX_ADDRESSES_PER_USER).
+export const MAX_ADDRESSES = 10
+
 const EMPTY = {
   title: '',
   recipientName: '',
@@ -21,9 +24,12 @@ const FIELDS = [
   { name: 'postalCode', label: 'Posta kodu (isteğe bağlı)', maxLength: 10, autoComplete: 'postal-code', optional: true },
 ]
 
-// Yeni adres formu; kaydedilen adres onSaved ile geri verilir.
-export function AddressForm({ onSaved, onCancel }) {
-  const [values, setValues] = useState(EMPTY)
+// Adres formu: address verilirse onu düzenler, verilmezse yeni adres ekler.
+// Kaydedilen adres onSaved ile geri verilir.
+export function AddressForm({ address, onSaved, onCancel }) {
+  const [values, setValues] = useState(() =>
+    address ? Object.fromEntries(Object.keys(EMPTY).map((key) => [key, address[key] ?? ''])) : EMPTY,
+  )
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -37,8 +43,8 @@ export function AddressForm({ onSaved, onCancel }) {
     setFieldErrors({})
     // Boşluklar backend'in telefon kalıbına takılmasın diye atılır.
     const body = { ...values, phone: values.phone.replace(/\s/g, ''), postalCode: values.postalCode || null }
-    api
-      .post('/addresses', body)
+    const request = address ? api.put(`/addresses/${address.id}`, body) : api.post('/addresses', body)
+    request
       .then(onSaved)
       .catch((err) => {
         setFieldErrors(err.fieldErrors)
@@ -57,7 +63,7 @@ export function AddressForm({ onSaved, onCancel }) {
       <div className="form-grid">
         {FIELDS.map((field) => {
           const fieldError = fieldErrors[field.name]
-          const id = `address-${field.name}`
+          const id = `address-${address?.id ?? 'new'}-${field.name}`
           return (
             <div key={field.name} className={field.wide ? 'form-field form-field-wide' : 'form-field'}>
               <label htmlFor={id}>{field.label}</label>
@@ -85,7 +91,7 @@ export function AddressForm({ onSaved, onCancel }) {
       </div>
       <div className="form-actions">
         <button type="submit" className="button button-secondary" disabled={busy}>
-          {busy ? 'Kaydediliyor…' : 'Adresi kaydet'}
+          {busy ? 'Kaydediliyor…' : address ? 'Değişiklikleri kaydet' : 'Adresi kaydet'}
         </button>
         {onCancel && (
           <button type="button" className="button-link" onClick={onCancel} disabled={busy}>

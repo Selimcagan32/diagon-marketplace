@@ -1,11 +1,14 @@
 import { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { useProducts } from '../catalog/useProducts'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
+import { BrandFilter, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
+import { parsePrice } from '../utils/parsePrice'
 import { NotFoundPage } from './NotFoundPage'
 
 const PAGE_SIZE = 12
@@ -19,7 +22,7 @@ const SORT_OPTIONS = [
 
 export function CategoryPage() {
   const { slug } = useParams()
-  const { status, error, reload, bySlug, byId, pathOf, menuChildrenOf } = useCategories()
+  const { status, error, reload, bySlug, byId, pathOf, childrenOf } = useCategories()
 
   if (status === 'loading') return <ProductGridSkeleton />
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />
@@ -29,9 +32,9 @@ export function CategoryPage() {
 
   const path = pathOf(category.id)
   const parent = category.parentId ? byId.get(category.parentId) : null
-  // Alt kategorisi varsa onları, yoksa kardeşlerini göster (menüde paylaşılan kategoriler de dahil).
-  const ownLinks = menuChildrenOf(category.id)
-  const sideLinks = ownLinks.length > 0 ? ownLinks : parent ? menuChildrenOf(parent.id) : []
+  // Alt kategorisi varsa onları, yoksa kardeşlerini göster.
+  const ownLinks = childrenOf(category.id)
+  const sideLinks = ownLinks.length > 0 ? ownLinks : parent ? childrenOf(parent.id) : []
 
   return (
     <>
@@ -41,36 +44,57 @@ export function CategoryPage() {
           ...path.map((node) => ({ label: node.name, to: `/kategori/${node.slug}` })),
         ]}
       />
-      <div className="listing">
-        {sideLinks.length > 0 && (
-          <aside className="listing-side" aria-label="Alt kategoriler">
-            <h2 className="side-title">{ownLinks.length > 0 ? category.name : parent.name}</h2>
-            <ul>
-              {sideLinks.map((node) => (
-                <li key={node.id}>
-                  <Link
-                    to={`/kategori/${node.slug}`}
-                    aria-current={node.id === category.id ? 'page' : undefined}
-                  >
-                    {node.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
-        <CategoryProducts key={category.id} category={category} />
-      </div>
+      <CategoryListing
+        key={category.id}
+        category={category}
+        sideTitle={ownLinks.length > 0 ? category.name : parent?.name}
+        sideLinks={sideLinks}
+      />
     </>
   )
 }
 
-function CategoryProducts({ category }) {
+// Alt kategori bağlantıları; seçili kategori işaretlenir.
+function SubcategoryLinks({ title, links, currentId }) {
+  if (links.length === 0) return null
+  return (
+    <div className="side-group">
+      <h2 className="side-title">{title}</h2>
+      <ul>
+        {links.map((node) => (
+          <li key={node.id}>
+            <Link to={`/kategori/${node.slug}`} aria-current={node.id === currentId ? 'page' : undefined}>
+              {node.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Kategorinin ürünleri, süzgeçleri ve sıralaması. Adres: /kategori/erkek?marka=Mavi&enaz=100&encok=500&sirala=PRICE_ASC&sayfa=2
+// Başka kategoriye geçince süzgeçler sıfırlanır (markalar kategoriye göre değişir).
+function CategoryListing({ category, sideTitle, sideLinks }) {
   const [params, setParams] = useSearchParams()
   const sort = SORT_OPTIONS.some((o) => o.value === params.get('sirala')) ? params.get('sirala') : 'NEWEST'
   const page = Math.max(0, Number.parseInt(params.get('sayfa') ?? '1', 10) - 1 || 0)
+  const brands = params.getAll('marka')
+  const minPrice = parsePrice(params.get('enaz'))
+  const maxPrice = parsePrice(params.get('encok'))
+  const filtered = brands.length > 0 || minPrice != null || maxPrice != null
 
-  const { status, data, error, retry } = useProducts({ categoryId: category.id, sort, page, size: PAGE_SIZE })
+  const { status, data, error, retry } = useProducts({
+    categoryId: category.id,
+    brands,
+    minPrice,
+    maxPrice,
+    sort,
+    page,
+    size: PAGE_SIZE,
+  })
+  // Marka listesi seçili marka ve fiyattan etkilenmez; kategori başına bir kez yüklenir.
+  const brandOptions = useResource(`/products/brands?categoryId=${category.id}`)
   // Son sayfadan ötesi istendiyse (ör. ?sayfa=9) ilk sayfaya dönülür; geçmişe yeni kayıt eklenmez.
   const pastLastPage = status === 'ready' && data.content.length === 0 && data.totalElements > 0
 
@@ -86,57 +110,99 @@ function CategoryProducts({ category }) {
     )
   }, [pastLastPage, setParams])
 
-  const update = (changes) => {
+  // Süzgeç ya da sıralama değişince ilk sayfaya dönülür.
+  const update = (changes, { keepPage = false } = {}) => {
     const next = new URLSearchParams(params)
-    Object.entries(changes).forEach(([key, value]) => (value == null ? next.delete(key) : next.set(key, value)))
+    if (!keepPage) next.delete('sayfa')
+    Object.entries(changes).forEach(([key, value]) => {
+      next.delete(key)
+      if (Array.isArray(value)) value.forEach((v) => next.append(key, v))
+      else if (value != null) next.set(key, value)
+    })
     setParams(next)
     window.scrollTo({ top: 0 })
   }
 
-  return (
-    <section className="listing-main" aria-labelledby="listing-title">
-      <header className="listing-head">
-        <div>
-          <h1 id="listing-title" className="page-title">
-            {category.name}
-          </h1>
-          <p className="listing-count" aria-live="polite">
-            {status === 'ready' ? `${data.totalElements} ürün` : ' '}
-          </p>
-        </div>
-        <label className="sort-control">
-          <span>Sırala</span>
-          <select value={sort} onChange={(e) => update({ sirala: e.target.value, sayfa: null })}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+  const clearFilters = () => update({ marka: null, enaz: null, encok: null })
 
-      {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
-      {status === 'error' && <ErrorState message={error} onRetry={retry} />}
-      {status === 'ready' && data.totalElements === 0 && (
-        <div className="state-box">
-          <h2>Bu kategoride henüz ürün yok</h2>
-          <p>Satıcılar ürün ekledikçe burada listelenecek.</p>
-          <Link to="/" className="button button-secondary">
-            Diğer kategorilere bak
-          </Link>
-        </div>
-      )}
-      {status === 'ready' && data.content.length > 0 && (
-        <>
-          <ProductGrid products={data.content} />
-          <Pagination
-            page={page}
-            totalPages={data.totalPages}
-            onChange={(next) => update({ sayfa: next === 0 ? null : String(next + 1) })}
-          />
-        </>
-      )}
-    </section>
+  return (
+    <div className="listing">
+      <aside className="listing-side" aria-label="Süzgeçler">
+        <SubcategoryLinks title={sideTitle} links={sideLinks} currentId={category.id} />
+        <BrandFilter
+          brands={brandOptions.status === 'ready' ? brandOptions.data : []}
+          selected={brands}
+          onChange={(next) => update({ marka: next })}
+        />
+        <PriceFilter
+          key={`${minPrice ?? ''}|${maxPrice ?? ''}`}
+          min={minPrice}
+          max={maxPrice}
+          onApply={(min, max) => update({ enaz: min, encok: max })}
+        />
+        {filtered && (
+          <button type="button" className="button-link side-clear" onClick={clearFilters}>
+            Süzgeçleri temizle
+          </button>
+        )}
+      </aside>
+
+      <section className="listing-main" aria-labelledby="listing-title">
+        <header className="listing-head">
+          <div>
+            <h1 id="listing-title" className="page-title">
+              {category.name}
+            </h1>
+            <p className="listing-count" aria-live="polite">
+              {status === 'ready' ? `${data.totalElements} ürün` : ' '}
+            </p>
+          </div>
+          <label className="sort-control">
+            <span>Sırala</span>
+            <select value={sort} onChange={(e) => update({ sirala: e.target.value })}>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+
+        {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
+        {status === 'error' && <ErrorState message={error} onRetry={retry} />}
+        {status === 'ready' && data.totalElements === 0 && (
+          <div className="state-box">
+            {filtered ? (
+              <>
+                <h2>Eşleşen ürün yok</h2>
+                <p>Seçili marka ya da fiyat aralığında bu kategoride ürün bulunamadı.</p>
+                <button type="button" className="button button-secondary" onClick={clearFilters}>
+                  Süzgeçleri temizle
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>Bu kategoride henüz ürün yok</h2>
+                <p>Satıcılar ürün ekledikçe burada listelenecek.</p>
+                <Link to="/" className="button button-secondary">
+                  Diğer kategorilere bak
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+        {status === 'ready' && data.content.length > 0 && (
+          <>
+            <ProductGrid products={data.content} />
+            <Pagination
+              page={page}
+              totalPages={data.totalPages}
+              onChange={(next) => update({ sayfa: next === 0 ? null : String(next + 1) }, { keepPage: true })}
+            />
+          </>
+        )}
+      </section>
+    </div>
   )
 }

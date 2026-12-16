@@ -4,6 +4,7 @@ import com.selimcagan.diagon.catalog.CatalogApi;
 import com.selimcagan.diagon.catalog.VariantInfo;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.seller.SellerApi;
 import com.selimcagan.diagon.stock.StockApi;
 import org.springframework.stereotype.Service;
 
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Sepet iş kuralları. Sepet Redis'te sadece "varyant → adet" olarak durur;
@@ -29,11 +31,13 @@ public class CartService implements CartApi {
     private final CartStore store;
     private final CatalogApi catalogApi;
     private final StockApi stockApi;
+    private final SellerApi sellerApi;
 
-    public CartService(CartStore store, CatalogApi catalogApi, StockApi stockApi) {
+    public CartService(CartStore store, CatalogApi catalogApi, StockApi stockApi, SellerApi sellerApi) {
         this.store = store;
         this.catalogApi = catalogApi;
         this.stockApi = stockApi;
+        this.sellerApi = sellerApi;
     }
 
     /**
@@ -43,6 +47,8 @@ public class CartService implements CartApi {
     public CartResponse get(CartOwner owner) {
         Map<UUID, Integer> items = store.items(owner);
         Map<UUID, VariantInfo> variants = catalogApi.findPurchasableVariants(items.keySet());
+        Map<UUID, String> storeNames = sellerApi.findStoreNames(
+                variants.values().stream().map(VariantInfo::sellerId).collect(Collectors.toSet()));
         List<CartItemResponse> responses = new ArrayList<>();
         items.forEach((variantId, quantity) -> {
             VariantInfo variant = variants.get(variantId);
@@ -50,7 +56,8 @@ public class CartService implements CartApi {
                 store.remove(owner, variantId);
                 return;
             }
-            responses.add(CartItemResponse.of(variant, quantity, available(variantId)));
+            responses.add(CartItemResponse.of(variant, storeNames.get(variant.sellerId()), quantity,
+                    available(variantId)));
         });
         return CartResponse.of(owner, responses);
     }

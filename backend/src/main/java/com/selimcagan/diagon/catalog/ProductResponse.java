@@ -7,10 +7,13 @@ import java.util.UUID;
 
 /**
  * API'nin döndürdüğü ürün bilgisi, varyantlarıyla birlikte.
+ *
+ * @param storeName satıcının mağaza adı; satıcı bulunamazsa null
  */
 public record ProductResponse(
         UUID id,
         UUID sellerId,
+        String storeName,
         UUID categoryId,
         String name,
         String description,
@@ -21,10 +24,11 @@ public record ProductResponse(
         Instant createdAt
 ) {
 
-    public static ProductResponse from(Product product) {
+    public static ProductResponse from(Product product, String storeName) {
         return new ProductResponse(
                 product.getId(),
                 product.getSellerId(),
+                storeName,
                 product.getCategoryId(),
                 product.getName(),
                 product.getDescription(),
