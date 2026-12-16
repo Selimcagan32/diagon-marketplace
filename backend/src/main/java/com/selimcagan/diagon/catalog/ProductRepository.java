@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -35,30 +36,60 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     /**
      * Herkese açık liste: aktif ürünler, her biri en ucuz varyantının fiyatıyla.
-     * Sıralama ve sayfa Pageable'dan gelir. Sayım sorgusu ayrı yazıldı, çünkü
-     * GROUP BY'lı sorgudan otomatik türetilen sayım ürün yerine grup satırlarını sayardı.
+     * Süzgeçler isteğe bağlıdır; kullanılmayan süzgecin bayrağı true gelir (any...).
+     * Marka, ürün özelliklerindeki "marka" alanıdır. Fiyat süzgeci en ucuz varyanta göre çalışır:
+     * "en az X" = X'ten ucuz varyant yok, "en çok Y" = Y'den ucuz ya da eşit bir varyant var.
+     * Fiyat şartları GROUP BY'dan önce alt sorguyla yazıldı ki sayım sorgusu da aynı şartları kullanabilsin.
+     * Sıralama ve sayfa Pageable'dan gelir.
      */
     @Query(value = """
             select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
                 p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
             from Product p join p.variants v
             where p.active = true
+              and (:anyCategory = true or p.categoryId in :categoryIds)
+              and (:anyBrand = true or function('jsonb_extract_path_text', p.attributes, 'marka') in :brands)
+              and (:minPrice is null or not exists (
+                    select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
+              and (:maxPrice is null or exists (
+                    select 1 from ProductVariant c where c.product = p and c.price <= :maxPrice))
             group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
             """,
-            countQuery = "select count(p) from Product p where p.active = true")
-    Page<ProductSummaryResponse> findActiveSummaries(Pageable pageable);
+            countQuery = """
+            select count(p) from Product p
+            where p.active = true
+              and (:anyCategory = true or p.categoryId in :categoryIds)
+              and (:anyBrand = true or function('jsonb_extract_path_text', p.attributes, 'marka') in :brands)
+              and (:minPrice is null or not exists (
+                    select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
+              and (:maxPrice is null or exists (
+                    select 1 from ProductVariant c where c.product = p and c.price <= :maxPrice))
+            """)
+    Page<ProductSummaryResponse> findActiveSummaries(@Param("anyCategory") boolean anyCategory,
+                                                     @Param("categoryIds") Set<UUID> categoryIds,
+                                                     @Param("anyBrand") boolean anyBrand,
+                                                     @Param("brands") Collection<String> brands,
+                                                     @Param("minPrice") BigDecimal minPrice,
+                                                     @Param("maxPrice") BigDecimal maxPrice,
+                                                     Pageable pageable);
 
-    /** Aynı liste, verilen kategorilerle sınırlı (seçilen kategori ve alt kategorileri). */
-    @Query(value = """
-            select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
-                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
-            from Product p join p.variants v
-            where p.active = true and p.categoryId in :categoryIds
-            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
-            """,
-            countQuery = "select count(p) from Product p where p.active = true and p.categoryId in :categoryIds")
-    Page<ProductSummaryResponse> findActiveSummariesByCategoryIds(@Param("categoryIds") Set<UUID> categoryIds,
-                                                                   Pageable pageable);
+    /**
+     * Marka süzgecinin seçenekleri: verilen kategorilerdeki aktif ürünlerin markaları ve ürün sayıları,
+     * en çok ürünü olan önce. Seçili marka ve fiyattan etkilenmez; böylece seçim yapınca liste değişmez.
+     */
+    @Query("""
+            select new com.selimcagan.diagon.catalog.BrandCountResponse(
+                cast(function('jsonb_extract_path_text', p.attributes, 'marka') as String), count(p))
+            from Product p
+            where p.active = true
+              and (:anyCategory = true or p.categoryId in :categoryIds)
+              and function('jsonb_extract_path_text', p.attributes, 'marka') is not null
+            group by function('jsonb_extract_path_text', p.attributes, 'marka')
+            order by count(p) desc, function('jsonb_extract_path_text', p.attributes, 'marka')
+            """)
+    List<BrandCountResponse> countActiveByBrand(@Param("anyCategory") boolean anyCategory,
+                                                @Param("categoryIds") Set<UUID> categoryIds,
+                                                Pageable pageable);
 
     /** Verilen ürünlerden aktif olanların liste kartları; sıra belirsizdir. */
     @Query("""
