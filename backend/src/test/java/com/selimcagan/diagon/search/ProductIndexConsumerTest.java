@@ -104,7 +104,7 @@ class ProductIndexConsumerTest {
     @Test
     void productWithoutVariantsIsNotIndexed() throws IOException {
         consumer.apply(new ProductChangedEvent(productId, SELLER, CATEGORY, List.of(), "Varyantsız ürün", null,
-                Map.of(), null, true, List.of(), EARLIER));
+                Map.of(), null, true, List.of(), EARLIER, EARLIER));
 
         assertThat(find().found()).isFalse();
     }
@@ -132,7 +132,7 @@ class ProductIndexConsumerTest {
                 new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU-1", "Siyah", new BigDecimal("100.00")),
                 new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU-2", "Beyaz", new BigDecimal("80.50")));
         return new ProductChangedEvent(productId, SELLER, CATEGORY, List.of(), name, "Kablosuz kulak üstü kulaklık",
-                Map.of("marka", "Sony"), "/images/products/test.webp", active, variants, occurredAt);
+                Map.of("marka", "Sony"), "/images/products/test.webp", active, variants, occurredAt, occurredAt);
     }
 
     private GetResponse<ProductDocument> find() throws IOException {

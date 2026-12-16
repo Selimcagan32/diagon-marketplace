@@ -160,11 +160,18 @@ public class ProductSearchService {
             case RELEVANCE -> List.of(byScore, byId);
             case PRICE_ASC -> List.of(byPrice(SortOrder.Asc), byScore, byId);
             case PRICE_DESC -> List.of(byPrice(SortOrder.Desc), byScore, byId);
+            case NEWEST -> List.of(byField("createdAt", SortOrder.Desc), byId);
+            case NAME -> List.of(byField("nameSort", SortOrder.Asc), byId);
         };
     }
 
     private static SortOptions byPrice(SortOrder order) {
-        return SortOptions.of(o -> o.field(f -> f.field("minPrice").order(order)));
+        return byField("minPrice", order);
+    }
+
+    /** Alanı olmayan belgeler (ör. eski olaydan yazılmış) sıralamada sona düşer. */
+    private static SortOptions byField(String field, SortOrder order) {
+        return SortOptions.of(o -> o.field(f -> f.field(field).order(order).missing(FieldValue.of("_last"))));
     }
 
     private static List<ProductSearchResponse.BrandCount> brands(SearchResponse<ProductDocument> response) {

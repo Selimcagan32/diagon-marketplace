@@ -3,8 +3,11 @@ package com.selimcagan.diagon.search;
 import com.selimcagan.diagon.catalog.ProductChangedEvent;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -15,10 +18,13 @@ import java.util.UUID;
  * @param brand     "marka" özelliği; yoksa null
  * @param minPrice  en ucuz varyantın fiyatı (listede gösterilen fiyat)
  * @param updatedAt olayın oluştuğu an (ISO-8601)
+ * @param createdAt ürünün eklendiği an (ISO-8601, "en yeni" sıralaması); eski olaylarda null
+ * @param nameSort  adın Türkçe sıralama anahtarı ("ada göre" sıralama); bkz. {@link #sortKey(String)}
  */
 public record ProductDocument(UUID productId, UUID sellerId, UUID categoryId, List<UUID> extraCategoryIds,
                               String name, String brand,
-                              String description, String imageUrl, BigDecimal minPrice, String updatedAt) {
+                              String description, String imageUrl, BigDecimal minPrice, String updatedAt,
+                              String createdAt, String nameSort) {
 
     private static final String BRAND_ATTRIBUTE = "marka";
 
@@ -31,6 +37,17 @@ public record ProductDocument(UUID productId, UUID sellerId, UUID categoryId, Li
         return new ProductDocument(event.productId(), event.sellerId(), event.categoryId(),
                 event.extraCategoryIds(), event.name(),
                 brand == null ? null : brand.toString(), event.description(), event.imageUrl(), minPrice,
-                event.occurredAt().toString());
+                event.occurredAt().toString(), event.createdAt() == null ? null : event.createdAt().toString(),
+                sortKey(event.name()));
+    }
+
+    /**
+     * Türkçe alfabe sırasını taşıyan anahtar: "Saat" &lt; "Şapka" &lt; "Zarf". Keyword alanı bayt bayt
+     * karşılaştırıldığından ad olduğu gibi yazılsaydı Ş, Z'den sonra gelirdi. Collator'ın ürettiği
+     * anahtar bayt sırasıyla alfabe sırasını verir; onaltılık yazımı bu sırayı korur.
+     */
+    static String sortKey(String name) {
+        Collator collator = Collator.getInstance(Locale.forLanguageTag("tr"));
+        return HexFormat.of().formatHex(collator.getCollationKey(name).toByteArray());
     }
 }

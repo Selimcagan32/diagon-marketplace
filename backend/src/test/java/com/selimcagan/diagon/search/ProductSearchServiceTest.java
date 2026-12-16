@@ -51,6 +51,9 @@ class ProductSearchServiceTest {
     private UUID childCategory;
     private UUID otherCategory;
 
+    /** Her indekslenen ürün bir öncekinden bir dakika sonra eklenmiş sayılır. */
+    private Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
+
     @BeforeEach
     void indexProducts() throws IOException {
         deleteIndex();
@@ -167,6 +170,25 @@ class ProductSearchServiceTest {
     }
 
     @Test
+    void sortsByNewest() {
+        assertThat(names(search("tişört", SearchFilters.none(), SearchSort.NEWEST))).containsExactly(
+                "Nike Spor Tişört", "Mavi Bisiklet Yaka Tişört", "Mavi 3'lü Bol Kesim Basic Tişört",
+                "Kadın V Yaka Kısa Kollu Tişört Kırmızı");
+    }
+
+    @Test
+    void sortsByNameInTurkishAlphabeticalOrder() throws IOException {
+        index("Zarf Dosya", null, otherCategory, "10.00");
+        index("Şeffaf Dosya", null, otherCategory, "10.00");
+        index("Sarı Dosya", null, otherCategory, "10.00");
+        index("çizgili dosya", null, otherCategory, "10.00");
+        client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
+
+        assertThat(names(search("dosya", SearchFilters.none(), SearchSort.NAME)))
+                .containsExactly("çizgili dosya", "Sarı Dosya", "Şeffaf Dosya", "Zarf Dosya");
+    }
+
+    @Test
     void brandListCountsMatchesAndIgnoresBrandAndPriceFilters() {
         ProductSearchResponse response = searchService.search("tişört", filters(List.of("Nike"), "500", null),
                 SearchSort.RELEVANCE, 0, 20);
@@ -225,6 +247,11 @@ class ProductSearchServiceTest {
                 name, null,
                 attributes, "/images/products/test.webp", true,
                 List.of(new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU", "Tek", new BigDecimal(price))),
-                Instant.now()));
+                nextCreatedAt(), Instant.now()));
+    }
+
+    private Instant nextCreatedAt() {
+        createdAt = createdAt.plusSeconds(60);
+        return createdAt;
     }
 }
