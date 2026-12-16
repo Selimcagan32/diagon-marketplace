@@ -15,8 +15,10 @@ const MAX_QUERY_LENGTH = 100
 const DEFAULT_SORT = 'RELEVANCE'
 const SORT_OPTIONS = [
   { value: 'RELEVANCE', label: 'Önerilen' },
+  { value: 'NEWEST', label: 'En yeni' },
   { value: 'PRICE_ASC', label: 'Fiyat: düşükten yükseğe' },
   { value: 'PRICE_DESC', label: 'Fiyat: yüksekten düşüğe' },
+  { value: 'NAME', label: 'Ada göre (A–Z)' },
 ]
 
 // Arama sonuçları: aranan metin, kategori, süzgeçler, sıralama ve sayfa adreste durur;
