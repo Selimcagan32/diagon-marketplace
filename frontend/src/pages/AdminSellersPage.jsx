@@ -3,7 +3,7 @@ import { useResource } from '../api/useResource'
 import { ApplicationStatus } from '../components/AdminApplication'
 import { ErrorState } from '../components/ErrorState'
 import { Pagination } from '../components/Pagination'
-import { formatDateTime } from '../utils/format'
+import { formatDateTime, formatPhone } from '../utils/format'
 import { pageFromParams } from '../utils/page'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -125,7 +125,7 @@ export function AdminSellersPage() {
                           <span className="admin-table-sub">{application.applicantEmail}</span>
                         )}
                       </td>
-                      <td>{application.phone}</td>
+                      <td>{formatPhone(application.phone)}</td>
                       <td>{formatDateTime(application.createdAt)}</td>
                       <td>
                         <ApplicationStatus status={application.status} />

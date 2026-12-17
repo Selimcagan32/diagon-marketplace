@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { ImageSlot } from './ImageSlot'
-import { formatPrice } from '../utils/format'
+import { formatPhone, formatPrice } from '../utils/format'
 
 // Sipariş ya da sepet kalemlerinin salt okunur listesi (ödeme adımlarında).
 // linked: ürün adı ürün sayfasına bağlanır (sipariş detayında); ödeme adımlarında kullanıcı akıştan çıkmasın diye bağlanmaz.
@@ -39,7 +39,7 @@ export function AddressText({ address }) {
         {address.district} / {address.city}
         {address.postalCode ? ` ${address.postalCode}` : ''}
       </span>
-      <span>{address.phone}</span>
+      <span>{formatPhone(address.phone)}</span>
     </address>
   )
 }
