@@ -14,6 +14,7 @@ public record StoreResponse(
         String description,
         String city,
         boolean official,
+        String logoUrl,
         Instant joinedAt
 ) {
 
@@ -25,6 +26,7 @@ public record StoreResponse(
                 seller.getDescription(),
                 seller.getCity(),
                 seller.isOfficial(),
+                seller.getLogoUrl(),
                 seller.getCreatedAt());
     }
 }

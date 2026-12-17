@@ -13,6 +13,7 @@ import java.util.UUID;
  * @param storeName     satıcının mağaza adı; satıcı bulunamazsa null
  * @param storeSlug     mağaza sayfasının adresi (/magaza/<slug>); satıcı bulunamazsa null
  * @param storeOfficial markanın kendi mağazası mı
+ * @param storeLogoUrl  mağaza logosu; yoksa null
  */
 public record ProductResponse(
         UUID id,
@@ -20,6 +21,7 @@ public record ProductResponse(
         String storeName,
         String storeSlug,
         boolean storeOfficial,
+        String storeLogoUrl,
         UUID categoryId,
         String name,
         String description,
@@ -37,6 +39,7 @@ public record ProductResponse(
                 store == null ? null : store.storeName(),
                 store == null ? null : store.slug(),
                 store != null && store.official(),
+                store == null ? null : store.logoUrl(),
                 product.getCategoryId(),
                 product.getName(),
                 product.getDescription(),
