@@ -34,6 +34,37 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     long countByActiveTrue();
 
+    /** Satıcı başına aktif ürün sayısı: [satıcı kimliği, sayı]. */
+    @Query("select p.sellerId as sellerId, count(p) as count from Product p where p.active = true group by p.sellerId")
+    List<SellerProductCount> countActiveBySeller();
+
+    interface SellerProductCount {
+        UUID getSellerId();
+
+        long getCount();
+    }
+
+    /**
+     * Yönetim panelindeki ürün listesi: satışta olmayanlar da gelir, her biri en ucuz varyantıyla.
+     * Varyantı olmayan ürün de listelenir (left join, fiyat null). Ad araması büyük-küçük harfe bakmaz.
+     */
+    @Query(value = """
+            select new com.selimcagan.diagon.catalog.AdminProductResponse(
+                p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, min(v.price), p.active, p.createdAt)
+            from Product p left join p.variants v
+            where (:anyName = true or lower(p.name) like :pattern)
+              and (:anyStatus = true or p.active = :active)
+            group by p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, p.active, p.createdAt
+            """,
+            countQuery = """
+            select count(p) from Product p
+            where (:anyName = true or lower(p.name) like :pattern)
+              and (:anyStatus = true or p.active = :active)
+            """)
+    Page<AdminProductResponse> findForAdmin(@Param("anyName") boolean anyName, @Param("pattern") String pattern,
+                                            @Param("anyStatus") boolean anyStatus, @Param("active") boolean active,
+                                            Pageable pageable);
+
     /** Kategoride ürün var mı: ana kategorisi ya da ek kategorilerinden biri bu olan ürünler sayılır. */
     @Query("""
             select count(p) > 0 from Product p left join p.extraCategoryIds e
