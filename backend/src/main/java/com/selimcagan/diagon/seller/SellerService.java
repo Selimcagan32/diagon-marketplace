@@ -1,16 +1,20 @@
 package com.selimcagan.diagon.seller;
 
+import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import com.selimcagan.diagon.common.security.CurrentUser;
 import com.selimcagan.diagon.identity.UserRoleApi;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,6 +29,8 @@ import java.util.stream.Stream;
 public class SellerService implements SellerApi {
 
     static final String SELLER_ROLE = "seller";
+
+    private static final int MAX_PAGE_SIZE = 50;
 
     private final SellerRepository sellerRepository;
     private final UserRoleApi userRoleApi;
@@ -110,10 +116,16 @@ public class SellerService implements SellerApi {
     }
 
     @Transactional(readOnly = true)
-    public List<SellerResponse> listByStatus(SellerStatus status) {
-        return sellerRepository.findAllByStatusOrderByCreatedAtAsc(status).stream()
-                .map(SellerResponse::from)
-                .toList();
+    public PageResponse<SellerResponse> listApplications(SellerStatus status, String query, int page, int size) {
+        // Bekleyenler sıra gibi en eskiden başlar; sonuçlananlarda en yenisi önce gelir.
+        Sort sort = status == SellerStatus.PENDING
+                ? Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"))
+                : Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        // "İ" dilden bağımsız küçültülünce "i" + nokta işareti olur; veritabanındaki "i" ile eşleşsin diye önce çevrilir.
+        String text = query == null ? "" : query.strip().replace('İ', 'i').toLowerCase(Locale.ROOT);
+        return PageResponse.from(sellerRepository.searchByStatus(status, text.isEmpty(), "%" + text + "%",
+                        PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort))
+                .map(SellerResponse::from));
     }
 
     @Transactional(readOnly = true)

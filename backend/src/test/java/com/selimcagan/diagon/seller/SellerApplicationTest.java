@@ -25,10 +25,9 @@ class SellerApplicationTest {
 
         sellerService.apply(user, new SellerApplicationRequest("Ayşe Seramik", "El yapımı", "05551112233"));
 
-        SellerResponse pending = sellerService.listByStatus(SellerStatus.PENDING).stream()
-                .filter(application -> application.id().equals(user.id()))
-                .findFirst()
-                .orElseThrow();
+        SellerResponse pending = sellerService.listApplications(SellerStatus.PENDING, "ayse@ornek", 0, 20)
+                .content().getFirst();
+        assertThat(pending.id()).isEqualTo(user.id());
         assertThat(pending.applicantName()).isEqualTo("Ayşe Yılmaz");
         assertThat(pending.applicantEmail()).isEqualTo("ayse@ornek.com");
     }
@@ -41,5 +40,27 @@ class SellerApplicationTest {
                 "05551112244"));
 
         assertThat(response.applicantName()).isEqualTo("Ali");
+    }
+
+    @Test
+    void searchFindsStoreNameApplicantNameAndEmailIgnoringCase() {
+        CurrentUser user = new CurrentUser(UUID.randomUUID(), "zeynep@ornek.com", "Zeynep", "Kaya", List.of("customer"));
+        sellerService.apply(user, new SellerApplicationRequest("Kaya Çiçekçilik", null, "05551112255"));
+
+        for (String query : List.of("ÇİÇEK", "zeynep kaya", "ZEYNEP@ORNEK")) {
+            assertThat(sellerService.listApplications(SellerStatus.PENDING, query, 0, 20).content())
+                    .as(query)
+                    .extracting(SellerResponse::id)
+                    .containsExactly(user.id());
+        }
+        assertThat(sellerService.listApplications(SellerStatus.APPROVED, "zeynep", 0, 20).content()).isEmpty();
+    }
+
+    @Test
+    void approvedApplicationsArePaged() {
+        var page = sellerService.listApplications(SellerStatus.APPROVED, null, 0, 5);
+
+        assertThat(page.content()).hasSize(5);
+        assertThat(page.totalElements()).isGreaterThan(5);
     }
 }
