@@ -57,6 +57,13 @@ public class Seller {
     private String rejectionReason;
 
     /** Admin'in başvuruyu onayladığı ya da reddettiği an. */
+    /** Başvuranın adı ve e-postası, başvuru anındaki halleriyle; eski kayıtlarda boştur. */
+    @Column(name = "applicant_name", length = 200)
+    private String applicantName;
+
+    @Column(name = "applicant_email", length = 255)
+    private String applicantEmail;
+
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
@@ -80,6 +87,12 @@ public class Seller {
         this.id = userId;
         applyDetails(storeName, description, phone);
         this.status = SellerStatus.PENDING;
+    }
+
+    /** Başvuranın iletişim bilgisi; her başvuruda (yeniden başvuruda da) güncellenir. */
+    public void recordApplicant(String name, String email) {
+        this.applicantName = name;
+        this.applicantEmail = email;
     }
 
     /** Reddedilen kullanıcı aynı kayıt üzerinden yeniden başvurur. */
@@ -147,6 +160,14 @@ public class Seller {
 
     public UUID getId() {
         return id;
+    }
+
+    public String getApplicantName() {
+        return applicantName;
+    }
+
+    public String getApplicantEmail() {
+        return applicantEmail;
     }
 
     public String getStoreName() {

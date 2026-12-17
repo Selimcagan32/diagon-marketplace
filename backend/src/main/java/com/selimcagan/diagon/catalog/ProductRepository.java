@@ -32,6 +32,58 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @EntityGraph(attributePaths = {"variants", "extraCategoryIds"})
     List<Product> findAllByActiveTrue();
 
+    long countByActiveTrue();
+
+    /**
+     * Kategori başına ürün sayısı (satışta olmayanlar dahil; silme kuralı da hepsine bakar).
+     * Ürün, ana kategorisinde ve ek kategorilerinde sayılır; aynı ürün bir kategoride bir kez sayılır.
+     */
+    @Query(value = """
+            select category_id as categoryId, count(distinct product_id) as count
+            from (select id as product_id, category_id from catalog.products
+                  union all
+                  select product_id, category_id from catalog.product_extra_categories) links
+            group by category_id
+            """, nativeQuery = true)
+    List<CategoryProductCount> countByCategory();
+
+    interface CategoryProductCount {
+        UUID getCategoryId();
+
+        long getCount();
+    }
+
+    /** Satıcı başına aktif ürün sayısı: [satıcı kimliği, sayı]. */
+    @Query("select p.sellerId as sellerId, count(p) as count from Product p where p.active = true group by p.sellerId")
+    List<SellerProductCount> countActiveBySeller();
+
+    interface SellerProductCount {
+        UUID getSellerId();
+
+        long getCount();
+    }
+
+    /**
+     * Yönetim panelindeki ürün listesi: satışta olmayanlar da gelir, her biri en ucuz varyantıyla.
+     * Varyantı olmayan ürün de listelenir (left join, fiyat null). Ad araması büyük-küçük harfe bakmaz.
+     */
+    @Query(value = """
+            select new com.selimcagan.diagon.catalog.AdminProductResponse(
+                p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, min(v.price), p.active, p.createdAt)
+            from Product p left join p.variants v
+            where (:anyName = true or lower(p.name) like :pattern)
+              and (:anyStatus = true or p.active = :active)
+            group by p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, p.active, p.createdAt
+            """,
+            countQuery = """
+            select count(p) from Product p
+            where (:anyName = true or lower(p.name) like :pattern)
+              and (:anyStatus = true or p.active = :active)
+            """)
+    Page<AdminProductResponse> findForAdmin(@Param("anyName") boolean anyName, @Param("pattern") String pattern,
+                                            @Param("anyStatus") boolean anyStatus, @Param("active") boolean active,
+                                            Pageable pageable);
+
     /** Kategoride ürün var mı: ana kategorisi ya da ek kategorilerinden biri bu olan ürünler sayılır. */
     @Query("""
             select count(p) > 0 from Product p left join p.extraCategoryIds e

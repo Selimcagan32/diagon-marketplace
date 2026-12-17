@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -39,4 +40,41 @@ public interface SubOrderRepository extends JpaRepository<SubOrder, UUID> {
             limit :limit
             """, nativeQuery = true)
     List<UUID> findBestSellingProductIds(@Param("limit") int limit);
+
+    /** Verilen durumlardaki alt siparişlerden kesilen toplam komisyon (pazar yerinin geliri). */
+    @Query("select coalesce(sum(s.commissionAmount), 0) from SubOrder s where s.status in :statuses")
+    BigDecimal sumCommissionByStatusIn(@Param("statuses") Collection<OrderStatus> statuses);
+
+    /** En çok satan ürünler ve satılan adetleri; sayım ve sıra {@link #findBestSellingProductIds} ile aynı. */
+    @Query(value = """
+            select oi.product_id as productId, sum(oi.quantity) as quantity
+            from orders.order_items oi
+            join orders.sub_orders so on so.id = oi.sub_order_id
+            where so.status in ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED')
+            group by oi.product_id
+            order by sum(oi.quantity) desc, count(distinct so.order_id) desc, oi.product_id
+            limit :limit
+            """, nativeQuery = true)
+    List<ProductSales> findBestSellingProducts(@Param("limit") int limit);
+
+    /** Satıcı başına ödenmiş alt sipariş sayısı ve tutarı (satıcının cirosu). */
+    @Query("""
+            select s.sellerId as sellerId, count(s) as orders, sum(s.subtotal) as revenue
+            from SubOrder s where s.status in :statuses group by s.sellerId
+            """)
+    List<SellerSales> sumBySellerAndStatusIn(@Param("statuses") Collection<OrderStatus> statuses);
+
+    interface SellerSales {
+        UUID getSellerId();
+
+        long getOrders();
+
+        BigDecimal getRevenue();
+    }
+
+    interface ProductSales {
+        UUID getProductId();
+
+        long getQuantity();
+    }
 }

@@ -4,6 +4,11 @@ import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
+import { AdminOrdersPage } from './pages/AdminOrdersPage'
+import { AdminOverviewPage } from './pages/AdminOverviewPage'
+import { AdminProductsPage } from './pages/AdminProductsPage'
+import { AdminSellerApplicationPage } from './pages/AdminSellerApplicationPage'
+import { AdminStoresPage } from './pages/AdminStoresPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminSellersPage } from './pages/AdminSellersPage'
 import { CartPage } from './pages/CartPage'
@@ -114,7 +119,12 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<AdminSellersPage />} />
+          <Route index element={<AdminOverviewPage />} />
+          <Route path="magazalar" element={<AdminStoresPage />} />
+          <Route path="urunler" element={<AdminProductsPage />} />
+          <Route path="siparisler" element={<AdminOrdersPage />} />
+          <Route path="basvurular" element={<AdminSellersPage />} />
+          <Route path="basvurular/:id" element={<AdminSellerApplicationPage />} />
           <Route path="kategoriler" element={<AdminCategoriesPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

@@ -36,4 +36,10 @@ public interface CatalogApi {
      * @throws com.selimcagan.diagon.common.exception.NotFoundException kategori yoksa
      */
     Set<UUID> findCategoryWithDescendants(UUID categoryId);
+
+    /** Satışta olan (aktif) ürün sayısı; yönetim panelindeki genel bakış için. */
+    long countActiveProducts();
+
+    /** Satıcı başına satıştaki ürün sayısı; ürünü olmayan satıcı sonuçta yer almaz. */
+    Map<UUID, Long> countActiveProductsBySeller();
 }

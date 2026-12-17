@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { api } from '../api/client'
+import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorState } from '../components/ErrorState'
+import { ChevronDown } from '../components/Icons'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }
@@ -19,14 +22,18 @@ function slugify(text) {
 
 // Kategori ağacı: ekleme, düzenleme (taşıma dahil) ve silme. Değişiklikten sonra üst menüdeki ağaç da yenilenir.
 export function AdminCategoriesPage() {
-  useDocumentTitle('Kategoriler · Admin')
+  useDocumentTitle('Kategoriler · Yönetim')
   const { status, tree, error, reload } = useCategories()
+  // Kategori kimliği → ürün sayısı; gelmezse sayılar görünmez, sayfa yine çalışır.
+  const counts = useResource('/admin/categories/product-counts')
+  const productCounts = counts.status === 'ready' ? counts.data : null
   // Açık form: { mode: 'new' } ya da { mode: 'edit', category }
   const [editing, setEditing] = useState(null)
 
   const done = () => {
     setEditing(null)
     reload()
+    counts.retry()
   }
 
   return (
@@ -56,7 +63,16 @@ export function AdminCategoriesPage() {
           )}
           <ul className="category-tree">
             {tree.map((node) => (
-              <CategoryNode key={node.id} node={node} parentId={null} tree={tree} editing={editing} onEdit={setEditing} onDone={done} />
+              <CategoryNode
+                key={node.id}
+                node={node}
+                parentId={null}
+                tree={tree}
+                counts={productCounts}
+                editing={editing}
+                onEdit={setEditing}
+                onDone={done}
+              />
             ))}
           </ul>
         </>
@@ -65,8 +81,16 @@ export function AdminCategoriesPage() {
   )
 }
 
-function CategoryNode({ node, parentId, tree, editing, onEdit, onDone }) {
+// Kategorinin ve bütün alt kategorilerinin ürün sayısı toplamı.
+function subtreeCount(node, counts) {
+  return (counts[node.id] ?? 0) + node.children.reduce((sum, child) => sum + subtreeCount(child, counts), 0)
+}
+
+// Ağaçtaki bir kategori; alt kategorisi olanlar katlanabilir, başta kapalı gelir.
+function CategoryNode({ node, parentId, tree, counts, editing, onEdit, onDone }) {
   const isEditing = editing?.mode === 'edit' && editing.category.id === node.id
+  const [open, setOpen] = useState(false)
+  const childListId = `category-children-${node.id}`
 
   return (
     <li>
@@ -81,16 +105,26 @@ function CategoryNode({ node, parentId, tree, editing, onEdit, onDone }) {
           />
         </div>
       ) : (
-        <CategoryRow node={node} parentId={parentId} onEdit={onEdit} onDone={onDone} />
+        <CategoryRow
+          node={node}
+          parentId={parentId}
+          counts={counts}
+          open={open}
+          onToggle={node.children.length > 0 ? () => setOpen((o) => !o) : null}
+          childListId={childListId}
+          onEdit={onEdit}
+          onDone={onDone}
+        />
       )}
-      {node.children.length > 0 && (
-        <ul>
+      {node.children.length > 0 && open && (
+        <ul id={childListId}>
           {node.children.map((child) => (
             <CategoryNode
               key={child.id}
               node={child}
               parentId={node.id}
               tree={tree}
+              counts={counts}
               editing={editing}
               onEdit={onEdit}
               onDone={onDone}
@@ -102,12 +136,17 @@ function CategoryNode({ node, parentId, tree, editing, onEdit, onDone }) {
   )
 }
 
-function CategoryRow({ node, parentId, onEdit, onDone }) {
+// Kategori satırı: aç/kapat, ad, ürün sayısı, düzenle ve sil. Silme her zaman pencereyle sorulur;
+// alt kategorisi ya da ürünü olan kategori silinemez, pencere bunun nedenini söyler.
+function CategoryRow({ node, parentId, counts, open, onToggle, childListId, onEdit, onDone }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const ownCount = counts?.[node.id] ?? 0
+  const totalCount = counts ? subtreeCount(node, counts) : null
 
   const remove = () => {
+    setConfirming(false)
     setBusy(true)
     setError(null)
     api
@@ -116,43 +155,93 @@ function CategoryRow({ node, parentId, onEdit, onDone }) {
       .catch((err) => {
         setError(err.message)
         setBusy(false)
-        setConfirming(false)
       })
+  }
+
+  let dialog
+  if (node.children.length > 0) {
+    dialog = {
+      title: 'Bu kategori silinemez',
+      body: (
+        <p>
+          <strong>{node.name}</strong> kategorisinin {node.children.length} alt kategorisi var. Önce alt kategorileri
+          silin ya da başka bir kategoriye taşıyın.
+        </p>
+      ),
+    }
+  } else if (ownCount > 0) {
+    dialog = {
+      title: 'Bu kategori silinemez',
+      body: (
+        <p>
+          <strong>{node.name}</strong> kategorisinde {ownCount} ürün var. Ürünü olan kategori silinemez; önce
+          ürünleri başka bir kategoriye taşıyın.
+        </p>
+      ),
+    }
+  } else {
+    dialog = {
+      title: 'Kategori silinsin mi?',
+      body: (
+        <p>
+          <strong>{node.name}</strong> kalıcı olarak silinir. Bu işlem geri alınamaz.
+        </p>
+      ),
+      onConfirm: remove,
+    }
   }
 
   return (
     <div className="category-row" aria-busy={busy}>
-      <span className="category-row-name">{node.name}</span>
+      <span className="category-row-name">
+        {onToggle ? (
+          <button
+            type="button"
+            className="category-toggle"
+            aria-expanded={open}
+            aria-controls={open ? childListId : undefined}
+            onClick={onToggle}
+          >
+            <ChevronDown className={open ? 'is-open' : undefined} aria-hidden="true" />
+            {node.name}
+          </button>
+        ) : (
+          node.name
+        )}
+      </span>
       <span className="category-row-meta">
+        {totalCount !== null && (
+          <>
+            {totalCount} ürün
+            {node.children.length > 0 && ` · ${node.children.length} alt kategori`}
+            {' · '}
+          </>
+        )}
         /{node.slug} · sıra {node.sortOrder}
       </span>
       <span className="category-row-actions">
-        {confirming ? (
-          <>
-            <span>Silinsin mi?</span>
-            <button type="button" className="button-link" disabled={busy} onClick={remove}>
-              Evet, sil
-            </button>
-            <button type="button" className="button-link" disabled={busy} onClick={() => setConfirming(false)}>
-              Vazgeç
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="button-link" onClick={() => onEdit({ mode: 'edit', category: { ...node, parentId } })}>
-              Düzenle
-            </button>
-            <button type="button" className="button-link" onClick={() => setConfirming(true)}>
-              Sil
-            </button>
-          </>
-        )}
+        <button type="button" className="button-link" onClick={() => onEdit({ mode: 'edit', category: { ...node, parentId } })}>
+          Düzenle
+        </button>
+        <button type="button" className="button-link is-danger" disabled={busy} onClick={() => setConfirming(true)}>
+          Sil
+        </button>
       </span>
       {error && (
         <p className="text-error category-row-error" role="alert">
           {error}
         </p>
       )}
+      <ConfirmDialog
+        open={confirming}
+        title={dialog.title}
+        confirmLabel="Sil"
+        danger
+        onConfirm={dialog.onConfirm}
+        onCancel={() => setConfirming(false)}
+      >
+        {dialog.body}
+      </ConfirmDialog>
     </div>
   )
 }

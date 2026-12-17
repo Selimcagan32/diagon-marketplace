@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Kategori ağacı: herkese açık okuma, admin için ekleme, güncelleme ve silme.
@@ -57,6 +58,14 @@ public class CategoryService {
                         category.getSortOrder(),
                         buildLevel(category.getId(), childrenByParent)))
                 .toList();
+    }
+
+    /** Kategori başına ürün sayısı, yönetim paneli için; ürünü olmayan kategori sonuçta yer almaz. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> productCounts() {
+        return productRepository.countByCategory().stream()
+                .collect(Collectors.toMap(ProductRepository.CategoryProductCount::getCategoryId,
+                        ProductRepository.CategoryProductCount::getCount));
     }
 
     @CacheEvict(cacheNames = CacheNames.CATEGORY_TREE, allEntries = true)

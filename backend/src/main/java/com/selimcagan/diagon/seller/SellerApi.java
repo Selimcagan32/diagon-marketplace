@@ -1,6 +1,7 @@
 package com.selimcagan.diagon.seller;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,4 +17,10 @@ public interface SellerApi {
 
     /** Ürün sayfasındaki satıcı kutusu için mağaza bilgisi; satıcı yoksa boş. */
     Optional<StoreSummary> findStore(UUID sellerId);
+
+    /** Onaylı (satış yapabilen) satıcı sayısı; yönetim panelindeki genel bakış için. */
+    long countApproved();
+
+    /** Onaylı bütün mağazalar, ada göre; yönetim panelindeki satıcı listesi için. */
+    List<StoreResponse> findApprovedStores();
 }

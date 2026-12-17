@@ -212,7 +212,12 @@ function TopLinks() {
               <Link to="/hesabim/siparisler">Siparişlerim</Link>
             </li>
           )}
-          {!hasRole('seller') && (
+          {hasRole('admin') && (
+            <li>
+              <Link to="/admin">Yönetim paneli</Link>
+            </li>
+          )}
+          {!hasRole('seller') && !hasRole('admin') && (
             <li>
               <Link to="/satici-ol">Diagon’da satış yap</Link>
             </li>

@@ -1,19 +1,25 @@
 package com.selimcagan.diagon.seller;
 
+import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.common.security.CurrentUser;
 import com.selimcagan.diagon.identity.UserRoleApi;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Satıcı başvurusu iş kuralları: kullanıcı başvurur, admin onaylar ya da reddeder.
@@ -23,6 +29,8 @@ import java.util.stream.Collectors;
 public class SellerService implements SellerApi {
 
     static final String SELLER_ROLE = "seller";
+
+    private static final int MAX_PAGE_SIZE = 50;
 
     private final SellerRepository sellerRepository;
     private final UserRoleApi userRoleApi;
@@ -44,6 +52,20 @@ public class SellerService implements SellerApi {
 
     @Override
     @Transactional(readOnly = true)
+    public long countApproved() {
+        return sellerRepository.countByStatus(SellerStatus.APPROVED);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<StoreResponse> findApprovedStores() {
+        return sellerRepository.findAllByStatusOrderByStoreNameAsc(SellerStatus.APPROVED).stream()
+                .map(StoreResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<StoreSummary> findStore(UUID sellerId) {
         return sellerRepository.findById(sellerId)
                 .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial()));
@@ -54,7 +76,8 @@ public class SellerService implements SellerApi {
      * Bekleyen ya da onaylanmış başvurusu olan kullanıcı tekrar başvuramaz (Seller.reapply kontrol eder).
      */
     @Transactional
-    public SellerResponse apply(UUID userId, SellerApplicationRequest request) {
+    public SellerResponse apply(CurrentUser user, SellerApplicationRequest request) {
+        UUID userId = user.id();
         // "Koçtaş" ile "Koctas" farklı adlardır ama aynı adrese düşer; ikisi de alınmış sayılır.
         if (sellerRepository.existsByStoreNameIgnoreCaseAndIdNot(request.storeName(), userId)
                 || sellerRepository.existsBySlugAndIdNot(Seller.slugOf(request.storeName()), userId)) {
@@ -67,6 +90,7 @@ public class SellerService implements SellerApi {
                     return existing;
                 })
                 .orElseGet(() -> new Seller(userId, request.storeName(), request.description(), request.phone()));
+        seller.recordApplicant(fullName(user), user.email());
 
         try {
             // Hemen yazılır ki benzersizlik ihlali burada yakalanıp anlamlı bir hataya çevrilebilsin.
@@ -92,10 +116,16 @@ public class SellerService implements SellerApi {
     }
 
     @Transactional(readOnly = true)
-    public List<SellerResponse> listByStatus(SellerStatus status) {
-        return sellerRepository.findAllByStatusOrderByCreatedAtAsc(status).stream()
-                .map(SellerResponse::from)
-                .toList();
+    public PageResponse<SellerResponse> listApplications(SellerStatus status, String query, int page, int size) {
+        // Bekleyenler sıra gibi en eskiden başlar; sonuçlananlarda en yenisi önce gelir.
+        Sort sort = status == SellerStatus.PENDING
+                ? Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"))
+                : Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        // "İ" dilden bağımsız küçültülünce "i" + nokta işareti olur; veritabanındaki "i" ile eşleşsin diye önce çevrilir.
+        String text = query == null ? "" : query.strip().replace('İ', 'i').toLowerCase(Locale.ROOT);
+        return PageResponse.from(sellerRepository.searchByStatus(status, text.isEmpty(), "%" + text + "%",
+                        PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort))
+                .map(SellerResponse::from));
     }
 
     @Transactional(readOnly = true)
@@ -141,5 +171,13 @@ public class SellerService implements SellerApi {
 
     private static BusinessException storeNameTaken() {
         return new BusinessException("STORE_NAME_TAKEN", "Bu mağaza adı kullanılıyor");
+    }
+
+    /** Token'daki ad ve soyad; ikisi de yoksa null. */
+    private static String fullName(CurrentUser user) {
+        String name = Stream.of(user.firstName(), user.lastName())
+                .filter(part -> part != null && !part.isBlank())
+                .collect(Collectors.joining(" "));
+        return name.isEmpty() ? null : name;
     }
 }
