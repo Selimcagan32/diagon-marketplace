@@ -2,7 +2,9 @@ import { Link, useLocation, useParams } from 'react-router'
 import { useResource } from '../api/useResource'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
+import { CheckCircleIcon, TruckIcon } from '../components/Icons'
 import { AddressText, OrderLines } from '../components/OrderLines'
+import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
 import { formatOrderNumber, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -52,10 +54,14 @@ export function PaymentResultPage() {
 }
 
 function PaidOrder({ order, payment }) {
+  // Ürün sayfasındaki tahminle aynı kural: siparişten 2–3 iş günü sonra.
+  const delivery = formatDeliveryRange(deliveryRange(new Date(order.createdAt)))
+
   return (
     <div className="checkout">
       <div className="checkout-main">
-        <div className="state-box result-success">
+        <div className="result-success">
+          <CheckCircleIcon className="result-icon" />
           <h1>Siparişiniz alındı</h1>
           <p>
             Ödemeniz onaylandı
@@ -64,6 +70,13 @@ function PaidOrder({ order, payment }) {
           </p>
           <p className="order-number">
             Sipariş numarası <span>{formatOrderNumber(order.id)}</span>
+          </p>
+          <p className="result-delivery">
+            <TruckIcon aria-hidden="true" />
+            <span>
+              Tahmini teslimat <strong>{delivery}</strong>
+              {order.subOrders.length > 1 && ' · Ürünler satıcılardan ayrı paketlerle gelir'}
+            </span>
           </p>
           <div className="form-actions">
             <Link to={`/hesabim/siparisler/${order.id}`} className="button button-secondary">
