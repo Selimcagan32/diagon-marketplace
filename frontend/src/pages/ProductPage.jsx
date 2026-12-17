@@ -76,7 +76,11 @@ function ProductDetail({ product }) {
   const stock =
     availability.status === 'ready' ? availability.data.find((a) => a.variantId === selectedId) : undefined
 
-  const attributes = Object.entries({ ...product.attributes, ...(variant?.attributes ?? {}) })
+  // Kitapta yazar ve yayınevi başlığın altında yazılır; özellik tablosunda tekrar edilmez.
+  const { yazar: author, yayinevi: publisher } = product.attributes ?? {}
+  const attributes = Object.entries({ ...product.attributes, ...(variant?.attributes ?? {}) }).filter(
+    ([key]) => !(author && (key === 'yazar' || key === 'yayinevi')),
+  )
 
   return (
     <>
@@ -92,6 +96,12 @@ function ProductDetail({ product }) {
 
         <div className="product-info">
           <h1 className="page-title">{product.name}</h1>
+          {author && (
+            <p className="product-byline">
+              <span>{author}</span>
+              {publisher && <span className="product-publisher">{publisher}</span>}
+            </p>
+          )}
           {product.storeName && (
             <p className="product-seller">
               Satıcı: <Link to={`/magaza/${product.storeSlug}`}>{product.storeName}</Link>

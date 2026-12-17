@@ -3621,3 +3621,25 @@ textarea[aria-invalid='true'] {
     width: auto;
   }
 }
+
+/* ---------- Ürün sayfası: kitapta yazar ve yayınevi ---------- */
+
+.product-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: -0.25rem 0 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.product-publisher {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.product-publisher::before {
+  content: '·';
+  margin-right: 0.75rem;
+  color: var(--ink-soft);
+}
