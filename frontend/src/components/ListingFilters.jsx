@@ -60,10 +60,10 @@ export function FilterChips({ params, onChange, onClear }) {
 
   return (
     <div className="filter-chips">
-      <ul aria-label="Seçili süzgeçler">
+      <ul aria-label="Seçili filtreler">
         {chips.map((chip) => (
           <li key={chip.key}>
-            <button type="button" className="filter-chip" onClick={chip.remove} aria-label={`${chip.label} süzgecini kaldır`}>
+            <button type="button" className="filter-chip" onClick={chip.remove} aria-label={`${chip.label} filtresini kaldır`}>
               <span>{chip.label}</span>
               <CloseIcon />
             </button>

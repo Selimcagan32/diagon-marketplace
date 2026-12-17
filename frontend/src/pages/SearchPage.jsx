@@ -38,8 +38,8 @@ export function SearchPage() {
       <>
         {breadcrumbs}
         <div className="state-box">
-          <h1>Ne aramak istiyorsun?</h1>
-          <p>Üstteki kutuya bir ürün adı ya da marka yaz; yazım hatası olsa da bulmaya çalışırız.</p>
+          <h1>Ne aramak istiyorsunuz?</h1>
+          <p>Üstteki kutuya bir ürün adı ya da marka yazın; yazım hatası olsa da bulmaya çalışırız.</p>
           <Link to="/" className="button button-secondary">
             Kategorilere göz at
           </Link>
@@ -179,7 +179,7 @@ function SearchListing({ q, category }) {
         />
         {filtered && (
           <button type="button" className="button-link side-clear" onClick={clearFilters}>
-            Süzgeçleri temizle
+            Filtreleri temizle
           </button>
         )}
       </FilterSheet>
@@ -220,7 +220,7 @@ function SearchListing({ q, category }) {
               <>
                 <p>Seçili marka ya da fiyat aralığında eşleşen ürün yok.</p>
                 <button type="button" className="button button-secondary" onClick={clearFilters}>
-                  Süzgeçleri temizle
+                  Filtreleri temizle
                 </button>
               </>
             ) : category ? (
@@ -232,7 +232,7 @@ function SearchListing({ q, category }) {
               </>
             ) : (
               <>
-                <p>Daha kısa ya da daha genel bir kelime dene; örneğin marka yerine ürün türü.</p>
+                <p>Daha kısa ya da daha genel bir kelime deneyin; örneğin marka yerine ürün türü.</p>
                 <Link to="/" className="button button-secondary">
                   Kategorilere göz at
                 </Link>

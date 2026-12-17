@@ -169,7 +169,7 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
         />
         {filtered && (
           <button type="button" className="button-link side-clear" onClick={clearFilters}>
-            Süzgeçleri temizle
+            Filtreleri temizle
           </button>
         )}
       </FilterSheet>
@@ -208,9 +208,9 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
             {filtered ? (
               <>
                 <h2>Eşleşen ürün yok</h2>
-                <p>Seçili süzgeçlerle bu kategoride ürün bulunamadı.</p>
+                <p>Seçili filtrelerle bu kategoride ürün bulunamadı.</p>
                 <button type="button" className="button button-secondary" onClick={clearFilters}>
-                  Süzgeçleri temizle
+                  Filtreleri temizle
                 </button>
               </>
             ) : (
