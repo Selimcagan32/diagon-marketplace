@@ -1723,13 +1723,96 @@ select:hover {
 
 .add-to-cart {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.add-to-cart .button {
-  padding: 0.7rem 1.5rem;
+.buy-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+/* Fiyat yukarıda zaten yazıyor; yalnızca mobildeki sabit çubukta görünür. */
+.buy-bar-price {
+  display: none;
+}
+
+.buy-button {
+  flex: 1;
+  justify-content: center;
+  max-width: 320px;
+  padding: 0.85rem 1.5rem;
+  font-size: var(--text-md);
+}
+
+.quantity-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+}
+
+.quantity-stepper button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.quantity-stepper button:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.quantity-stepper output {
+  min-width: 1.75rem;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  /* Mobilde alım çubuğu ekranın altına sabitlenir; sayfanın sonu çubuğun altında kalmasın diye boşluk bırakılır. */
+  .product {
+    padding-bottom: 5rem;
+  }
+
+  .buy-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    align-items: center;
+    padding: 0.625rem var(--page-pad);
+    background: #fff;
+    border-top: 1px solid var(--seam);
+    box-shadow: 0 -4px 16px rgba(27, 31, 59, 0.08);
+  }
+
+  .buy-bar-price {
+    display: block;
+    font-weight: 700;
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .buy-button {
+    max-width: none;
+    padding: 0.7rem 1rem;
+    font-size: var(--text-base);
+  }
+
+  .quantity-stepper button {
+    width: 2.25rem;
+  }
 }
 
 .add-to-cart-status {

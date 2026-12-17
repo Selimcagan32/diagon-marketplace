@@ -6,7 +6,7 @@ import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { CartIcon, ReturnIcon, TruckIcon } from '../components/Icons'
+import { CartIcon, MinusIcon, PlusIcon, ReturnIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
@@ -45,6 +45,9 @@ export function ProductPage() {
 
   return <ProductDetail key={state.product.id} product={state.product} />
 }
+
+// Bir üründen sepete tek seferde en fazla bu kadar eklenir (sepet sayfasındaki sınırla aynı).
+const MAX_QUANTITY = 10
 
 function cheapestVariant(variants) {
   return variants.reduce((min, v) => (Number(v.price) < Number(min.price) ? v : min), variants[0])
@@ -107,7 +110,13 @@ function ProductDetail({ product }) {
                 </fieldset>
               )}
 
-              <AddToCart key={variant.id} variantId={variant.id} soldOut={stock?.status === 'OUT_OF_STOCK'} />
+              <AddToCart
+                key={variant.id}
+                variantId={variant.id}
+                price={variant.price}
+                soldOut={stock?.status === 'OUT_OF_STOCK'}
+                maxQuantity={stock?.status === 'LOW' ? stock.remaining : MAX_QUANTITY}
+              />
               <DeliveryBox stock={stock} />
               {product.storeName && <SellerBox product={product} />}
 
@@ -222,29 +231,56 @@ function Recommendations({ productId }) {
   )
 }
 
-// Seçili varyantı sepete ekler. Varyant değişince (key) durum sıfırlanır.
-function AddToCart({ variantId, soldOut }) {
+// Seçili varyantı seçilen adetle sepete ekler. Varyant değişince (key) durum sıfırlanır.
+// Mobilde adet, fiyat ve düğme ekranın altına sabitlenen bir çubuğa dönüşür; düğme her zaman elin altındadır.
+function AddToCart({ variantId, price, soldOut, maxQuantity }) {
   const { addItem } = useCart()
+  const [quantity, setQuantity] = useState(1)
   const [state, setState] = useState({ status: 'idle', message: null })
+  const max = Math.max(1, maxQuantity)
 
   const add = () => {
     setState({ status: 'saving', message: null })
-    addItem(variantId, 1)
+    addItem(variantId, quantity)
       .then(() => setState({ status: 'added', message: null }))
       .catch((err) => setState({ status: 'error', message: err.message }))
   }
 
   return (
     <div className="add-to-cart">
-      <button
-        type="button"
-        className="button button-primary"
-        onClick={add}
-        disabled={soldOut || state.status === 'saving'}
-      >
-        <CartIcon />
-        {soldOut ? 'Tükendi' : state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
-      </button>
+      <div className="buy-bar">
+        <span className="buy-bar-price">{formatPrice(price)}</span>
+        {!soldOut && (
+          <div className="quantity-stepper" role="group" aria-label="Adet">
+            <button
+              type="button"
+              aria-label="Bir azalt"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+            >
+              <MinusIcon />
+            </button>
+            <output aria-live="polite">{Math.min(quantity, max)}</output>
+            <button
+              type="button"
+              aria-label="Bir artır"
+              disabled={quantity >= max}
+              onClick={() => setQuantity((n) => Math.min(max, n + 1))}
+            >
+              <PlusIcon />
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className="button button-primary buy-button"
+          onClick={add}
+          disabled={soldOut || state.status === 'saving'}
+        >
+          <CartIcon />
+          {soldOut ? 'Tükendi' : state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
+        </button>
+      </div>
       <p className="add-to-cart-status" role="status">
         {state.status === 'added' && (
           <>
