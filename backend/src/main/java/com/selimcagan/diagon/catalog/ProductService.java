@@ -42,14 +42,17 @@ public class ProductService {
     private final StockApi stockApi;
     private final OutboxWriter outboxWriter;
     private final SellerApi sellerApi;
+    private final StoreNames storeNames;
 
     public ProductService(ProductRepository productRepository, CategoryService categoryService, StockApi stockApi,
-                          OutboxWriter outboxWriter, SellerApi sellerApi) {
+                          OutboxWriter outboxWriter, SellerApi sellerApi,
+                          StoreNames storeNames) {
         this.productRepository = productRepository;
         this.categoryService = categoryService;
         this.stockApi = stockApi;
         this.outboxWriter = outboxWriter;
         this.sellerApi = sellerApi;
+        this.storeNames = storeNames;
     }
 
     /**
@@ -74,11 +77,13 @@ public class ProductService {
         Set<UUID> categoryIds = categoryIds(filters.categoryId());
         List<String> brands = filters.brands();
         // "in" boş listeyle yazılamaz; süzgeç kapalıyken yer tutucu bir değer gider, bayrak onu devre dışı bırakır.
-        return PageResponse.from(productRepository.findActiveSummaries(
+        PageResponse<ProductSummaryResponse> result = PageResponse.from(productRepository.findActiveSummaries(
                 categoryIds.isEmpty(), categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds,
                 brands.isEmpty(), brands.isEmpty() ? List.of("") : brands,
                 filters.minPrice(), filters.maxPrice(),
                 filters.sellerId() == null, filters.sellerId() == null ? NO_ID : filters.sellerId(), pageable));
+        return new PageResponse<>(storeNames.fill(result.content()), result.page(), result.size(),
+                result.totalElements(), result.totalPages());
     }
 
     /** Kategorideki (alt kategoriler dahil) aktif ürünlerin markaları; kategori yoksa bütün katalog. */

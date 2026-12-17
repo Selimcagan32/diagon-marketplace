@@ -102,6 +102,12 @@ class ProductListFiltersTest {
                 .collect(Collectors.toSet());
         assertThat(expected).isNotEmpty();
         assertThat(ids(result)).isEqualTo(expected);
+        // Kart marka ve mağaza adını da taşır.
+        assertThat(result).allSatisfy(card -> {
+            assertThat(card.storeName()).isEqualTo("Mavi");
+            assertThat(card.sellerId()).isEqualTo(mavi);
+        });
+        assertThat(result).extracting(ProductSummaryResponse::brand).contains("Mavi");
     }
 
     @Test
@@ -141,6 +147,13 @@ class ProductListFiltersTest {
                 .hasStatusOk();
         assertThat(mvc.get().uri("/api/v1/products").param("minPrice", "-1"))
                 .hasStatus4xxClientError();
+    }
+
+    @Test
+    void bookCardsCarryAuthor() {
+        List<ProductSummaryResponse> books = list(ProductFilters.category(categoryId("kitap")));
+
+        assertThat(books).isNotEmpty().allSatisfy(card -> assertThat(card.author()).isNotBlank());
     }
 
     private List<ProductSummaryResponse> list(ProductFilters filters) {
