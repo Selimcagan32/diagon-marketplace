@@ -28,10 +28,11 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         // API dokümantasyonu (Swagger UI) herkese açık.
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        // Misafir ürünleri görebilir ve sepet kullanabilir.
+                        // Misafir ürünleri ve mağazaları görebilir, sepet kullanabilir.
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories/**",
                                 "/api/v1/products/**",
+                                "/api/v1/stores/**",
                                 "/api/v1/search/**").permitAll()
                         // Sepet birleştirme kullanıcı sepetine yazar; giriş ister.
                         .requestMatchers(HttpMethod.POST, "/api/v1/cart/merge").authenticated()

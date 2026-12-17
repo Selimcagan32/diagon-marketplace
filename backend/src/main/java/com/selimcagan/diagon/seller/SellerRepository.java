@@ -3,6 +3,7 @@ package com.selimcagan.diagon.seller;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -15,4 +16,8 @@ public interface SellerRepository extends JpaRepository<Seller, UUID> {
 
     /** Mağaza adı başka bir kullanıcıda var mı (büyük/küçük harf farkı gözetmez). */
     boolean existsByStoreNameIgnoreCaseAndIdNot(String storeName, UUID id);
+
+    boolean existsBySlugAndIdNot(String slug, UUID id);
+
+    Optional<Seller> findBySlugAndStatus(String slug, SellerStatus status);
 }

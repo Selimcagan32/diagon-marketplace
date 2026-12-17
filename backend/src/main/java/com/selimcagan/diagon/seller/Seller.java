@@ -11,7 +11,9 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import java.text.Normalizer;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -35,6 +37,17 @@ public class Seller {
 
     @Column(name = "phone", nullable = false, length = 20)
     private String phone;
+
+    /** Mağaza sayfasının adresi (/magaza/<slug>); mağaza adından üretilir. */
+    @Column(name = "slug", nullable = false, length = 120)
+    private String slug;
+
+    @Column(name = "city", length = 50)
+    private String city;
+
+    /** Markanın kendi mağazası mı; sadece veriyle (migration) işaretlenir. */
+    @Column(name = "official", nullable = false)
+    private boolean official;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -101,8 +114,23 @@ public class Seller {
 
     private void applyDetails(String storeName, String description, String phone) {
         this.storeName = storeName;
+        String slug = slugOf(storeName);
+        // Adında hiç harf ya da rakam yoksa kimlikten bir adres üretilir.
+        this.slug = slug.isEmpty() ? "magaza-" + id.toString().substring(0, 8) : slug;
         this.description = description;
         this.phone = phone;
+    }
+
+    /**
+     * Mağaza adından adres parçası: "Koçtaş" → "koctas", "Samsung Türkiye" → "samsung-turkiye".
+     * Türkçe harfler sadeleşir, harf ve rakam dışındaki her şey tek tireye döner (V26 ile aynı kural).
+     */
+    static String slugOf(String storeName) {
+        String turkish = storeName.replace('ı', 'i').replace('İ', 'i');
+        // Kalan aksanlı harfler (ç, ğ, ö, ş, ü, â) harf + işaret olarak ayrılır, işaret atılır.
+        String plain = Normalizer.normalize(turkish, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        String slug = plain.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        return slug.length() > 120 ? slug.substring(0, 120) : slug;
     }
 
     @PrePersist
@@ -147,5 +175,17 @@ public class Seller {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public boolean isOfficial() {
+        return official;
     }
 }
