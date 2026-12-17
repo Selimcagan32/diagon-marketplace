@@ -64,7 +64,7 @@ public class ProductService {
     }
 
     /**
-     * Herkese açık liste, süzgeçlerle (kategori, marka, fiyat). Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir;
+     * Herkese açık liste, süzgeçlerle (kategori, marka, fiyat, satıcı). Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir;
      * istemci tek istekte bütün tabloyu isteyemez.
      */
     @Transactional(readOnly = true)
@@ -76,7 +76,8 @@ public class ProductService {
         return PageResponse.from(productRepository.findActiveSummaries(
                 categoryIds.isEmpty(), categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds,
                 brands.isEmpty(), brands.isEmpty() ? List.of("") : brands,
-                filters.minPrice(), filters.maxPrice(), pageable));
+                filters.minPrice(), filters.maxPrice(),
+                filters.sellerId() == null, filters.sellerId() == null ? NO_ID : filters.sellerId(), pageable));
     }
 
     /** Kategorideki (alt kategoriler dahil) aktif ürünlerin markaları; kategori yoksa bütün katalog. */

@@ -41,7 +41,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     /**
      * Herkese açık liste: aktif ürünler, her biri en ucuz varyantının fiyatıyla.
-     * Süzgeçler isteğe bağlıdır; kullanılmayan süzgecin bayrağı true gelir (any...).
+     * Süzgeçler isteğe bağlıdır; kullanılmayan süzgecin bayrağı true gelir (any...). Satıcı süzgeci mağaza sayfası içindir.
      * Kategori süzgecine ürünün ek kategorileri de dahildir.
      * Marka, ürün özelliklerindeki "marka" alanıdır. Fiyat süzgeci en ucuz varyanta göre çalışır:
      * "en az X" = X'ten ucuz varyant yok, "en çok Y" = Y'den ucuz ya da eşit bir varyant var.
@@ -60,6 +60,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
               and (:maxPrice is null or exists (
                     select 1 from ProductVariant c where c.product = p and c.price <= :maxPrice))
+              and (:anySeller = true or p.sellerId = :sellerId)
             group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
             """,
             countQuery = """
@@ -72,6 +73,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
               and (:maxPrice is null or exists (
                     select 1 from ProductVariant c where c.product = p and c.price <= :maxPrice))
+              and (:anySeller = true or p.sellerId = :sellerId)
             """)
     Page<ProductSummaryResponse> findActiveSummaries(@Param("anyCategory") boolean anyCategory,
                                                      @Param("categoryIds") Set<UUID> categoryIds,
@@ -79,6 +81,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                                                      @Param("brands") Collection<String> brands,
                                                      @Param("minPrice") BigDecimal minPrice,
                                                      @Param("maxPrice") BigDecimal maxPrice,
+                                                     @Param("anySeller") boolean anySeller,
+                                                     @Param("sellerId") UUID sellerId,
                                                      Pageable pageable);
 
     /**

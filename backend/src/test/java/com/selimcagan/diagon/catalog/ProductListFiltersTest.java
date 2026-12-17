@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Herkese açık ürün listesinin marka ve fiyat süzgeçleri ile marka listesi.
+ * Herkese açık ürün listesinin marka, fiyat ve satıcı süzgeçleri ile marka listesi.
  * Seed ürünleri kullanılır; beklenen sonuç aynı ürünlerden Java'da hesaplanıp sorguyla karşılaştırılır.
  */
 @SpringBootTest
@@ -48,7 +48,7 @@ class ProductListFiltersTest {
         UUID erkek = categoryId("erkek");
         List<String> brands = List.of("Mavi", "Penti");
 
-        List<ProductSummaryResponse> result = list(new ProductFilters(erkek, brands, null, null));
+        List<ProductSummaryResponse> result = list(new ProductFilters(erkek, brands, null, null, null));
 
         Set<UUID> expected = activeIn(erkek, p -> brand(p) != null && brands.contains(brand(p)));
         assertThat(expected).isNotEmpty();
@@ -61,7 +61,7 @@ class ProductListFiltersTest {
         BigDecimal min = new BigDecimal("800");
         BigDecimal max = new BigDecimal("1300");
 
-        List<ProductSummaryResponse> result = list(new ProductFilters(erkek, List.of(), min, max));
+        List<ProductSummaryResponse> result = list(new ProductFilters(erkek, List.of(), min, max, null));
 
         Set<UUID> expected = activeIn(erkek, p -> {
             BigDecimal cheapest = cheapest(p);
@@ -77,13 +77,31 @@ class ProductListFiltersTest {
         UUID erkek = categoryId("erkek");
         BigDecimal max = new BigDecimal("1000");
 
-        var page = productService.listActive(new ProductFilters(erkek, List.of("Mavi"), null, max),
+        var page = productService.listActive(new ProductFilters(erkek, List.of("Mavi"), null, max, null),
                 ProductSort.PRICE_ASC, 0, ALL);
 
         Set<UUID> expected = activeIn(erkek, p -> "Mavi".equals(brand(p)) && cheapest(p).compareTo(max) <= 0);
         assertThat(ids(page.content())).isEqualTo(expected);
         assertThat(page.totalElements()).isEqualTo(expected.size());
         assertThat(page.content()).isSortedAccordingTo(Comparator.comparing(ProductSummaryResponse::minPrice));
+    }
+
+    @Test
+    void sellerFilterListsOnlyThatStoresProducts() {
+        UUID mavi = productRepository.findAllByActiveTrue().stream()
+                .filter(p -> "Mavi".equals(brand(p)))
+                .findFirst()
+                .orElseThrow()
+                .getSellerId();
+
+        List<ProductSummaryResponse> result = list(new ProductFilters(null, List.of(), null, null, mavi));
+
+        Set<UUID> expected = productRepository.findAllByActiveTrue().stream()
+                .filter(p -> p.getSellerId().equals(mavi))
+                .map(Product::getId)
+                .collect(Collectors.toSet());
+        assertThat(expected).isNotEmpty();
+        assertThat(ids(result)).isEqualTo(expected);
     }
 
     @Test
