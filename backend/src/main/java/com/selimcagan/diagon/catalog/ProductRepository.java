@@ -32,6 +32,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @EntityGraph(attributePaths = {"variants", "extraCategoryIds"})
     List<Product> findAllByActiveTrue();
 
+    long countByActiveTrue();
+
     /** Kategoride ürün var mı: ana kategorisi ya da ek kategorilerinden biri bu olan ürünler sayılır. */
     @Query("""
             select count(p) > 0 from Product p left join p.extraCategoryIds e

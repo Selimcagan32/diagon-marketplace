@@ -14,6 +14,8 @@ public interface SellerRepository extends JpaRepository<Seller, UUID> {
 
     List<Seller> findAllByStatusOrderByCreatedAtAsc(SellerStatus status);
 
+    long countByStatus(SellerStatus status);
+
     /** Mağaza adı başka bir kullanıcıda var mı (büyük/küçük harf farkı gözetmez). */
     boolean existsByStoreNameIgnoreCaseAndIdNot(String storeName, UUID id);
 

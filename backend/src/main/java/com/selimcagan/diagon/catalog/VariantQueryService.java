@@ -32,6 +32,12 @@ public class VariantQueryService implements CatalogApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long countActiveProducts() {
+        return productRepository.countByActiveTrue();
+    }
+
+    @Override
     public Set<UUID> findCategoryWithDescendants(UUID categoryId) {
         return categoryService.withDescendants(categoryId);
     }

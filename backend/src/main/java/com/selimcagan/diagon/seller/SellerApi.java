@@ -16,4 +16,7 @@ public interface SellerApi {
 
     /** Ürün sayfasındaki satıcı kutusu için mağaza bilgisi; satıcı yoksa boş. */
     Optional<StoreSummary> findStore(UUID sellerId);
+
+    /** Onaylı (satış yapabilen) satıcı sayısı; yönetim panelindeki genel bakış için. */
+    long countApproved();
 }

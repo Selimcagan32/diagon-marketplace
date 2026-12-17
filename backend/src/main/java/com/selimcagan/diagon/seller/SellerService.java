@@ -44,6 +44,12 @@ public class SellerService implements SellerApi {
 
     @Override
     @Transactional(readOnly = true)
+    public long countApproved() {
+        return sellerRepository.countByStatus(SellerStatus.APPROVED);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<StoreSummary> findStore(UUID sellerId) {
         return sellerRepository.findById(sellerId)
                 .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial()));
