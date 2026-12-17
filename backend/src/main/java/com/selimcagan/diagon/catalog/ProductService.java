@@ -18,7 +18,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -133,11 +135,32 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> listOwn(UUID sellerId) {
-        StoreSummary store = store(sellerId);
-        return productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId).stream()
-                .map(product -> ProductResponse.from(product, store))
-                .toList();
+    public List<SellerProductRow> listOwn(UUID sellerId) {
+        List<Product> products = productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId);
+        // Bütün varyantların stoğu tek sorguda okunur; ürün başına ayrı sorgu atılmaz.
+        Map<UUID, StockLevel> levels = stockApi.getLevels(products.stream()
+                .flatMap(product -> product.getVariants().stream())
+                .map(ProductVariant::getId)
+                .toList());
+        return products.stream().map(product -> toRow(product, levels)).toList();
+    }
+
+    private static SellerProductRow toRow(Product product, Map<UUID, StockLevel> levels) {
+        List<ProductVariant> variants = product.getVariants();
+        List<Integer> available = variants.stream().map(variant -> levels.get(variant.getId()).available()).toList();
+        return new SellerProductRow(
+                product.getId(),
+                product.getName(),
+                product.getImageUrl(),
+                product.getCategoryId(),
+                variants.stream().map(ProductVariant::getSku).toList(),
+                variants.stream().map(ProductVariant::getPrice).min(Comparator.naturalOrder()).orElse(null),
+                variants.stream().map(ProductVariant::getPrice).max(Comparator.naturalOrder()).orElse(null),
+                variants.size(),
+                available.stream().mapToInt(Integer::intValue).sum(),
+                (int) available.stream().filter(count -> count == 0).count(),
+                product.isActive(),
+                product.getCreatedAt());
     }
 
     @Transactional(readOnly = true)
