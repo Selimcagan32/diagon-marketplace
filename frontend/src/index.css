@@ -1145,9 +1145,75 @@ select:hover {
   color: var(--ink-muted);
 }
 
-.product-seller strong {
+.product-seller a {
   color: var(--ink);
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 0.2em;
+}
+
+/* Ürün sayfasında satıcı kutusu: rozet, ad, "Mağazaya git". */
+.seller-box {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-card);
+}
+
+.seller-box-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.seller-box-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.seller-box-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-weight: 600;
+}
+
+.seller-box-name a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.seller-box-name a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+
+.seller-box-go {
+  flex-shrink: 0;
+}
+
+.store-mark.store-mark-sm {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.1rem;
+  outline-offset: -3px;
+}
+
+/* Dar ekranda "Mağazaya git" alt satırda tam genişlikte durur. */
+@media (max-width: 720px) {
+  .seller-box {
+    flex-wrap: wrap;
+  }
+
+  .seller-box-go {
+    flex-basis: 100%;
+    justify-content: center;
+  }
 }
 
 .product-price {

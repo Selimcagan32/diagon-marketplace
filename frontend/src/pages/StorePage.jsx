@@ -6,6 +6,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
+import { storeInitials } from '../utils/store'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -141,16 +142,6 @@ function StoreHero({ store, productCount }) {
       </div>
     </header>
   )
-}
-
-// "Samsung Türkiye" → "ST", "Koçtaş" → "K"; en fazla iki harf.
-function storeInitials(name) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toLocaleUpperCase('tr-TR'))
-    .join('')
 }
 
 // Yılın okunuşuna göre ayrılma eki: 2024'ten, 2026'dan, 2027'den.
