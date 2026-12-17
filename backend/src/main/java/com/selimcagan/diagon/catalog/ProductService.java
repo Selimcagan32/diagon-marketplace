@@ -89,10 +89,14 @@ public class ProductService {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort.toSort());
         Set<UUID> categoryIds = categoryIds(filters.categoryId());
         List<String> brands = filters.brands();
+        List<String> authors = filters.authors();
+        List<String> publishers = filters.publishers();
         // "in" boş listeyle yazılamaz; süzgeç kapalıyken yer tutucu bir değer gider, bayrak onu devre dışı bırakır.
         PageResponse<ProductSummaryResponse> result = PageResponse.from(productRepository.findActiveSummaries(
                 categoryIds.isEmpty(), categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds,
                 brands.isEmpty(), brands.isEmpty() ? List.of("") : brands,
+                authors.isEmpty(), authors.isEmpty() ? List.of("") : authors,
+                publishers.isEmpty(), publishers.isEmpty() ? List.of("") : publishers,
                 filters.minPrice(), filters.maxPrice(),
                 filters.sellerId() == null, filters.sellerId() == null ? NO_ID : filters.sellerId(), pageable));
         return new PageResponse<>(storeNames.fill(result.content()), result.page(), result.size(),
@@ -105,6 +109,19 @@ public class ProductService {
         Set<UUID> categoryIds = categoryIds(categoryId);
         return productRepository.countActiveByBrand(categoryIds.isEmpty(),
                 categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds, PageRequest.of(0, MAX_BRANDS));
+    }
+
+    /** Kategorideki (alt kategoriler dahil) aktif ürünlerin verilen özellikteki değerleri, ürün sayılarıyla. */
+    @Transactional(readOnly = true)
+    public List<BrandCountResponse> listFacet(FacetAttribute attribute, UUID categoryId) {
+        if (attribute == FacetAttribute.MARKA) {
+            return listBrands(categoryId);
+        }
+        Set<UUID> categoryIds = categoryIds(categoryId);
+        return productRepository.countActiveByAttribute(attribute.key(), categoryIds.isEmpty(),
+                        categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds, MAX_BRANDS).stream()
+                .map(row -> new BrandCountResponse((String) row[0], ((Number) row[1]).longValue()))
+                .toList();
     }
 
     private StoreSummary store(UUID sellerId) {
