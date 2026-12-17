@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -39,6 +40,13 @@ public class SellerService implements SellerApi {
         }
         return sellerRepository.findAllById(sellerIds).stream()
                 .collect(Collectors.toMap(Seller::getId, Seller::getStoreName));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<StoreSummary> findStore(UUID sellerId) {
+        return sellerRepository.findById(sellerId)
+                .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial()));
     }
 
     /**
