@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { useProducts } from '../catalog/useProducts'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
+import { FilterButton, FilterSheet } from '../components/FilterSheet'
 import { BrandFilter, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
@@ -85,6 +86,9 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
   const minPrice = parsePrice(params.get('enaz'))
   const maxPrice = parsePrice(params.get('encok'))
   const filtered = brands.length > 0 || minPrice != null || maxPrice != null
+  const activeFilters = brands.length + (minPrice != null ? 1 : 0) + (maxPrice != null ? 1 : 0)
+  // Dar ekranda alttan açılan filtre paneli.
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const { status, data, error, retry } = useProducts({
     categoryId: category.id,
@@ -129,7 +133,7 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
 
   return (
     <div className="listing">
-      <aside className="listing-side" aria-label="Süzgeçler">
+      <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} resultCount={status === 'ready' ? data.totalElements : null}>
         <SubcategoryLinks title={sideTitle} links={sideLinks} currentId={category.id} />
         <BrandFilter
           brands={brandOptions.status === 'ready' ? brandOptions.data : []}
@@ -147,7 +151,7 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
             Süzgeçleri temizle
           </button>
         )}
-      </aside>
+      </FilterSheet>
 
       <section className="listing-main" aria-labelledby="listing-title">
         <header className="listing-head">
@@ -159,16 +163,19 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
               {status === 'ready' ? `${data.totalElements} ürün` : ' '}
             </p>
           </div>
-          <label className="sort-control">
-            <span>Sırala</span>
-            <select value={sort} onChange={(e) => update({ sirala: e.target.value })}>
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="listing-tools">
+            <FilterButton activeCount={activeFilters} open={filtersOpen} onClick={() => setFiltersOpen(true)} />
+            <label className="sort-control">
+              <span>Sırala</span>
+              <select value={sort} onChange={(e) => update({ sirala: e.target.value })}>
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </header>
 
         {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
