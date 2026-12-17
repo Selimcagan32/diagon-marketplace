@@ -56,14 +56,16 @@ export function OrdersPage() {
             {data.content.map((order) => (
               <li key={order.id}>
                 <Link to={`/hesabim/siparisler/${order.id}`} className="order-row">
+                  <OrderImages urls={order.imageUrls} />
                   <span className="order-row-main">
                     <span className="order-row-number">
                       Sipariş <span>{formatOrderNumber(order.id)}</span>
                     </span>
-                    <span className="order-row-date">{formatDateTime(order.createdAt)}</span>
+                    <span className="order-row-date">
+                      {formatDateTime(order.createdAt)} · {order.itemCount} ürün
+                    </span>
                   </span>
                   <OrderStatusBadge status={order.status} />
-                  <span className="order-row-count">{order.itemCount} ürün</span>
                   <span className="order-row-total">{formatPrice(order.totalAmount)}</span>
                   <ChevronRight className="order-row-arrow" />
                 </Link>
@@ -99,11 +101,23 @@ export function OrdersPage() {
   )
 }
 
+// Siparişteki ilk birkaç ürünün küçük görselleri, üst üste binerek dizilir.
+function OrderImages({ urls }) {
+  return (
+    <span className="order-row-images" aria-hidden="true">
+      {urls.map((url) => (
+        <img key={url} src={url} alt="" loading="lazy" />
+      ))}
+    </span>
+  )
+}
+
 function OrdersSkeleton() {
   return (
     <ul className="order-list" aria-hidden="true">
       {[0, 1, 2].map((n) => (
         <li key={n} className="order-row">
+          <span className="order-row-images" />
           <span className="order-row-main">
             <span className="skeleton skeleton-line title" />
             <span className="skeleton skeleton-line short" />
