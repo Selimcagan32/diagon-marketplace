@@ -64,6 +64,14 @@ public class SellerService implements SellerApi {
                 .toList();
     }
 
+    /** Herkese açık mağaza listesi; official true ise yalnız resmî mağazalar. */
+    @Transactional(readOnly = true)
+    public List<StoreResponse> listStores(boolean officialOnly) {
+        return findApprovedStores().stream()
+                .filter(store -> !officialOnly || store.official())
+                .toList();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Optional<StoreSummary> findStore(UUID sellerId) {

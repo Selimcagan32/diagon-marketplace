@@ -36,6 +36,16 @@ class StoreControllerTest {
     }
 
     @Test
+    void officialStoreListHasOnlyApprovedOfficialStores() {
+        sellerRepository.saveAndFlush(new Seller(UUID.randomUUID(), "Bekleyen Dükkan", null, "05550000000"));
+
+        var body = assertThat(mvc.get().uri("/api/v1/stores?official=true")).hasStatusOk().bodyJson();
+        body.extractingPath("$.data[*].official").asArray().isNotEmpty().containsOnly(true);
+        body.extractingPath("$.data[*].storeName").asArray().contains("Samsung Türkiye").doesNotContain("Bekleyen Dükkan");
+        body.doesNotHavePath("$.data[0].phone");
+    }
+
+    @Test
     void pendingApplicationHasNoStorePage() {
         sellerRepository.saveAndFlush(new Seller(UUID.randomUUID(), "Bekleyen Dükkan", null, "05550000000"));
 
