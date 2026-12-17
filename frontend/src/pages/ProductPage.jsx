@@ -166,6 +166,22 @@ function ProductDetail({ product }) {
       </article>
 
       <Recommendations productId={product.id} />
+      <RelatedProducts
+        title="Benzer ürünler"
+        query={`categoryId=${product.categoryId}`}
+        excludeId={product.id}
+        moreLink={path.length > 0 ? `/kategori/${path.at(-1).slug}` : null}
+        moreLabel={path.length > 0 ? `Tüm ${path.at(-1).name} ürünleri` : null}
+      />
+      {product.storeName && (
+        <RelatedProducts
+          title={`${product.storeName} mağazasının diğer ürünleri`}
+          query={`sellerId=${product.sellerId}`}
+          excludeId={product.id}
+          moreLink={`/magaza/${product.storeSlug}`}
+          moreLabel="Mağazaya git"
+        />
+      )}
     </>
   )
 }
@@ -200,6 +216,34 @@ function DeliveryBox({ stock }) {
           </span>
         </li>
       </ul>
+    </section>
+  )
+}
+
+const RELATED_COUNT = 5
+
+// Ürün listesinden süzülmüş birkaç ürün (aynı kategori ya da aynı mağaza); bakılan ürün çıkarılır.
+// Öneriler gibi yardımcı bir alandır: yüklenirken, hata olursa ya da ürün yoksa hiç gösterilmez.
+function RelatedProducts({ title, query, excludeId, moreLink, moreLabel }) {
+  const { status, data } = useResource(`/products?${query}&size=${RELATED_COUNT + 1}`)
+  const products =
+    status === 'ready' ? data.content.filter((p) => p.id !== excludeId).slice(0, RELATED_COUNT) : []
+  if (products.length === 0) return null
+
+  const titleId = `related-${query.split('=')[0]}`
+  return (
+    <section className="section" aria-labelledby={titleId}>
+      <div className="section-head">
+        <h2 id={titleId} className="section-title">
+          {title}
+        </h2>
+        {moreLink && (
+          <Link to={moreLink} className="section-link">
+            {moreLabel}
+          </Link>
+        )}
+      </div>
+      <ProductGrid products={products} />
     </section>
   )
 }
