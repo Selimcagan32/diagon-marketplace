@@ -699,6 +699,16 @@ a.plate:focus-visible {
   line-height: 1.35;
 }
 
+.product-card-brand {
+  font-weight: 700;
+}
+
+.product-card-store {
+  margin-top: 0.25rem;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
 .product-card-price {
   margin-top: 0.5rem;
   font-size: var(--text-md);
