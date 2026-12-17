@@ -5,7 +5,7 @@ import { useProducts } from '../catalog/useProducts'
 import { CampaignCarousel } from '../components/CampaignCarousel'
 import { ErrorState } from '../components/ErrorState'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
-import { storeInitials } from '../utils/store'
+import { StoreMark } from '../components/StoreMark'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const NEWEST_COUNT = 12
@@ -109,9 +109,7 @@ function OfficialStores() {
         {data.map((store) => (
           <li key={store.id}>
             <Link to={`/magaza/${store.slug}`} className="store-card">
-              <span className="store-mark store-mark-sm" aria-hidden="true">
-                {storeInitials(store.storeName)}
-              </span>
+              <StoreMark name={store.storeName} logoUrl={store.logoUrl} small />
               <span className="store-card-text">
                 <span className="store-card-name">{store.storeName}</span>
                 <span className="store-card-meta">{store.city ? `${store.city} · Resmî mağaza` : 'Resmî mağaza'}</span>

@@ -10,9 +10,9 @@ import { ErrorState } from '../components/ErrorState'
 import { CartIcon, MinusIcon, PlusIcon, ReturnIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
+import { StoreMark } from '../components/StoreMark'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
 import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
-import { storeInitials } from '../utils/store'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -273,14 +273,12 @@ function RelatedProducts({ title, query, excludeId, moreLink, moreLabel }) {
   )
 }
 
-// Ürünü satan mağaza: harf rozeti, ad, resmî mağaza işareti ve mağaza sayfasına bağlantı.
+// Ürünü satan mağaza: logo ya da harf rozeti, ad, resmî mağaza işareti ve mağaza sayfasına bağlantı.
 function SellerBox({ product }) {
   const storeUrl = `/magaza/${product.storeSlug}`
   return (
     <section className="seller-box" aria-labelledby="seller-box-title">
-      <span className="store-mark store-mark-sm" aria-hidden="true">
-        {storeInitials(product.storeName)}
-      </span>
+      <StoreMark name={product.storeName} logoUrl={product.storeLogoUrl} small />
       <div className="seller-box-text">
         <h2 id="seller-box-title" className="seller-box-label">
           Satıcı

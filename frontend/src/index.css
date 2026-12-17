@@ -1570,6 +1570,50 @@ select:hover {
   outline-offset: -3px;
 }
 
+/* Logolu mağaza: beyaz zemin, ince çerçeve; logo kutunun içine kırpılmadan sığar. */
+.store-mark.store-mark-logo {
+  background: var(--ground);
+  outline: none;
+  border: 1px solid var(--seam);
+  overflow: hidden;
+}
+
+.store-mark-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12%;
+}
+
+/* ---------- Mağaza ayarları (satıcı paneli) ---------- */
+
+.store-settings {
+  max-width: 48rem;
+}
+
+.store-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.store-settings-name {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.field-hint {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.form-saved {
+  align-self: center;
+  color: var(--success);
+  font-weight: 500;
+}
+
 /* Dar ekranda "Mağazaya git" alt satırda tam genişlikte durur. */
 @media (max-width: 720px) {
   .seller-box {
