@@ -41,7 +41,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     /**
      * Herkese açık liste: aktif ürünler, her biri en ucuz varyantının fiyatıyla.
-     * Süzgeçler isteğe bağlıdır; kullanılmayan süzgecin bayrağı true gelir (any...).
+     * Süzgeçler isteğe bağlıdır; kullanılmayan süzgecin bayrağı true gelir (any...). Satıcı süzgeci mağaza sayfası içindir.
      * Kategori süzgecine ürünün ek kategorileri de dahildir.
      * Marka, ürün özelliklerindeki "marka" alanıdır. Fiyat süzgeci en ucuz varyanta göre çalışır:
      * "en az X" = X'ten ucuz varyant yok, "en çok Y" = Y'den ucuz ya da eşit bir varyant var.
@@ -50,7 +50,9 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
      */
     @Query(value = """
             select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
-                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
+                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt,
+                cast(function('jsonb_extract_path_text', p.attributes, 'marka') as String),
+                cast(function('jsonb_extract_path_text', p.attributes, 'yazar') as String), p.sellerId)
             from Product p join p.variants v
             where p.active = true
               and (:anyCategory = true or p.categoryId in :categoryIds
@@ -60,7 +62,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
               and (:maxPrice is null or exists (
                     select 1 from ProductVariant c where c.product = p and c.price <= :maxPrice))
-            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
+              and (:anySeller = true or p.sellerId = :sellerId)
+            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt, p.attributes, p.sellerId
             """,
             countQuery = """
             select count(p) from Product p
@@ -72,6 +75,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
               and (:maxPrice is null or exists (
                     select 1 from ProductVariant c where c.product = p and c.price <= :maxPrice))
+              and (:anySeller = true or p.sellerId = :sellerId)
             """)
     Page<ProductSummaryResponse> findActiveSummaries(@Param("anyCategory") boolean anyCategory,
                                                      @Param("categoryIds") Set<UUID> categoryIds,
@@ -79,6 +83,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                                                      @Param("brands") Collection<String> brands,
                                                      @Param("minPrice") BigDecimal minPrice,
                                                      @Param("maxPrice") BigDecimal maxPrice,
+                                                     @Param("anySeller") boolean anySeller,
+                                                     @Param("sellerId") UUID sellerId,
                                                      Pageable pageable);
 
     /**
@@ -103,10 +109,12 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     /** Verilen ürünlerden aktif olanların liste kartları; sıra belirsizdir. */
     @Query("""
             select new com.selimcagan.diagon.catalog.ProductSummaryResponse(
-                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt)
+                p.id, p.name, p.categoryId, p.imageUrl, min(v.price), p.createdAt,
+                cast(function('jsonb_extract_path_text', p.attributes, 'marka') as String),
+                cast(function('jsonb_extract_path_text', p.attributes, 'yazar') as String), p.sellerId)
             from Product p join p.variants v
             where p.active = true and p.id in :ids
-            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt
+            group by p.id, p.name, p.categoryId, p.imageUrl, p.createdAt, p.attributes, p.sellerId
             """)
     List<ProductSummaryResponse> findActiveSummariesByIds(@Param("ids") Collection<UUID> ids);
 }

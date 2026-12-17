@@ -61,7 +61,8 @@ class BestSellerServiceTest {
 
     private static List<ProductSummaryResponse> summaries(List<UUID> ids) {
         return ids.stream()
-                .map(id -> new ProductSummaryResponse(id, "Ürün", UUID.randomUUID(), null, BigDecimal.TEN, Instant.now()))
+                .map(id -> new ProductSummaryResponse(id, "Ürün", UUID.randomUUID(), null, BigDecimal.TEN, Instant.now(),
+                        null, null, UUID.randomUUID()))
                 .toList();
     }
 }

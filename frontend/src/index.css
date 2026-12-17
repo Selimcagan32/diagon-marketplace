@@ -699,6 +699,16 @@ a.plate:focus-visible {
   line-height: 1.35;
 }
 
+.product-card-brand {
+  font-weight: 700;
+}
+
+.product-card-store {
+  margin-top: 0.25rem;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
 .product-card-price {
   margin-top: 0.5rem;
   font-size: var(--text-md);
@@ -784,6 +794,91 @@ a.plate:focus-visible {
 @keyframes pulse {
   50% {
     opacity: 0.55;
+  }
+}
+
+/* ---------- Mağaza sayfası ---------- */
+
+.store-hero {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.75rem 2rem;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.store-hero-skeleton {
+  min-height: 9.5rem;
+}
+
+/* Mağazanın harf rozeti emaye levha gibi: lacivert zemin, içte ince beyaz çerçeve, altın harf. */
+.store-mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  font-family: var(--font-plate);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  background: var(--ink);
+  border-radius: var(--radius);
+  outline: 1px solid rgb(255 255 255 / 0.7);
+  outline-offset: -5px;
+}
+
+.store-hero-text {
+  min-width: 0;
+}
+
+.store-hero-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.store-badge {
+  padding: 0.2rem 0.6rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+}
+
+.store-description {
+  margin-top: 0.35rem;
+  color: var(--ink-muted);
+}
+
+.store-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .store-hero {
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+
+  .store-mark {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.3rem;
+    outline-offset: -4px;
   }
 }
 
@@ -1060,9 +1155,75 @@ select:hover {
   color: var(--ink-muted);
 }
 
-.product-seller strong {
+.product-seller a {
   color: var(--ink);
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 0.2em;
+}
+
+/* Ürün sayfasında satıcı kutusu: rozet, ad, "Mağazaya git". */
+.seller-box {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-card);
+}
+
+.seller-box-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.seller-box-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.seller-box-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-weight: 600;
+}
+
+.seller-box-name a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.seller-box-name a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+
+.seller-box-go {
+  flex-shrink: 0;
+}
+
+.store-mark.store-mark-sm {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.1rem;
+  outline-offset: -3px;
+}
+
+/* Dar ekranda "Mağazaya git" alt satırda tam genişlikte durur. */
+@media (max-width: 720px) {
+  .seller-box {
+    flex-wrap: wrap;
+  }
+
+  .seller-box-go {
+    flex-basis: 100%;
+    justify-content: center;
+  }
 }
 
 .product-price {

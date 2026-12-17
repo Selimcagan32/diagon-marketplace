@@ -26,17 +26,21 @@ public class ProductController {
         this.productService = productService;
     }
 
-    /** Örnek: /api/v1/products?categoryId=...&brand=Mavi&brand=Koton&minPrice=100&maxPrice=500&sort=PRICE_ASC&page=0&size=20 */
+    /**
+     * Örnek: /api/v1/products?categoryId=...&brand=Mavi&brand=Koton&minPrice=100&maxPrice=500&sort=PRICE_ASC&page=0&size=20
+     * Mağaza sayfası: /api/v1/products?sellerId=...
+     */
     @GetMapping
     public ApiResponse<PageResponse<ProductSummaryResponse>> list(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(name = "brand", required = false) List<String> brands,
             @RequestParam(required = false) @PositiveOrZero(message = "Fiyat negatif olamaz") BigDecimal minPrice,
             @RequestParam(required = false) @PositiveOrZero(message = "Fiyat negatif olamaz") BigDecimal maxPrice,
+            @RequestParam(required = false) UUID sellerId,
             @RequestParam(defaultValue = "NEWEST") ProductSort sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        ProductFilters filters = new ProductFilters(categoryId, brands, minPrice, maxPrice);
+        ProductFilters filters = new ProductFilters(categoryId, brands, minPrice, maxPrice, sellerId);
         return ApiResponse.ok(productService.listActive(filters, sort, page, size));
     }
 

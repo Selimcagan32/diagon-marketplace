@@ -21,12 +21,14 @@ public class VariantQueryService implements CatalogApi {
     private final ProductVariantRepository variantRepository;
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
+    private final StoreNames storeNames;
 
     public VariantQueryService(ProductVariantRepository variantRepository, ProductRepository productRepository,
-                               CategoryService categoryService) {
+                               CategoryService categoryService, StoreNames storeNames) {
         this.variantRepository = variantRepository;
         this.productRepository = productRepository;
         this.categoryService = categoryService;
+        this.storeNames = storeNames;
     }
 
     @Override
@@ -51,11 +53,11 @@ public class VariantQueryService implements CatalogApi {
         // Veritabanı sırası rastgeledir; sonuç istenen sıraya (öneri skoruna) göre dizilir.
         Map<UUID, ProductSummaryResponse> byId = productRepository.findActiveSummariesByIds(productIds).stream()
                 .collect(Collectors.toMap(ProductSummaryResponse::id, Function.identity()));
-        return productIds.stream()
+        return storeNames.fill(productIds.stream()
                 .distinct()
                 .map(byId::get)
                 .filter(Objects::nonNull)
-                .toList();
+                .toList());
     }
 
     @Override

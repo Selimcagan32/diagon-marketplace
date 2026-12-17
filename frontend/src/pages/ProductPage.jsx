@@ -10,6 +10,7 @@ import { CartIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
+import { storeInitials } from '../utils/store'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -72,7 +73,7 @@ function ProductDetail({ product }) {
           <h1 className="page-title">{product.name}</h1>
           {product.storeName && (
             <p className="product-seller">
-              Satıcı: <strong>{product.storeName}</strong>
+              Satıcı: <Link to={`/magaza/${product.storeSlug}`}>{product.storeName}</Link>
             </p>
           )}
 
@@ -102,6 +103,7 @@ function ProductDetail({ product }) {
               )}
 
               <AddToCart key={variant.id} variantId={variant.id} />
+              {product.storeName && <SellerBox product={product} />}
 
               <p className="product-sku">
                 Stok kodu <span>{variant.sku}</span>
@@ -136,6 +138,30 @@ function ProductDetail({ product }) {
 
       <Recommendations productId={product.id} />
     </>
+  )
+}
+
+// Ürünü satan mağaza: harf rozeti, ad, resmî mağaza işareti ve mağaza sayfasına bağlantı.
+function SellerBox({ product }) {
+  const storeUrl = `/magaza/${product.storeSlug}`
+  return (
+    <section className="seller-box" aria-labelledby="seller-box-title">
+      <span className="store-mark store-mark-sm" aria-hidden="true">
+        {storeInitials(product.storeName)}
+      </span>
+      <div className="seller-box-text">
+        <h2 id="seller-box-title" className="seller-box-label">
+          Satıcı
+        </h2>
+        <p className="seller-box-name">
+          <Link to={storeUrl}>{product.storeName}</Link>
+          {product.storeOfficial && <span className="store-badge">Resmî mağaza</span>}
+        </p>
+      </div>
+      <Link to={storeUrl} className="button button-secondary seller-box-go">
+        Mağazaya git
+      </Link>
+    </section>
   )
 }
 

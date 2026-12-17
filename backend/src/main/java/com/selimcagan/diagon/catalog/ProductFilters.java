@@ -6,9 +6,10 @@ import java.util.UUID;
 
 /**
  * Herkese açık ürün listesinin süzgeçleri; hepsi isteğe bağlıdır.
- * Fiyat, ürünün en ucuz varyantının fiyatıdır (listede görünen fiyat).
+ * Fiyat, ürünün en ucuz varyantının fiyatıdır (listede görünen fiyat). sellerId mağaza sayfasının ürünleridir.
  */
-public record ProductFilters(UUID categoryId, List<String> brands, BigDecimal minPrice, BigDecimal maxPrice) {
+public record ProductFilters(UUID categoryId, List<String> brands, BigDecimal minPrice, BigDecimal maxPrice,
+                             UUID sellerId) {
 
     public ProductFilters {
         brands = brands == null ? List.of() : brands.stream()
@@ -19,10 +20,10 @@ public record ProductFilters(UUID categoryId, List<String> brands, BigDecimal mi
     }
 
     public static ProductFilters none() {
-        return new ProductFilters(null, List.of(), null, null);
+        return new ProductFilters(null, List.of(), null, null, null);
     }
 
     public static ProductFilters category(UUID categoryId) {
-        return new ProductFilters(categoryId, List.of(), null, null);
+        return new ProductFilters(categoryId, List.of(), null, null, null);
     }
 }

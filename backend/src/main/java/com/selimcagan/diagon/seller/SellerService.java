@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -41,13 +42,22 @@ public class SellerService implements SellerApi {
                 .collect(Collectors.toMap(Seller::getId, Seller::getStoreName));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<StoreSummary> findStore(UUID sellerId) {
+        return sellerRepository.findById(sellerId)
+                .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial()));
+    }
+
     /**
      * İlk başvuruda yeni kayıt açar; reddedilmiş kullanıcı aynı kayıt üzerinden yeniden başvurur.
      * Bekleyen ya da onaylanmış başvurusu olan kullanıcı tekrar başvuramaz (Seller.reapply kontrol eder).
      */
     @Transactional
     public SellerResponse apply(UUID userId, SellerApplicationRequest request) {
-        if (sellerRepository.existsByStoreNameIgnoreCaseAndIdNot(request.storeName(), userId)) {
+        // "Koçtaş" ile "Koctas" farklı adlardır ama aynı adrese düşer; ikisi de alınmış sayılır.
+        if (sellerRepository.existsByStoreNameIgnoreCaseAndIdNot(request.storeName(), userId)
+                || sellerRepository.existsBySlugAndIdNot(Seller.slugOf(request.storeName()), userId)) {
             throw storeNameTaken();
         }
 
@@ -65,6 +75,14 @@ public class SellerService implements SellerApi {
             // Kontrolden sonra aynı anda gelen başka bir istek aynı mağaza adını ya da aynı kullanıcıyı yazdı.
             throw storeNameTaken();
         }
+    }
+
+    /** Herkese açık mağaza bilgisi; sadece onaylanmış satıcıların mağazası görünür. */
+    @Transactional(readOnly = true)
+    public StoreResponse getStore(String slug) {
+        return sellerRepository.findBySlugAndStatus(slug, SellerStatus.APPROVED)
+                .map(StoreResponse::from)
+                .orElseThrow(() -> new NotFoundException("Mağaza bulunamadı"));
     }
 
     @Transactional(readOnly = true)
