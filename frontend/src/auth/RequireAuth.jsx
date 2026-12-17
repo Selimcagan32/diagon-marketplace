@@ -48,7 +48,7 @@ function AccessDenied({ role, hasRole }) {
           </Link>
         )}
         {wantsSeller && !hasRole('admin') && (
-          <Link to="/hesabim" className="button button-primary">
+          <Link to="/hesabim/satici-basvurusu" className="button button-primary">
             Satıcı başvurusu yap
           </Link>
         )}

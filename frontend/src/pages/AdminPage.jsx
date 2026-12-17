@@ -1,41 +1,15 @@
-import { NavLink, Outlet } from 'react-router'
+import { PanelLayout } from '../components/PanelLayout'
 
-// Yönetim panelinin iskeleti: solda bölümler, sağda seçili bölümün sayfası.
+const LINKS = [
+  { to: '/admin', label: 'Genel bakış', end: true },
+  { to: '/admin/magazalar', label: 'Mağazalar' },
+  { to: '/admin/urunler', label: 'Ürünler' },
+  { to: '/admin/siparisler', label: 'Siparişler' },
+  { to: '/admin/basvurular', label: 'Satıcı başvuruları' },
+  { to: '/admin/kategoriler', label: 'Kategoriler' },
+]
+
+// Yönetim panelinin iskeleti.
 export function AdminPage() {
-  return (
-    <div className="listing">
-      <aside className="listing-side" aria-labelledby="admin-nav-title">
-        <h2 id="admin-nav-title" className="side-title">
-          Yönetim paneli
-        </h2>
-        <nav aria-labelledby="admin-nav-title">
-          <ul>
-            <li>
-              <NavLink to="/admin" end>
-                Genel bakış
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/magazalar">Mağazalar</NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/urunler">Ürünler</NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/siparisler">Siparişler</NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/basvurular">Satıcı başvuruları</NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/kategoriler">Kategoriler</NavLink>
-            </li>
-          </ul>
-        </nav>
-      </aside>
-      <div className="listing-main">
-        <Outlet />
-      </div>
-    </div>
-  )
+  return <PanelLayout id="admin-nav-title" title="Yönetim paneli" links={LINKS} />
 }

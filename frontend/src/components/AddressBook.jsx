@@ -5,7 +5,7 @@ import { AddressForm, MAX_ADDRESSES } from './AddressForm'
 import { ErrorState } from './ErrorState'
 import { AddressText } from './OrderLines'
 
-// Hesap sayfasındaki adres defteri: adresleri listeler, ekler, düzenler ve siler.
+// Hesabım'daki adres defteri: adresleri listeler, ekler, düzenler ve siler.
 // Siparişler adresin o anki kopyasını sakladığı için adres silmek eski siparişleri etkilemez.
 export function AddressBook() {
   const { status, data, error, retry } = useResource('/addresses')
@@ -25,10 +25,7 @@ export function AddressBook() {
   }
 
   return (
-    <section className="checkout-panel address-book" aria-labelledby="address-book-title">
-      <h2 id="address-book-title" className="section-title">
-        Adreslerim
-      </h2>
+    <div className="checkout-panel address-book">
 
       {addresses.length === 0 && !adding && <p className="address-book-empty">Kayıtlı adresiniz yok.</p>}
       {addresses.length > 0 && (
@@ -53,7 +50,7 @@ export function AddressBook() {
           En fazla {MAX_ADDRESSES} adres kaydedebilirsiniz. Yeni adres için birini silin.
         </p>
       )}
-    </section>
+    </div>
   )
 }
 

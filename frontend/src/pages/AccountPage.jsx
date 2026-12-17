@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { api } from '../api/client'
+import { useResource } from '../api/useResource'
 import { AddressBook } from '../components/AddressBook'
+import { ErrorState } from '../components/ErrorState'
+import { PanelLayout } from '../components/PanelLayout'
 import { SellerApplication } from '../components/SellerApplication'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -11,31 +11,41 @@ const ROLE_LABELS = {
   admin: 'Yönetici',
 }
 
+const LINKS = [
+  { to: '/hesabim/siparisler', label: 'Siparişlerim' },
+  { to: '/hesabim/adresler', label: 'Adreslerim' },
+  { to: '/hesabim/bilgiler', label: 'Kullanıcı bilgilerim' },
+  { to: '/hesabim/satici-basvurusu', label: 'Satıcı başvurusu' },
+]
+
+// Hesabım iskeleti: her bölümün kendi adresi var; /hesabim doğrudan siparişlere gider.
 export function AccountPage() {
-  useDocumentTitle('Hesabım')
-  const [profile, setProfile] = useState(null)
-  const [error, setError] = useState(null)
+  return <PanelLayout id="account-nav-title" title="Hesabım" links={LINKS} />
+}
 
-  useEffect(() => {
-    let active = true
-    api
-      .get('/me')
-      .then((data) => active && setProfile(data))
-      .catch((err) => active && setError(err.message))
-    return () => {
-      active = false
-    }
-  }, [])
+export function AddressesPage() {
+  useDocumentTitle('Adreslerim')
+  return (
+    <>
+      <h1 className="page-title">Adreslerim</h1>
+      <AddressBook />
+    </>
+  )
+}
 
-  if (error) return <p className="notice notice-error">{error}</p>
-  if (!profile) return <p className="notice">Yükleniyor…</p>
+export function ProfilePage() {
+  useDocumentTitle('Kullanıcı bilgilerim')
+  const { status, data: profile, error, retry } = useResource('/me')
+
+  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'error') return <ErrorState message={error} onRetry={retry} />
 
   const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ')
   const roles = profile.roles.map((role) => ROLE_LABELS[role] ?? role)
 
   return (
-    <section>
-      <h1 className="page-title">Hesabım</h1>
+    <>
+      <h1 className="page-title">Kullanıcı bilgilerim</h1>
       <dl className="details">
         <dt>Ad</dt>
         <dd>{fullName || '-'}</dd>
@@ -44,11 +54,16 @@ export function AccountPage() {
         <dt>Roller</dt>
         <dd>{roles.length > 0 ? roles.join(', ') : '-'}</dd>
       </dl>
-      <Link to="/hesabim/siparisler" className="button button-secondary account-orders">
-        Siparişlerim
-      </Link>
-      <AddressBook />
+    </>
+  )
+}
+
+export function SellerApplicationPage() {
+  useDocumentTitle('Satıcı başvurusu')
+  return (
+    <>
+      <h1 className="page-title">Satıcı başvurusu</h1>
       <SellerApplication />
-    </section>
+    </>
   )
 }

@@ -1236,6 +1236,17 @@ img {
   font-weight: 600;
 }
 
+/* Panellerde içerik menünün yanında daralır; sayfalar ekrana değil bu alanın genişliğine göre dizilir. */
+.panel-side + .listing-main {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .listing-main .checkout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Arama süzgecinde seçili ana kategorinin alt kategorileri. */
 .listing-side .side-sublist {
   margin: 0.125rem 0 0.25rem 0.6rem;
@@ -2660,10 +2671,6 @@ input::placeholder {
 
 /* ---------- Siparişler ---------- */
 
-.account-orders {
-  margin-top: 1.5rem;
-}
-
 .status-badge {
   display: inline-block;
   padding: 0.125rem 0.5rem;
@@ -2705,7 +2712,7 @@ input::placeholder {
 
 .order-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 9.5rem 5rem 8rem 1rem;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 4.5rem 7rem 1rem;
   gap: 1rem;
   align-items: center;
   padding: 1rem 0.5rem;
@@ -2731,6 +2738,7 @@ a.order-row:hover {
 
 .order-row-number {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .order-row-number span,
@@ -3257,6 +3265,31 @@ textarea[aria-invalid='true'] {
     display: none;
   }
 
+  /* Hesap, satıcı ve yönetim panellerinin menüsü gizlenmez: içeriğin üstünde yana kayan sekmeler olur. */
+  .listing-side.panel-side {
+    display: block;
+    position: static;
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 0.5rem;
+  }
+
+  .panel-side .side-title {
+    display: none;
+  }
+
+  .panel-side ul {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .panel-side a {
+    white-space: nowrap;
+  }
+
   .listing-side.is-open {
     display: block;
     position: fixed;
@@ -3377,7 +3410,6 @@ textarea[aria-invalid='true'] {
 
 .seller-application {
   max-width: 48rem;
-  margin-top: 2rem;
 }
 
 .seller-application > p,
@@ -3395,7 +3427,6 @@ textarea[aria-invalid='true'] {
 
 .address-book {
   max-width: 48rem;
-  margin-top: 2rem;
 }
 
 .address-book h3 {

@@ -1,8 +1,8 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
 import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
-import { AccountPage } from './pages/AccountPage'
+import { AccountPage, AddressesPage, ProfilePage, SellerApplicationPage } from './pages/AccountPage'
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
 import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminOverviewPage } from './pages/AdminOverviewPage'
@@ -82,23 +82,15 @@ export default function App() {
               <AccountPage />
             </RequireAuth>
           }
-        />
-        <Route
-          path="hesabim/siparisler"
-          element={
-            <RequireAuth>
-              <OrdersPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="hesabim/siparisler/:id"
-          element={
-            <RequireAuth>
-              <OrderDetailPage />
-            </RequireAuth>
-          }
-        />
+        >
+          {/* /hesabim doğrudan siparişlere gider. */}
+          <Route index element={<Navigate to="siparisler" replace />} />
+          <Route path="siparisler" element={<OrdersPage />} />
+          <Route path="siparisler/:id" element={<OrderDetailPage />} />
+          <Route path="adresler" element={<AddressesPage />} />
+          <Route path="bilgiler" element={<ProfilePage />} />
+          <Route path="satici-basvurusu" element={<SellerApplicationPage />} />
+        </Route>
         <Route
           path="satici"
           element={

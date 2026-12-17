@@ -251,7 +251,7 @@ function DeliveryAddress() {
   if (address === undefined) return <span />
 
   return (
-    <Link to="/hesabim" className="rail-top-address">
+    <Link to="/hesabim/adresler" className="rail-top-address">
       <PinIcon />
       {address ? (
         <span>

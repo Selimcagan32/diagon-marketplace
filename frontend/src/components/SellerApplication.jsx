@@ -12,7 +12,7 @@ const FIELDS = [
   { name: 'description', label: 'Mağaza açıklaması (isteğe bağlı)', maxLength: 500, optional: true, multiline: true },
 ]
 
-// Hesap sayfasındaki satıcılık bölümü: başvuru yoksa form, varsa durumu.
+// Hesabım'daki satıcılık bölümü: başvuru yoksa form, varsa durumu.
 // Reddedilen kullanıcı aynı formla yeniden başvurur. Onaydan sonra satıcı rolü yeni token'la gelir.
 export function SellerApplication() {
   const { hasRole } = useAuth()
@@ -27,10 +27,7 @@ export function SellerApplication() {
   const application = saved ?? (notApplied ? null : data)
 
   return (
-    <section className="checkout-panel seller-application" aria-labelledby="seller-application-title">
-      <h2 id="seller-application-title" className="section-title">
-        Satıcılık
-      </h2>
+    <div className="checkout-panel seller-application">
       {application?.status === 'APPROVED' ? (
         <Approved application={application} isSeller={hasRole('seller')} />
       ) : application?.status === 'PENDING' ? (
@@ -53,7 +50,7 @@ export function SellerApplication() {
           <ApplicationForm initial={application} onSaved={setSaved} />
         </>
       )}
-    </section>
+    </div>
   )
 }
 
