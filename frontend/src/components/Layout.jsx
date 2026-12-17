@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { useCart } from '../cart/useCart'
@@ -118,12 +118,38 @@ function ScrollToTop() {
 // Üst bardaki kategoriler. Fareyle ya da klavyeyle bir kategoriye gelince alt kategorileri açılır;
 // Esc, menüden çıkmak ya da bir bağlantıya tıklamak menüyü kapatır. Dar ekranda menü açılmaz,
 // kategori sayfasındaki yan liste aynı bağlantıları verir.
+// Yatay kayan listenin hangi uçlarında görünmeyen öğe kaldığını izler. Dar ekranda kategori şeridi
+// kayar; devamı olan kenar soluklaşır ki kaydırılabildiği belli olsun.
+function useScrollEdges() {
+  // Liste kategoriler yüklenince çizilir; callback ref sayesinde öğe ekrana geldiğinde ölçülür.
+  const [element, setElement] = useState(null)
+  const [edges, setEdges] = useState({ start: false, end: false })
+
+  const measure = useCallback((el) => {
+    const start = el.scrollLeft > 1
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }))
+  }, [])
+
+  useEffect(() => {
+    if (!element) return undefined
+    // Gözlemci başlarken bir kez, sonra her boyut değişiminde ölçer.
+    const observer = new ResizeObserver(() => measure(element))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element, measure])
+
+  return { ref: setElement, edges, onScroll: (e) => measure(e.currentTarget) }
+}
+
 function CategoryNav() {
   const { status, tree, byId, bySlug } = useCategories()
   const { pathname } = useLocation()
   const [openId, setOpenId] = useState(null)
+  const scroll = useScrollEdges()
 
   if (status !== 'ready') return <nav className="rail-nav" aria-label="Kategoriler" />
+  const fade = [scroll.edges.start && 'fade-start', scroll.edges.end && 'fade-end'].filter(Boolean).join(' ')
 
   // Alt kategorideyken de üst kategorisinin bağlantısı seçili görünür.
   const slug = pathname.startsWith('/kategori/') ? decodeURIComponent(pathname.split('/')[2]) : null
@@ -134,7 +160,7 @@ function CategoryNav() {
 
   return (
     <nav className="rail-nav" aria-label="Kategoriler">
-      <ul>
+      <ul ref={scroll.ref} onScroll={scroll.onScroll} className={fade || undefined}>
         {tree.map((category) => (
           <li
             key={category.id}

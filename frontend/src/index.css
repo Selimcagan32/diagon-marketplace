@@ -3645,6 +3645,26 @@ textarea[aria-invalid='true'] {
   }
 }
 
+/* Orta genişlikte logo, arama ve hesap düğmeleri tek satıra sığmaz; arama kendi satırına iner. */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .rail-inner:not(.rail-row) {
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .rail-inner:not(.rail-row) .wordmark {
+    flex: 1 0 auto;
+  }
+
+  .rail-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    margin: 0 0 0.75rem;
+  }
+}
+
 @media (max-width: 720px) {
   .rail-inner {
     flex-wrap: wrap;
@@ -3681,6 +3701,19 @@ textarea[aria-invalid='true'] {
     min-height: 2.75rem;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  /* Şeridin devamı olan kenarı soluklaşır: kaydırılabildiği belli olur, uca gelince kaybolur. */
+  .rail-nav > ul.fade-end {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+
+  .rail-nav > ul.fade-start {
+    mask-image: linear-gradient(to right, transparent, #000 3rem);
+  }
+
+  .rail-nav > ul.fade-start.fade-end {
+    mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
   }
 
   .rail-submenu {
