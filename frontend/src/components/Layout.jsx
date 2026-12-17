@@ -29,23 +29,85 @@ export function Layout() {
       <main id="icerik" className="site-main">
         <Outlet />
       </main>
-      <footer className="site-footer">
-        <img src="/logo/diagon-yatay.svg" alt="Diagon" width="93" height="24" />
-        <p>Çok satıcılı pazar yeri</p>
-      </footer>
+      <SiteFooter />
     </>
   )
 }
 
-// Yeni bir sayfaya geçince en üstten başlanır. Geri ve ileri tuşunda (POP) tarayıcı eski konumu
-// kendisi geri getirir. Sadece sorgu değişince (süzgeç, sıralama) kaydırılmaz; sayfalama kendisi kaydırır.
+const COPYRIGHT_YEAR = new Date().getFullYear()
+
+const FOOTER_COLUMNS = [
+  {
+    title: 'Diagon',
+    links: [
+      { label: 'Hakkımızda', to: '/hakkimizda' },
+      { label: 'İletişim', to: '/iletisim' },
+    ],
+  },
+  {
+    title: 'Yardım',
+    links: [
+      { label: 'Sık sorulan sorular', to: '/yardim' },
+      { label: 'Kargo', to: '/yardim#kargo' },
+      { label: 'İade', to: '/yardim#iade' },
+    ],
+  },
+  {
+    title: 'Satıcı',
+    links: [{ label: 'Diagon’da satış yap', to: '/satici-ol' }],
+  },
+  {
+    title: 'Yasal',
+    links: [
+      { label: 'Kişisel verilerin korunması', to: '/kvkk' },
+      { label: 'Mesafeli satış sözleşmesi', to: '/mesafeli-satis' },
+    ],
+  },
+]
+
+// Alt bilgi: logo ve tanıtım cümlesi, dört bağlantı sütunu, altta telif ve projenin ne olduğu.
+function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <div className="footer-inner">
+        <div className="footer-brand">
+          <img src="/logo/diagon-yatay-beyaz.svg" alt="Diagon" width="112" height="29" />
+          <p>Birçok mağaza, tek sepet. Markaların resmî mağazaları ve seçili satıcılar bir arada.</p>
+        </div>
+        {FOOTER_COLUMNS.map((column) => (
+          <nav key={column.title} className="footer-column" aria-label={column.title}>
+            <h2>{column.title}</h2>
+            <ul>
+              {column.links.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to}>{link.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="footer-bottom">
+        <p>© {COPYRIGHT_YEAR} Diagon</p>
+        <p>Diagon bir portföy projesidir; satış yapılmaz, ödemeler test kartlarıyla çalışır.</p>
+      </div>
+    </footer>
+  )
+}
+
+// Yeni bir sayfaya geçince en üstten başlanır; adreste #bolum varsa o bölüme gidilir ("Yardım › Kargo").
+// Geri ve ileri tuşunda (POP) tarayıcı eski konumu kendisi geri getirir. Sadece sorgu değişince
+// (süzgeç, sıralama) kaydırılmaz; sayfalama kendisi kaydırır.
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const navigationType = useNavigationType()
 
   useEffect(() => {
-    if (navigationType !== 'POP') window.scrollTo({ top: 0 })
-  }, [pathname, navigationType])
+    if (navigationType === 'POP') return
+    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+    if (target) target.scrollIntoView()
+    else window.scrollTo({ top: 0 })
+  }, [pathname, hash, navigationType])
 
   return null
 }

@@ -362,19 +362,138 @@ img {
 }
 
 .site-footer {
-  border-top: 1px solid var(--seam);
-  padding: 1.5rem;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  color: var(--ink-muted);
+  margin-top: 4rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.footer-inner {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 2.5rem var(--page-pad) 2rem;
+  display: grid;
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.footer-brand img {
+  height: 29px;
+  width: auto;
+}
+
+.footer-brand p {
+  margin-top: 0.75rem;
+  max-width: 28ch;
+  color: rgb(255 255 255 / 72%);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.footer-column h2 {
+  font-family: var(--font-plate);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 0.75rem;
+}
+
+.footer-column ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.footer-column a {
+  color: rgb(255 255 255 / 85%);
+  text-decoration: none;
   font-size: var(--text-sm);
 }
 
-.site-footer img {
-  height: 24px;
-  width: auto;
+.footer-column a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+
+.footer-bottom {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 1rem var(--page-pad) 1.5rem;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.8rem;
+  color: rgb(255 255 255 / 60%);
+}
+
+@media (max-width: 960px) {
+  .footer-inner {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Bilgi sayfaları ---------- */
+
+.info-page {
+  max-width: 72ch;
+}
+
+.info-intro {
+  margin-top: 0.5rem;
+  font-size: var(--text-md);
+  color: var(--ink-muted);
+}
+
+.info-section {
+  margin-top: 2rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.info-section h2 {
+  font-size: var(--text-lg);
+  margin-bottom: 0.5rem;
+}
+
+.info-section p + p {
+  margin-top: 0.75rem;
+}
+
+.info-section p,
+.info-steps li {
+  line-height: 1.6;
+}
+
+.info-steps {
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.info-faq details {
+  border-bottom: 1px solid var(--seam);
+  padding: 0.75rem 0;
+}
+
+.info-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.info-faq details p {
+  margin-top: 0.5rem;
+  color: var(--ink-muted);
+}
+
+.info-page > .button {
+  margin-top: 2rem;
 }
 
 .section {
