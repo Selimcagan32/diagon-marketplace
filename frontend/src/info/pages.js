@@ -120,6 +120,40 @@ export const INFO_PAGES = {
       },
     ],
   },
+  'on-bilgilendirme': {
+    title: 'Ön bilgilendirme formu',
+    intro: 'Sipariş onaylanmadan önce alıcıya verilen bilgiler.',
+    sections: [
+      {
+        heading: 'Satıcı ve ürünler',
+        paragraphs: [
+          'Ürünleri, sepette "Gönderen" olarak adı yazan mağazalar satar ve gönderir. Ürünlerin adı, seçeneği, adedi ve fiyatı sipariş özetinde yer alır.',
+        ],
+      },
+      {
+        heading: 'Fiyat, kargo ve ödeme',
+        paragraphs: [
+          'Fiyatlara KDV dahildir; kargo ücretsizdir. Ödeme kartla, sipariş onaylandıktan sonraki 15 dakika içinde yapılır; bu sürede ürünler alıcı için ayrılır.',
+        ],
+      },
+      {
+        heading: 'Teslimat',
+        paragraphs: [
+          'Ürünler siparişte seçilen adrese, ödemeden sonraki 2–3 iş günü içinde teslim edilir. Birden fazla mağazadan alınan ürünler ayrı paketlerle gelir.',
+        ],
+      },
+      {
+        heading: 'Cayma hakkı',
+        paragraphs: [
+          'Alıcı, teslimattan sonraki 14 gün içinde gerekçe göstermeden sözleşmeden cayabilir ve ürünü ücretsiz iade edebilir.',
+        ],
+      },
+      {
+        heading: 'Bu site hakkında',
+        paragraphs: ['Diagon bir portföy projesidir; bu metin gerçek bir bilgilendirme formu değildir ve satış yapılmaz.'],
+      },
+    ],
+  },
   'mesafeli-satis': {
     title: 'Mesafeli satış sözleşmesi',
     intro: 'Siparişte alıcı ile ürünü satan mağaza arasında kurulan sözleşmenin özeti.',

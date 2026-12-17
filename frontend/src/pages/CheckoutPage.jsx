@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
 import { AddressForm, MAX_ADDRESSES } from '../components/AddressForm'
+import { CheckoutAgreement } from '../components/CheckoutAgreement'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
@@ -11,6 +12,7 @@ import { formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Ödemenin ilk iki adımı: teslimat adresi seçimi ve sipariş özeti.
+// Özet adımı adreste ?adim=ozet olarak durur: tarayıcının geri tuşu ödemeden çıkmaz, adres adımına döner.
 // Sipariş onaylanınca stok 15 dakikalığına ayrılır ve ödeme sayfasına geçilir.
 export function CheckoutPage() {
   useDocumentTitle('Ödeme')
@@ -19,7 +21,11 @@ export function CheckoutPage() {
   // Bu sayfada yeni eklenen adresler; listeyi yeniden yüklemeden seçilebilsinler.
   const [added, setAdded] = useState([])
   const [chosenId, setChosenId] = useState(null)
-  const [step, setStep] = useState('adres')
+  const [params, setParams] = useSearchParams()
+  const step = params.get('adim') === 'ozet' ? 'ozet' : 'adres'
+  // Özete geçiş yeni bir geçmiş kaydı açar; "Değiştir" geri tuşu gibi adres adımına döner.
+  const goToSummary = () => setParams({ adim: 'ozet' })
+  const goToAddress = () => setParams({})
 
   if (cartStatus === 'error') return <ErrorState message={cartError} onRetry={reload} />
   if (saved.status === 'error') return <ErrorState message={saved.error} onRetry={saved.retry} />
@@ -50,10 +56,10 @@ export function CheckoutPage() {
           onSelect={setChosenId}
           onSaved={addressSaved}
           cart={cart}
-          onNext={() => setStep('ozet')}
+          onNext={goToSummary}
         />
       ) : (
-        <SummaryStep cart={cart} address={selected} onBack={() => setStep('adres')} />
+        <SummaryStep cart={cart} address={selected} onBack={goToAddress} />
       )}
     </>
   )
@@ -119,6 +125,7 @@ function SummaryStep({ cart, address, onBack }) {
   const { reload } = useCart()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [agreed, setAgreed] = useState(false)
 
   const placeOrder = () => {
     setBusy(true)
@@ -175,10 +182,11 @@ function SummaryStep({ cart, address, onBack }) {
       </div>
 
       <CheckoutAside cart={cart}>
+        <CheckoutAgreement checked={agreed} onChange={setAgreed} disabled={busy} />
         <button
           type="button"
           className="button button-primary checkout-action"
-          disabled={busy || stockProblem}
+          disabled={busy || stockProblem || !agreed}
           onClick={placeOrder}
         >
           {busy ? 'Sipariş oluşturuluyor…' : 'Siparişi onayla'}

@@ -50,6 +50,12 @@ public class ProductController {
         return ApiResponse.ok(productService.listBrands(categoryId));
     }
 
+    /** Varyantların stok durumu: stokta, az (kalan adetle) ya da tükendi. */
+    @GetMapping("/{id}/availability")
+    public ApiResponse<List<VariantAvailability>> availability(@PathVariable UUID id) {
+        return ApiResponse.ok(productService.getAvailability(id));
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<ProductResponse> get(@PathVariable UUID id) {
         return ApiResponse.ok(productService.getActive(id));

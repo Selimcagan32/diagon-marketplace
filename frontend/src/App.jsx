@@ -50,6 +50,7 @@ export default function App() {
         <Route path="satici-ol" element={<InfoPage page="satici-ol" key="satici-ol" />} />
         <Route path="kvkk" element={<InfoPage page="kvkk" key="kvkk" />} />
         <Route path="mesafeli-satis" element={<InfoPage page="mesafeli-satis" key="mesafeli-satis" />} />
+        <Route path="on-bilgilendirme" element={<InfoPage page="on-bilgilendirme" key="on-bilgilendirme" />} />
         <Route
           path="odeme"
           element={

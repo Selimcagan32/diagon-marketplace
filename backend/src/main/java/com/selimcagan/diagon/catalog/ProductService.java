@@ -68,6 +68,19 @@ public class ProductService {
     }
 
     /**
+     * Aktif ürünün varyantlarının stok durumu. Stok sık değiştiği için önbellekteki ürün cevabına
+     * konmaz, her istekte okunur.
+     */
+    @Transactional(readOnly = true)
+    public List<VariantAvailability> getAvailability(UUID productId) {
+        Product product = productRepository.findByIdAndActiveTrue(productId)
+                .orElseThrow(() -> new NotFoundException("Ürün bulunamadı"));
+        return product.getVariants().stream()
+                .map(variant -> VariantAvailability.of(variant.getId(), stockApi.getLevel(variant.getId()).available()))
+                .toList();
+    }
+
+    /**
      * Herkese açık liste, süzgeçlerle (kategori, marka, fiyat, satıcı). Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir;
      * istemci tek istekte bütün tabloyu isteyemez.
      */

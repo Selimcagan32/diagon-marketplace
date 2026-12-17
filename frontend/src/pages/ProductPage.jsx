@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { CartToast } from '../components/CartToast'
 import { ErrorState } from '../components/ErrorState'
-import { CartIcon } from '../components/Icons'
+import { CartIcon, MinusIcon, PlusIcon, ReturnIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
+import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
 import { storeInitials } from '../utils/store'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -45,6 +47,19 @@ export function ProductPage() {
   return <ProductDetail key={state.product.id} product={state.product} />
 }
 
+// Bir üründen sepete tek seferde en fazla bu kadar eklenir (sepet sayfasındaki sınırla aynı).
+const MAX_QUANTITY = 10
+
+// Seçenek kutusunun başlığı: varyantlar arasında değeri değişen özelliklerin adları ("Beden",
+// "Depolama ve RAM"). Böyle bir özellik yoksa "Seçenek".
+function variantLabel(variants) {
+  const keys = [...new Set(variants.flatMap((v) => Object.keys(v.attributes ?? {})))]
+  const differing = keys.filter((key) => new Set(variants.map((v) => String(v.attributes?.[key]))).size > 1)
+  if (differing.length === 0) return 'Seçenek'
+  const names = differing.map(formatAttributeName)
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ve ${names.at(-1)}`
+}
+
 function cheapestVariant(variants) {
   return variants.reduce((min, v) => (Number(v.price) < Number(min.price) ? v : min), variants[0])
 }
@@ -54,8 +69,18 @@ function ProductDetail({ product }) {
   const [selectedId, setSelectedId] = useState(() => cheapestVariant(product.variants)?.id)
   const variant = product.variants.find((v) => v.id === selectedId)
   const path = pathOf(product.categoryId)
+  // Bütün seçeneklerin fiyatı aynıysa fiyat her kutuda tekrar edilmez.
+  const samePrice = new Set(product.variants.map((v) => Number(v.price))).size === 1
+  // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
+  const availability = useResource(`/products/${product.id}/availability`)
+  const stock =
+    availability.status === 'ready' ? availability.data.find((a) => a.variantId === selectedId) : undefined
 
-  const attributes = Object.entries({ ...product.attributes, ...(variant?.attributes ?? {}) })
+  // Kitapta yazar ve yayınevi başlığın altında yazılır; özellik tablosunda tekrar edilmez.
+  const { yazar: author, yayinevi: publisher } = product.attributes ?? {}
+  const attributes = Object.entries({ ...product.attributes, ...(variant?.attributes ?? {}) }).filter(
+    ([key]) => !(author && (key === 'yazar' || key === 'yayinevi')),
+  )
 
   return (
     <>
@@ -71,6 +96,12 @@ function ProductDetail({ product }) {
 
         <div className="product-info">
           <h1 className="page-title">{product.name}</h1>
+          {author && (
+            <p className="product-byline">
+              <span>{author}</span>
+              {publisher && <span className="product-publisher">{publisher}</span>}
+            </p>
+          )}
           {product.storeName && (
             <p className="product-seller">
               Satıcı: <Link to={`/magaza/${product.storeSlug}`}>{product.storeName}</Link>
@@ -83,7 +114,7 @@ function ProductDetail({ product }) {
 
               {product.variants.length > 1 && (
                 <fieldset className="variant-picker">
-                  <legend>Seçenek</legend>
+                  <legend>{variantLabel(product.variants)}</legend>
                   <div className="variant-options">
                     {product.variants.map((v) => (
                       <label key={v.id} className="variant-option">
@@ -95,19 +126,23 @@ function ProductDetail({ product }) {
                           onChange={() => setSelectedId(v.id)}
                         />
                         <span className="variant-name">{v.name}</span>
-                        <span className="variant-price">{formatPrice(v.price)}</span>
+                        {!samePrice && <span className="variant-price">{formatPrice(v.price)}</span>}
                       </label>
                     ))}
                   </div>
                 </fieldset>
               )}
 
-              <AddToCart key={variant.id} variantId={variant.id} />
+              <AddToCart
+                key={variant.id}
+                variantId={variant.id}
+                price={variant.price}
+                toastItem={{ name: product.name, imageUrl: product.imageUrl, variantName: variant.name, price: Number(variant.price) }}
+                soldOut={stock?.status === 'OUT_OF_STOCK'}
+                maxQuantity={stock?.status === 'LOW' ? stock.remaining : MAX_QUANTITY}
+              />
+              <DeliveryBox stock={stock} />
               {product.storeName && <SellerBox product={product} />}
-
-              <p className="product-sku">
-                Stok kodu <span>{variant.sku}</span>
-              </p>
             </>
           ) : (
             <p className="product-unavailable">Bu ürün şu an satışta değil.</p>
@@ -120,7 +155,7 @@ function ProductDetail({ product }) {
             </section>
           )}
 
-          {attributes.length > 0 && (
+          {(attributes.length > 0 || variant) && (
             <section className="product-section" aria-labelledby="attributes-title">
               <h2 id="attributes-title">Özellikler</h2>
               <dl className="attributes">
@@ -130,6 +165,12 @@ function ProductDetail({ product }) {
                     <dd>{formatAttributeValue(value)}</dd>
                   </div>
                 ))}
+                {variant && (
+                  <div>
+                    <dt>Ürün kodu</dt>
+                    <dd className="product-code">{variant.sku}</dd>
+                  </div>
+                )}
               </dl>
             </section>
           )}
@@ -137,7 +178,85 @@ function ProductDetail({ product }) {
       </article>
 
       <Recommendations productId={product.id} />
+      <RelatedProducts
+        title="Benzer ürünler"
+        query={`categoryId=${product.categoryId}`}
+        excludeId={product.id}
+        moreLink={path.length > 0 ? `/kategori/${path.at(-1).slug}` : null}
+        moreLabel={path.length > 0 ? `Tüm ${path.at(-1).name} ürünleri` : null}
+      />
+      {product.storeName && (
+        <RelatedProducts
+          title={`${product.storeName} mağazasının diğer ürünleri`}
+          query={`sellerId=${product.sellerId}`}
+          excludeId={product.id}
+          moreLink={`/magaza/${product.storeSlug}`}
+          moreLabel="Mağazaya git"
+        />
+      )}
     </>
+  )
+}
+
+// Teslimat kutusu: tahmini teslimat, kargo ve iade bilgisi; stok azsa ya da bittiyse uyarı.
+function DeliveryBox({ stock }) {
+  if (stock?.status === 'OUT_OF_STOCK') {
+    return (
+      <p className="stock-note is-out" role="status">
+        Bu seçenek şu an stokta yok.
+      </p>
+    )
+  }
+  return (
+    <section className="delivery-box" aria-label="Teslimat ve iade">
+      {stock?.status === 'LOW' && <p className="stock-note">Son {stock.remaining} ürün</p>}
+      <ul>
+        <li>
+          <TruckIcon />
+          <span>
+            Tahmini teslimat <strong>{formatDeliveryRange(deliveryRange())}</strong>
+            <span className="delivery-sub">Kargo bedava</span>
+          </span>
+        </li>
+        <li>
+          <ReturnIcon />
+          <span>
+            14 gün içinde ücretsiz iade
+            <span className="delivery-sub">
+              <Link to="/yardim#iade">İade koşulları</Link>
+            </span>
+          </span>
+        </li>
+      </ul>
+    </section>
+  )
+}
+
+const RELATED_COUNT = 5
+
+// Ürün listesinden süzülmüş birkaç ürün (aynı kategori ya da aynı mağaza); bakılan ürün çıkarılır.
+// Öneriler gibi yardımcı bir alandır: yüklenirken, hata olursa ya da ürün yoksa hiç gösterilmez.
+function RelatedProducts({ title, query, excludeId, moreLink, moreLabel }) {
+  const { status, data } = useResource(`/products?${query}&size=${RELATED_COUNT + 1}`)
+  const products =
+    status === 'ready' ? data.content.filter((p) => p.id !== excludeId).slice(0, RELATED_COUNT) : []
+  if (products.length === 0) return null
+
+  const titleId = `related-${query.split('=')[0]}`
+  return (
+    <section className="section" aria-labelledby={titleId}>
+      <div className="section-head">
+        <h2 id={titleId} className="section-title">
+          {title}
+        </h2>
+        {moreLink && (
+          <Link to={moreLink} className="section-link">
+            {moreLabel}
+          </Link>
+        )}
+      </div>
+      <ProductGrid products={products} />
+    </section>
   )
 }
 
@@ -182,32 +301,67 @@ function Recommendations({ productId }) {
   )
 }
 
-// Seçili varyantı sepete ekler. Varyant değişince (key) durum sıfırlanır.
-function AddToCart({ variantId }) {
+// Seçili varyantı seçilen adetle sepete ekler. Varyant değişince (key) durum sıfırlanır.
+// Mobilde adet, fiyat ve düğme ekranın altına sabitlenen bir çubuğa dönüşür; düğme her zaman elin altındadır.
+function AddToCart({ variantId, price, toastItem, soldOut, maxQuantity }) {
   const { addItem } = useCart()
+  const [quantity, setQuantity] = useState(1)
   const [state, setState] = useState({ status: 'idle', message: null })
+  const [toast, setToast] = useState(null)
+  const closeToast = useCallback(() => setToast(null), [])
+  const max = Math.max(1, maxQuantity)
 
   const add = () => {
     setState({ status: 'saving', message: null })
-    addItem(variantId, 1)
-      .then(() => setState({ status: 'added', message: null }))
+    addItem(variantId, quantity)
+      .then(() => {
+        setState({ status: 'idle', message: null })
+        setToast({ ...toastItem, quantity })
+      })
       .catch((err) => setState({ status: 'error', message: err.message }))
   }
 
   return (
     <div className="add-to-cart">
-      <button type="button" className="button button-primary" onClick={add} disabled={state.status === 'saving'}>
-        <CartIcon />
-        {state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
-      </button>
-      <p className="add-to-cart-status" role="status">
-        {state.status === 'added' && (
-          <>
-            Sepete eklendi. <Link to="/sepet">Sepete git</Link>
-          </>
+      <div className="buy-bar">
+        <span className="buy-bar-price">{formatPrice(price)}</span>
+        {!soldOut && (
+          <div className="quantity-stepper" role="group" aria-label="Adet">
+            <button
+              type="button"
+              aria-label="Bir azalt"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+            >
+              <MinusIcon />
+            </button>
+            <output aria-live="polite">{Math.min(quantity, max)}</output>
+            <button
+              type="button"
+              aria-label="Bir artır"
+              disabled={quantity >= max}
+              onClick={() => setQuantity((n) => Math.min(max, n + 1))}
+            >
+              <PlusIcon />
+            </button>
+          </div>
         )}
-        {state.status === 'error' && <span className="text-error">{state.message}</span>}
-      </p>
+        <button
+          type="button"
+          className="button button-primary buy-button"
+          onClick={add}
+          disabled={soldOut || state.status === 'saving'}
+        >
+          <CartIcon />
+          {soldOut ? 'Tükendi' : state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
+        </button>
+      </div>
+      {state.status === 'error' && (
+        <p className="add-to-cart-status text-error" role="alert">
+          {state.message}
+        </p>
+      )}
+      {toast && <CartToast item={toast} onClose={closeToast} />}
     </div>
   )
 }
