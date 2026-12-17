@@ -690,59 +690,6 @@ img {
   letter-spacing: -0.02em;
 }
 
-/* ---------- Emaye levha ---------- */
-
-.plate {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-plate);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: #ffffff;
-  background: var(--ink);
-  border-radius: var(--radius-sm);
-  outline: 1px solid rgb(255 255 255 / 0.7);
-  outline-offset: -4px;
-  transition: background-color 180ms var(--ease), outline-color 180ms var(--ease);
-}
-
-.plate-sm {
-  font-size: 0.8125rem;
-  padding: 0.3rem 0.65rem;
-  outline-offset: -3px;
-}
-
-.plate-md {
-  font-size: var(--text-base);
-  padding: 0.45rem 0.9rem;
-}
-
-.plate-lg {
-  font-size: var(--text-md);
-  padding: 0.75rem 1.1rem;
-  outline-offset: -5px;
-  border-radius: var(--radius);
-}
-
-a.plate:hover {
-  background: var(--ink-hover);
-  outline-color: #ffffff;
-}
-
-a.plate:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: -5px;
-  box-shadow: none;
-}
-
-.plate-current {
-  background: var(--gold);
-  color: var(--ink);
-  outline-color: rgb(27 31 59 / 0.55);
-}
-
 /* ---------- Kategori yolu ---------- */
 
 .breadcrumbs ol {
@@ -2142,7 +2089,69 @@ select:hover {
 /* ---------- Ödeme adımları ---------- */
 
 .checkout-steps {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.checkout-steps ol {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 40rem;
+}
+
+.checkout-step {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+/* Adımlar arasındaki çizgi; geçilen adımdan sonra koyu olur. */
+.checkout-step:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  margin: 0 0.5rem;
+  border-radius: 1px;
+  background: var(--seam);
+}
+
+.checkout-step.is-done:not(:last-child)::after {
+  background: var(--ink);
+}
+
+.checkout-step-number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--seam);
+  border-radius: 50%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout-step.is-done,
+.checkout-step.is-current {
+  color: var(--ink);
+}
+
+.checkout-step.is-done .checkout-step-number {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.checkout-step.is-current .checkout-step-number {
+  border-color: var(--ink);
+}
+
+.checkout-step.is-current .checkout-step-label {
+  font-weight: 600;
 }
 
 .checkout {
