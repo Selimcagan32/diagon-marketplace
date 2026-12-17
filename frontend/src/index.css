@@ -286,6 +286,19 @@ img {
   transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
 }
 
+/* Keycloak yanıt verene kadar giriş düğmelerinin yeri; düğmeler gelince başlık kaymaz. */
+.rail-account-placeholder {
+  display: block;
+  width: 9.5rem;
+  height: 2.2rem;
+}
+
+@media (max-width: 720px) {
+  .rail-account-placeholder {
+    width: 2.5rem;
+  }
+}
+
 .rail-button:hover {
   border-color: #ffffff;
   background: rgb(255 255 255 / 0.08);
@@ -1839,8 +1852,15 @@ select:hover {
   color: var(--ink-muted);
 }
 
-.notice-error {
-  color: var(--danger);
+/* Giriş sunucusu kapalıyken sayfanın üstündeki not; site gezilebilir kalır. */
+.auth-notice {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
 }
 
 /* Sayfanın yerini alan durum ekranı (404, erişim yok): ortada, arama kutusu ve düğmelerle. */

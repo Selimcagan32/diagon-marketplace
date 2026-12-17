@@ -1,25 +1,46 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { PageState } from '../components/PageState'
+import { PanelSkeleton } from '../components/Skeletons'
 import { useAuth } from './useAuth'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Giriş yapılmamışsa Keycloak giriş sayfasına yönlendirir.
 // role verilirse kullanıcının o role sahip olması da gerekir.
+// Keycloak henüz hazır değilse beklenir; giriş sunucusuna ulaşılamıyorsa sayfa açılmaz, nedeni söylenir.
 export function RequireAuth({ role, children }) {
-  const { authenticated, hasRole, login } = useAuth()
+  const { ready, error, authenticated, hasRole, login } = useAuth()
   const location = useLocation()
-  useDocumentTitle(authenticated && role && !hasRole(role) ? 'Erişim yok' : undefined)
+  const denied = authenticated && role && !hasRole(role)
+  useDocumentTitle(error ? 'Giriş yapılamıyor' : denied ? 'Erişim yok' : undefined)
 
   useEffect(() => {
-    if (!authenticated) login(location.pathname + location.search)
-  }, [authenticated, login, location.pathname, location.search])
+    if (ready && !error && !authenticated) login(location.pathname + location.search)
+  }, [ready, error, authenticated, login, location.pathname, location.search])
+
+  if (!ready) return <PanelSkeleton />
+
+  if (error) {
+    return (
+      <PageState
+        title="Giriş şu an yapılamıyor"
+        message="Giriş sunucusuna ulaşılamadı. Biraz sonra tekrar deneyin; bu arada ürünlere göz atabilirsiniz."
+      >
+        <button type="button" className="button button-primary" onClick={() => window.location.reload()}>
+          Tekrar dene
+        </button>
+        <Link to="/" className="button button-secondary">
+          Ana sayfaya dön
+        </Link>
+      </PageState>
+    )
+  }
 
   if (!authenticated) {
     return <p className="notice">Giriş sayfasına yönlendiriliyorsunuz…</p>
   }
 
-  if (role && !hasRole(role)) {
+  if (denied) {
     return <AccessDenied role={role} hasRole={hasRole} />
   }
 

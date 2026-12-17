@@ -29,6 +29,7 @@ export function Layout() {
         </div>
       </header>
       <main id="icerik" className="site-main">
+        <AuthNotice />
         <Outlet />
       </main>
       <SiteFooter />
@@ -264,8 +265,31 @@ function DeliveryAddress() {
   )
 }
 
+// Giriş sunucusuna ulaşılamazsa site açık kalır; kullanıcıya neyin çalışmadığı söylenir.
+function AuthNotice() {
+  const { error } = useAuth()
+  if (!error) return null
+  return (
+    <p className="auth-notice" role="status">
+      Giriş şu an yapılamıyor. Ürünlere göz atabilir ve sepetinize ekleyebilirsiniz; sipariş için biraz sonra tekrar
+      deneyin.
+    </p>
+  )
+}
+
 function AccountActions() {
-  const { authenticated, user, hasRole, login, register, logout } = useAuth()
+  const { ready, error, authenticated, user, hasRole, login, register, logout } = useAuth()
+
+  // Keycloak yanıt verene kadar giriş düğmelerinin yeri boş tutulur; "Giriş yap" görünüp hemen
+  // kullanıcı adına dönmez. Giriş sunucusu kapalıysa düğmeler gizlenir, sayfanın üstünde not çıkar.
+  if (!ready || error) {
+    return (
+      <div className="rail-actions">
+        <CartLink />
+        {!ready && <span className="rail-account-placeholder" aria-hidden="true" />}
+      </div>
+    )
+  }
 
   if (!authenticated) {
     return (

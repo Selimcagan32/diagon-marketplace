@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
-import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage, AddressesPage, ProfilePage, SellerApplicationPage } from './pages/AccountPage'
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
@@ -31,12 +30,9 @@ import { SellerProductEditPage, SellerProductNewPage } from './pages/SellerProdu
 import { SellerProductsPage } from './pages/SellerProductsPage'
 import { StorePage } from './pages/StorePage'
 
+// Sayfalar giriş sunucusunu beklemez: katalog hemen açılır, Keycloak kapalıyken de gezilebilir.
+// Girişe bağlı sayfalar RequireAuth içinde Keycloak'ın hazır olmasını bekler.
 export default function App() {
-  const { ready, error } = useAuth()
-
-  if (!ready) return <p className="notice">Yükleniyor…</p>
-  if (error) return <p className="notice notice-error">{error}</p>
-
   return (
     <Routes>
       <Route element={<Layout />}>
