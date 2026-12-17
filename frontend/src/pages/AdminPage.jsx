@@ -12,8 +12,11 @@ export function AdminPage() {
           <ul>
             <li>
               <NavLink to="/admin" end>
-                Satıcı başvuruları
+                Genel bakış
               </NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/basvurular">Satıcı başvuruları</NavLink>
             </li>
             <li>
               <NavLink to="/admin/kategoriler">Kategoriler</NavLink>

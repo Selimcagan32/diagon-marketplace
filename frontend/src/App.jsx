@@ -4,6 +4,7 @@ import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
+import { AdminOverviewPage } from './pages/AdminOverviewPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminSellersPage } from './pages/AdminSellersPage'
 import { CartPage } from './pages/CartPage'
@@ -114,7 +115,8 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<AdminSellersPage />} />
+          <Route index element={<AdminOverviewPage />} />
+          <Route path="basvurular" element={<AdminSellersPage />} />
           <Route path="kategoriler" element={<AdminCategoriesPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
