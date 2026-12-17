@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,6 +30,12 @@ public class PaymentController {
 
     public PaymentController(PaymentService paymentService) {
         this.paymentService = paymentService;
+    }
+
+    /** Siparişin başarılı ödemesi: tutar, tarih ve kartın son 4 hanesi. */
+    @GetMapping("/api/v1/orders/{orderId}/payment")
+    public ApiResponse<PaymentResponse> get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId) {
+        return ApiResponse.ok(paymentService.getSucceeded(CurrentUser.from(jwt).id(), orderId));
     }
 
     /**

@@ -129,6 +129,20 @@ class PaymentServiceTest {
     }
 
     @Test
+    void succeededPaymentIsShownOnlyToOrderOwner() {
+        assertThatThrownBy(() -> paymentService.getSucceeded(customerId, orderId))
+                .isInstanceOf(NotFoundException.class);
+
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-3"));
+        PaymentResponse paid = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+
+        assertThat(paymentService.getSucceeded(customerId, orderId).id()).isEqualTo(paid.id());
+        assertThat(paymentService.getSucceeded(customerId, orderId).cardLast4()).isEqualTo("4242");
+        assertThatThrownBy(() -> paymentService.getSucceeded(UUID.randomUUID(), orderId))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
     void declinedChargeFailsWithReason() {
         when(paymentProvider.charge(any())).thenReturn(ChargeResult.declined("sim-2", "CARD_DECLINED"));
 

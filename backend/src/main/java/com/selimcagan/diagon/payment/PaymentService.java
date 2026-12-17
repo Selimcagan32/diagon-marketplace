@@ -1,6 +1,7 @@
 package com.selimcagan.diagon.payment;
 
 import com.selimcagan.diagon.common.exception.BusinessException;
+import com.selimcagan.diagon.common.exception.NotFoundException;
 import com.selimcagan.diagon.order.OrderApi;
 import com.selimcagan.diagon.order.PayableOrder;
 import org.slf4j.Logger;
@@ -47,6 +48,17 @@ public class PaymentService {
         this.paymentProvider = paymentProvider;
         this.orderApi = orderApi;
         this.transactionTemplate = transactionTemplate;
+    }
+
+    /**
+     * Müşterinin siparişinin başarılı ödemesi; sipariş detayında kartın son 4 hanesi gösterilir.
+     * Ödenmemiş ya da başkasının siparişi 404 döner.
+     */
+    public PaymentResponse getSucceeded(UUID customerId, UUID orderId) {
+        return paymentRepository
+                .findFirstByOrderIdAndCustomerIdAndStatusOrderByCreatedAtDesc(orderId, customerId, PaymentStatus.SUCCEEDED)
+                .map(PaymentResponse::from)
+                .orElseThrow(() -> new NotFoundException("Siparişin ödemesi bulunamadı"));
     }
 
     /**
