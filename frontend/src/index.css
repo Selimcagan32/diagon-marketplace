@@ -2408,8 +2408,9 @@ textarea[aria-invalid='true'] {
     padding: 0.5rem 1rem 0;
   }
 
+  /* Logo boş alanı doldurur ama küçülmez; hesap eylemleri sığmazsa alt satıra geçer. */
   .wordmark {
-    flex: 1;
+    flex: 1 0 auto;
   }
 
   .rail-nav,
