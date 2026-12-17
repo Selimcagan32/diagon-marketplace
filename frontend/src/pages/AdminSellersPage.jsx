@@ -1,23 +1,46 @@
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource'
 import { ApplicationStatus } from '../components/AdminApplication'
 import { ErrorState } from '../components/ErrorState'
+import { Pagination } from '../components/Pagination'
 import { formatDateTime } from '../utils/format'
+import { pageFromParams } from '../utils/page'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
+const PAGE_SIZE = 20
+
+// Adresteki Türkçe durum değeri ve API'nin beklediği karşılığı.
 const STATUSES = [
-  { value: 'PENDING', label: 'Bekleyen' },
-  { value: 'APPROVED', label: 'Onaylanan' },
-  { value: 'REJECTED', label: 'Reddedilen' },
+  { value: 'bekliyor', api: 'PENDING', label: 'Bekleyen', empty: 'Bekleyen başvuru yok' },
+  { value: 'onaylandi', api: 'APPROVED', label: 'Onaylanan', empty: 'Onaylanan başvuru yok' },
+  { value: 'reddedildi', api: 'REJECTED', label: 'Reddedilen', empty: 'Reddedilen başvuru yok' },
 ]
 
-// Satıcı başvuruları; ?durum= ile süzülür, varsayılan bekleyenler.
+// Satıcı başvuruları tablosu; ?durum= (varsayılan bekliyor), ?q= arama, ?sayfa= sayfa.
 export function AdminSellersPage() {
-  useDocumentTitle('Satıcı başvuruları · Admin')
+  useDocumentTitle('Satıcı başvuruları · Yönetim')
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const status = STATUSES.some((s) => s.value === params.get('durum')) ? params.get('durum') : 'PENDING'
-  const applications = useResource(`/admin/seller-applications?status=${status}`)
-  const label = STATUSES.find((s) => s.value === status).label.toLocaleLowerCase('tr-TR')
+  const status = STATUSES.find((s) => s.value === params.get('durum')) ?? STATUSES[0]
+  const query = params.get('q') ?? ''
+  const page = pageFromParams(params)
+  const { status: loadStatus, data, error, retry } = useResource(
+    `/admin/seller-applications?status=${status.api}&page=${page}&size=${PAGE_SIZE}${
+      query ? `&q=${encodeURIComponent(query)}` : ''
+    }`,
+  )
+
+  // Süzgeç değişince ilk sayfaya dönülür; varsayılan ve boş değerler adrese yazılmaz.
+  const update = (changes) => {
+    const next = { durum: status.value, q: query, ...changes }
+    if (next.durum === STATUSES[0].value) next.durum = ''
+    setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)))
+  }
+
+  const search = (e) => {
+    e.preventDefault()
+    update({ q: new FormData(e.currentTarget).get('q').trim(), sayfa: '' })
+  }
 
   return (
     <section aria-labelledby="admin-sellers-title">
@@ -27,15 +50,14 @@ export function AdminSellersPage() {
             Satıcı başvuruları
           </h1>
           <p className="listing-count" aria-live="polite">
-            {applications.status === 'ready' ? `${applications.data.length} ${label} başvuru` : ' '}
+            {loadStatus === 'ready'
+              ? `${data.totalElements} ${status.label.toLocaleLowerCase('tr-TR')} başvuru`
+              : ' '}
           </p>
         </div>
         <label className="sort-control">
           <span>Durum</span>
-          <select
-            value={status}
-            onChange={(e) => setParams(e.target.value === 'PENDING' ? {} : { durum: e.target.value })}
-          >
+          <select value={status.value} onChange={(e) => update({ durum: e.target.value, sayfa: '' })}>
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
@@ -45,44 +67,85 @@ export function AdminSellersPage() {
         </label>
       </header>
 
-      {applications.status === 'loading' && <p className="notice">Yükleniyor…</p>}
-      {applications.status === 'error' && (
-        <ErrorState message={applications.error} onRetry={applications.retry} />
-      )}
-      {applications.status === 'ready' && applications.data.length === 0 && (
+      <form className="admin-search" role="search" onSubmit={search} key={query}>
+        <label htmlFor="admin-application-search" className="visually-hidden">
+          Mağaza, başvuran ya da e-posta
+        </label>
+        <input
+          id="admin-application-search"
+          name="q"
+          type="search"
+          defaultValue={query}
+          placeholder="Mağaza, başvuran ya da e-posta ara"
+        />
+        <button type="submit" className="button button-secondary">
+          Ara
+        </button>
+      </form>
+
+      {loadStatus === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {loadStatus === 'error' && <ErrorState message={error} onRetry={retry} />}
+      {loadStatus === 'ready' && data.content.length === 0 && (
         <div className="state-box">
-          <h2>{status === 'PENDING' ? 'Bekleyen başvuru yok' : 'Bu durumda başvuru yok'}</h2>
-          <p>Kullanıcılar satıcı olmak için başvurduğunda burada görünür.</p>
+          <h2>{query ? 'Sonuç bulunamadı' : status.empty}</h2>
+          <p>
+            {query
+              ? `"${query}" ile eşleşen başvuru yok.`
+              : 'Kullanıcılar satıcı olmak için başvurduğunda burada görünür.'}
+          </p>
         </div>
       )}
-      {applications.status === 'ready' && applications.data.length > 0 && (
-        <ul className="seller-orders">
-          {applications.data.map((application) => (
-            <ApplicationCard key={application.id} application={application} />
-          ))}
-        </ul>
+      {loadStatus === 'ready' && data.content.length > 0 && (
+        <>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Mağaza</th>
+                  <th scope="col">Başvuran</th>
+                  <th scope="col">Telefon</th>
+                  <th scope="col">Başvuru</th>
+                  <th scope="col">Durum</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.content.map((application) => {
+                  const to = `/admin/basvurular/${application.id}`
+                  return (
+                    // Satırın tamamı tıklanır; klavyede mağaza adındaki bağlantı kullanılır.
+                    <tr key={application.id} className="is-clickable" onClick={() => navigate(to)}>
+                      <td>
+                        <Link to={to} className="admin-table-link" onClick={(e) => e.stopPropagation()}>
+                          {application.storeName}
+                        </Link>
+                      </td>
+                      <td>
+                        {application.applicantName ?? '-'}
+                        {application.applicantEmail && (
+                          <span className="admin-table-sub">{application.applicantEmail}</span>
+                        )}
+                      </td>
+                      <td>{application.phone}</td>
+                      <td>{formatDateTime(application.createdAt)}</td>
+                      <td>
+                        <ApplicationStatus status={application.status} />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            page={page}
+            totalPages={data.totalPages}
+            onChange={(next) => {
+              update({ sayfa: next === 0 ? '' : String(next + 1) })
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        </>
       )}
     </section>
-  )
-}
-
-// Listedeki özet kart: mağaza adı, başvuran ve tarih. Kartın tamamı ayrıntı sayfasına götürür.
-function ApplicationCard({ application }) {
-  return (
-    <li className="checkout-panel application application-summary">
-      <div className="checkout-panel-head">
-        <h2>
-          <Link to={`/admin/basvurular/${application.id}`} className="application-link">
-            {application.storeName}
-          </Link>
-        </h2>
-        <ApplicationStatus status={application.status} />
-      </div>
-      <p className="application-applicant">
-        {application.applicantName ?? 'Adı bilinmiyor'}
-        {application.applicantEmail && <span> · {application.applicantEmail}</span>}
-      </p>
-      <p className="application-date">Başvuru: {formatDateTime(application.createdAt)}</p>
-    </li>
   )
 }

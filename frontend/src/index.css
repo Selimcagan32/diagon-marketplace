@@ -3243,50 +3243,12 @@ textarea[aria-invalid='true'] {
 
 /* ---------- Yönetim paneli: satıcı başvuruları ---------- */
 
-.application-summary {
-  position: relative;
-  transition: border-color 0.15s;
+.admin-table tr.is-clickable {
+  cursor: pointer;
 }
 
-.application-summary:hover {
-  border-color: var(--gold);
-}
-
-/* Bağlantının tıklanır alanı kartın tamamını kaplar. */
-.application-link {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.application-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.application-link:focus-visible {
-  outline: none;
-}
-
-.application-summary:has(.application-link:focus-visible) {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-
-.application-applicant {
-  margin: 0.25rem 0 0;
-  font-weight: 500;
-}
-
-.application-applicant span {
-  font-weight: 400;
-  color: var(--ink-muted);
-}
-
-.application-date {
-  margin: 0.25rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
+.admin-table tr.is-clickable:hover td {
+  background: var(--panel);
 }
 
 .application-actions {
