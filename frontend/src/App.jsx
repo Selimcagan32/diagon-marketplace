@@ -4,7 +4,10 @@ import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
+import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminOverviewPage } from './pages/AdminOverviewPage'
+import { AdminProductsPage } from './pages/AdminProductsPage'
+import { AdminStoresPage } from './pages/AdminStoresPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminSellersPage } from './pages/AdminSellersPage'
 import { CartPage } from './pages/CartPage'
@@ -116,6 +119,9 @@ export default function App() {
           }
         >
           <Route index element={<AdminOverviewPage />} />
+          <Route path="magazalar" element={<AdminStoresPage />} />
+          <Route path="urunler" element={<AdminProductsPage />} />
+          <Route path="siparisler" element={<AdminOrdersPage />} />
           <Route path="basvurular" element={<AdminSellersPage />} />
           <Route path="kategoriler" element={<AdminCategoriesPage />} />
         </Route>

@@ -16,6 +16,15 @@ export function AdminPage() {
               </NavLink>
             </li>
             <li>
+              <NavLink to="/admin/magazalar">Mağazalar</NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/urunler">Ürünler</NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/siparisler">Siparişler</NavLink>
+            </li>
+            <li>
               <NavLink to="/admin/basvurular">Satıcı başvuruları</NavLink>
             </li>
             <li>

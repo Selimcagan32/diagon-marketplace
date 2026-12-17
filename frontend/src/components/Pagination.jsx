@@ -1,17 +1,11 @@
 import { ChevronLeft, ChevronRight } from './Icons'
 
-// Önceki / sonraki sayfa düğmeleri. page 0'dan başlar; ekranda 1'den başlayarak gösterilir.
+// Önceki / sonraki düğmeli sayfa gezgini; tek sayfa varsa hiç görünmez. page 0'dan başlar.
 export function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null
-
   return (
     <nav className="pagination" aria-label="Sayfalar">
-      <button
-        type="button"
-        className="button button-secondary"
-        disabled={page === 0}
-        onClick={() => onChange(page - 1)}
-      >
+      <button type="button" className="button button-secondary" disabled={page === 0} onClick={() => onChange(page - 1)}>
         <ChevronLeft /> Önceki
       </button>
       <span className="pagination-status">
@@ -28,3 +22,4 @@ export function Pagination({ page, totalPages, onChange }) {
     </nav>
   )
 }
+

@@ -3144,3 +3144,99 @@ textarea[aria-invalid='true'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Yönetim paneli: listeler ---------- */
+
+.admin-table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.admin-table-wrap .admin-table {
+  min-width: 640px;
+}
+
+.admin-table-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-table-link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+
+.admin-table-sub {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.admin-table .actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-table .actions .field-error {
+  display: block;
+}
+
+.admin-table tr.is-inactive td:not(.actions) {
+  color: var(--ink-muted);
+}
+
+.admin-tag {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.admin-product {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-product .image-slot-thumb {
+  width: 40px;
+  flex: none;
+}
+
+.admin-state {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-state.is-on {
+  background: #e6f4ea;
+  color: #1e6b34;
+}
+
+.admin-state.is-off {
+  background: var(--panel);
+  color: var(--ink-muted);
+}
+
+.admin-search {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 480px;
+  margin-top: 0.5rem;
+}
+
+.admin-search input {
+  flex: 1;
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-sm);
+}
