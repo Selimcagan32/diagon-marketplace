@@ -34,6 +34,25 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     long countByActiveTrue();
 
+    /**
+     * Kategori başına ürün sayısı (satışta olmayanlar dahil; silme kuralı da hepsine bakar).
+     * Ürün, ana kategorisinde ve ek kategorilerinde sayılır; aynı ürün bir kategoride bir kez sayılır.
+     */
+    @Query(value = """
+            select category_id as categoryId, count(distinct product_id) as count
+            from (select id as product_id, category_id from catalog.products
+                  union all
+                  select product_id, category_id from catalog.product_extra_categories) links
+            group by category_id
+            """, nativeQuery = true)
+    List<CategoryProductCount> countByCategory();
+
+    interface CategoryProductCount {
+        UUID getCategoryId();
+
+        long getCount();
+    }
+
     /** Satıcı başına aktif ürün sayısı: [satıcı kimliği, sayı]. */
     @Query("select p.sellerId as sellerId, count(p) as count from Product p where p.active = true group by p.sellerId")
     List<SellerProductCount> countActiveBySeller();
