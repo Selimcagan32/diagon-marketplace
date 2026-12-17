@@ -3705,3 +3705,54 @@ textarea[aria-invalid='true'] {
   margin-right: 0.75rem;
   color: var(--ink-soft);
 }
+
+/* ---------- Ödeme: sözleşme onayı ---------- */
+
+.agreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 1rem 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.agreement input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.1rem;
+  accent-color: var(--ink);
+}
+
+.agreement p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.agreement label {
+  cursor: pointer;
+}
+
+.agreement-link {
+  color: var(--ink);
+}
+
+.confirm-dialog-wide {
+  width: min(640px, calc(100vw - 2rem));
+}
+
+.agreement-text {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.agreement-text h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.agreement-text section:first-child h3 {
+  margin-top: 0;
+}

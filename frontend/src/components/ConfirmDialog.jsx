@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef } from 'react'
 
 // Kısa onay penceresi. onConfirm verilmezse yalnızca bilgi verir ve tek "Tamam" düğmesi gösterir.
+// wide: uzun metinler için geniş pencere.
 // Tarayıcının kendi <dialog> öğesiyle açılır: arkadaki sayfa tıklanamaz,
 // odak pencerenin içinde kalır, Esc ile kapanır. İlk odak "Vazgeç"tedir; yanlışlıkla Enter işi onaylamaz.
-export function ConfirmDialog({ open, title, children, confirmLabel, danger = false, onConfirm, onCancel }) {
+export function ConfirmDialog({ open, title, children, confirmLabel, danger = false, wide = false, onConfirm, onCancel }) {
   const ref = useRef(null)
   const titleId = useId()
 
@@ -16,7 +17,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, danger = fa
   return (
     <dialog
       ref={ref}
-      className="confirm-dialog"
+      className={wide ? 'confirm-dialog confirm-dialog-wide' : 'confirm-dialog'}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()

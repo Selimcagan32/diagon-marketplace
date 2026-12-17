@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
 import { AddressForm, MAX_ADDRESSES } from '../components/AddressForm'
+import { CheckoutAgreement } from '../components/CheckoutAgreement'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
@@ -119,6 +120,7 @@ function SummaryStep({ cart, address, onBack }) {
   const { reload } = useCart()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [agreed, setAgreed] = useState(false)
 
   const placeOrder = () => {
     setBusy(true)
@@ -175,10 +177,11 @@ function SummaryStep({ cart, address, onBack }) {
       </div>
 
       <CheckoutAside cart={cart}>
+        <CheckoutAgreement checked={agreed} onChange={setAgreed} disabled={busy} />
         <button
           type="button"
           className="button button-primary checkout-action"
-          disabled={busy || stockProblem}
+          disabled={busy || stockProblem || !agreed}
           onClick={placeOrder}
         >
           {busy ? 'Sipariş oluşturuluyor…' : 'Siparişi onayla'}
