@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { useCategories } from '../catalog/useCategories'
 import { ErrorState } from '../components/ErrorState'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }
 
@@ -18,6 +19,7 @@ function slugify(text) {
 
 // Kategori ağacı: ekleme, düzenleme (taşıma dahil) ve silme. Değişiklikten sonra üst menüdeki ağaç da yenilenir.
 export function AdminCategoriesPage() {
+  useDocumentTitle('Kategoriler · Admin')
   const { status, tree, error, reload } = useCategories()
   // Açık form: { mode: 'new' } ya da { mode: 'edit', category }
   const [editing, setEditing] = useState(null)

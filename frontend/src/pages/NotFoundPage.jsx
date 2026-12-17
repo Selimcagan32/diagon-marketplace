@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 export function NotFoundPage() {
+  useDocumentTitle('Sayfa bulunamadı')
   return (
     <div className="state-box">
       <h1>Sayfa bulunamadı</h1>

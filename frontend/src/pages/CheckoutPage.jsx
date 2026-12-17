@@ -8,10 +8,12 @@ import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { formatPrice } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Ödemenin ilk iki adımı: teslimat adresi seçimi ve sipariş özeti.
 // Sipariş onaylanınca stok 15 dakikalığına ayrılır ve ödeme sayfasına geçilir.
 export function CheckoutPage() {
+  useDocumentTitle('Ödeme')
   const { status: cartStatus, cart, error: cartError, reload } = useCart()
   const saved = useResource('/addresses')
   // Bu sayfada yeni eklenen adresler; listeyi yeniden yüklemeden seçilebilsinler.

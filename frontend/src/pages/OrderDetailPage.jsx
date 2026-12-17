@@ -8,6 +8,7 @@ import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Satıcının alt siparişi bu sırayla ilerler (OrderStatus durum makinesi).
 const SHIPPING_STEPS = ['PAID', 'PREPARING', 'SHIPPED', 'DELIVERED']
@@ -15,6 +16,7 @@ const SHIPPING_STEPS = ['PAID', 'PREPARING', 'SHIPPED', 'DELIVERED']
 export function OrderDetailPage() {
   const { id } = useParams()
   const { status, data: order, error, errorStatus, retry } = useResource(`/orders/${id}`)
+  useDocumentTitle(status === 'ready' ? `Sipariş ${formatOrderNumber(order.id)}` : undefined)
 
   // Başkasının siparişi de 404 döner; ikisi de "bulunamadı" sayfasıyla gösterilir.
   if (status === 'error' && errorStatus === 404) return <NotFoundPage />

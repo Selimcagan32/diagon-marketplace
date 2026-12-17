@@ -3,10 +3,12 @@ import { useProducts } from '../catalog/useProducts'
 import { CampaignCarousel } from '../components/CampaignCarousel'
 import { ErrorState } from '../components/ErrorState'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const NEWEST_COUNT = 12
 
 export function HomePage() {
+  useDocumentTitle('')
   return (
     <>
       <h1 className="visually-hidden">Diagon pazar yeri</h1>

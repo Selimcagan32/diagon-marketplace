@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from '../components/Icons'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const PAGE_SIZE = 10
 const FILTERS = ['PAID', 'PREPARING', 'SHIPPED', 'DELIVERED']
@@ -20,6 +21,7 @@ const NEXT_STEP = {
 
 // Satıcının ödenmiş alt siparişleri; ?durum= ile süzülür, ?sayfa= ile sayfalanır.
 export function SellerOrdersPage() {
+  useDocumentTitle('Siparişler · Satıcı paneli')
   const [params, setParams] = useSearchParams()
   const filter = FILTERS.includes(params.get('durum')) ? params.get('durum') : ''
   const page = Math.max(0, Number.parseInt(params.get('sayfa') ?? '1', 10) - 1 || 0)

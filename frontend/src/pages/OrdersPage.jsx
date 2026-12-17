@@ -5,11 +5,13 @@ import { ErrorState } from '../components/ErrorState'
 import { ChevronLeft, ChevronRight } from '../components/Icons'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { formatDateTime, formatOrderNumber, formatPrice } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const PAGE_SIZE = 10
 
 // Müşterinin siparişleri, en yeniden eskiye; sayfa adresi ?sayfa= ile taşınır.
 export function OrdersPage() {
+  useDocumentTitle('Siparişlerim')
   const [params, setParams] = useSearchParams()
   const page = Math.max(0, Number.parseInt(params.get('sayfa') ?? '1', 10) - 1 || 0)
   const { status, data, error, retry } = useResource(`/orders?page=${page}&size=${PAGE_SIZE}`)

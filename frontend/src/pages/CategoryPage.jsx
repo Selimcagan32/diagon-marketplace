@@ -10,6 +10,7 @@ import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
 import { NotFoundPage } from './NotFoundPage'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const PAGE_SIZE = 20
 
@@ -23,6 +24,7 @@ const SORT_OPTIONS = [
 export function CategoryPage() {
   const { slug } = useParams()
   const { status, error, reload, bySlug, byId, pathOf, childrenOf } = useCategories()
+  useDocumentTitle(bySlug.get(slug)?.name)
 
   if (status === 'loading') return <ProductGridSkeleton />
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />
