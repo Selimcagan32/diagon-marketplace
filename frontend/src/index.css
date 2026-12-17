@@ -1889,6 +1889,36 @@ select:hover {
   border-top: 1px solid var(--seam);
 }
 
+.cart-group + .cart-group {
+  margin-top: 1.5rem;
+}
+
+.cart-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.cart-group-head strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cart-group-shipping {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.cart-group-shipping svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 .cart-clear {
   display: flex;
   flex-wrap: wrap;
@@ -1941,7 +1971,6 @@ select:hover {
 }
 
 .cart-item-variant,
-.cart-item-seller,
 .cart-item-unit {
   color: var(--ink-muted);
   font-size: var(--text-sm);
@@ -2004,6 +2033,10 @@ select:hover {
 .cart-summary dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.cart-summary-free {
+  font-weight: 600;
 }
 
 .cart-summary-total {
