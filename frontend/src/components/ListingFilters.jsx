@@ -6,7 +6,8 @@ import { parsePrice } from '../utils/parsePrice'
 
 // Marka süzgeci: listedeki (arama metni ve kategoriye uyan) markalar, yanlarında ürün sayısı.
 // Birden fazla marka seçilebilir; seçilen markalardan herhangi birinin ürünleri listelenir.
-export function BrandFilter({ brands, selected, onChange }) {
+// Kitaplarda aynı süzgeç yazar ve yayınevi için de kullanılır (title).
+export function BrandFilter({ brands, selected, onChange, title = 'Marka' }) {
   if (brands.length === 0) return null
 
   const toggle = (name) =>
@@ -14,7 +15,7 @@ export function BrandFilter({ brands, selected, onChange }) {
 
   return (
     <fieldset className="side-group">
-      <legend className="side-title">Marka</legend>
+      <legend className="side-title">{title}</legend>
       <ul className="filter-options">
         {brands.map((brand) => (
           <li key={brand.name}>
