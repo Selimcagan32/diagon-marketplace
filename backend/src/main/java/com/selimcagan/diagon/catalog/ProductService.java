@@ -150,7 +150,7 @@ public class ProductService {
     public ProductResponse create(UUID sellerId, ProductCreateRequest request) {
         categoryService.requireExists(request.categoryId());
         Product product = new Product(sellerId, request.categoryId(), request.name(),
-                request.description(), request.attributes());
+                request.description(), request.attributes(), request.imageUrl());
         for (VariantRequest variant : request.variants()) {
             product.addVariant(variant.sku(), variant.name(), variant.price(), variant.attributes());
         }
@@ -166,7 +166,7 @@ public class ProductService {
         Product product = findOwned(sellerId, productId);
         categoryService.requireExists(request.categoryId());
         product.update(request.categoryId(), request.name(), request.description(),
-                request.attributes(), request.active());
+                request.attributes(), request.imageUrl(), request.active());
         flush();
         appendChanged(product);
         return ProductResponse.from(product, store(sellerId));

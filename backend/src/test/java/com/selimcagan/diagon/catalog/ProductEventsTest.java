@@ -46,7 +46,7 @@ class ProductEventsTest {
     void createProduct() {
         categoryId = jdbcTemplate.queryForObject("SELECT id FROM catalog.categories ORDER BY id LIMIT 1", UUID.class);
         productId = productService.create(sellerId, new ProductCreateRequest(categoryId, "Olay Deneme Kupası",
-                "Seramik kupa", Map.of("malzeme", "seramik"),
+                "Seramik kupa", Map.of("malzeme", "seramik"), "/images/products/kupa.webp",
                 List.of(new VariantRequest("EVT-" + UUID.randomUUID().toString().substring(0, 8), "Beyaz",
                         new BigDecimal("150.00"), Map.of())))).id();
     }
@@ -62,6 +62,7 @@ class ProductEventsTest {
         assertThat(event.get("categoryId").asString()).isEqualTo(categoryId.toString());
         assertThat(event.get("name").asString()).isEqualTo("Olay Deneme Kupası");
         assertThat(event.get("attributes").get("malzeme").asString()).isEqualTo("seramik");
+        assertThat(event.get("imageUrl").asString()).isEqualTo("/images/products/kupa.webp");
         assertThat(event.get("active").asBoolean()).isTrue();
         assertThat(event.get("variants")).hasSize(1);
         assertThat(event.get("variants").get(0).get("price").decimalValue()).isEqualByComparingTo("150.00");
@@ -76,7 +77,7 @@ class ProductEventsTest {
                 new VariantRequest("EVT-" + UUID.randomUUID().toString().substring(0, 8), "Siyah",
                         new BigDecimal("175.00"), Map.of()));
         productService.update(sellerId, productId, new ProductUpdateRequest(categoryId, "Olay Deneme Kupası",
-                "Seramik kupa", Map.of(), false));
+                "Seramik kupa", Map.of(), null, false));
 
         List<JsonNode> events = events();
         assertThat(events).hasSize(4);

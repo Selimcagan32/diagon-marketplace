@@ -73,7 +73,7 @@ class CatalogCacheTest {
 
         // Aynı değerlerle güncelleme: veri değişmez, ama önbellek kaydı silinmeli.
         productService.update(product.sellerId(), SEEDED_PRODUCT, new ProductUpdateRequest(
-                product.categoryId(), product.name(), product.description(), product.attributes(), true));
+                product.categoryId(), product.name(), product.description(), product.attributes(), product.imageUrl(), true));
 
         assertThat(products().get(SEEDED_PRODUCT)).isNull();
     }
