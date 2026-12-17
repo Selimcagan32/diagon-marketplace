@@ -980,8 +980,27 @@ img {
   color: var(--ink-muted);
 }
 
-.product-card-price {
+/* Fiyat ve rozet her kartta aynı düzende: fiyat üstte, rozet altında. */
+.product-card-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
   margin-top: 0.5rem;
+}
+
+.product-card-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  white-space: nowrap;
+}
+
+.product-card-price {
+  margin: 0;
   font-size: var(--text-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;

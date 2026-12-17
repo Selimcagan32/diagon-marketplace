@@ -29,7 +29,11 @@ export function ProductCard({ product }) {
             {brand && <strong className="product-card-brand">{brand}</strong>} {rest}
           </h3>
           {product.storeName && <p className="product-card-store">Satıcı: {product.storeName}</p>}
-          <p className="product-card-price">{formatPrice(product.minPrice)}</p>
+          <div className="product-card-foot">
+            <p className="product-card-price">{formatPrice(product.minPrice)}</p>
+            {/* Sitede bütün siparişlerde kargo ücretsiz; rozet her kartta görünür. */}
+            <span className="product-card-badge">Kargo bedava</span>
+          </div>
         </div>
       </Link>
     </article>
