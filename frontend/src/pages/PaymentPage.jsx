@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import { api } from '../api/client'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
 import { useResource } from '../api/useResource'
+import { CardForm } from '../components/CardForm'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
@@ -11,16 +11,6 @@ import { useDocumentTitle } from '../utils/useDocumentTitle'
 // Backend'deki rezervasyon süresiyle aynı; ödeme en az 1 dakika kalmışsa başlar.
 const RESERVATION_MINUTES = 15
 const PAYMENT_MARGIN_MS = 60_000
-
-// Ödeme simülatörünün tanıdığı test kartları.
-const TEST_CARDS = [
-  { number: '4242424242424242', label: 'Onaylanır' },
-  { number: '4000000000000002', label: 'Reddedilir' },
-  { number: '4000000000000101', label: '5 sn bekler, onaylanır' },
-]
-
-// Yavaş kartta sağlayıcı 5 sn bekler ve backend tekrar dener; varsayılan 10 sn yetmeyebilir.
-const PAYMENT_TIMEOUT_MS = 20_000
 
 export function PaymentPage() {
   useDocumentTitle('Ödeme')
@@ -96,106 +86,6 @@ function PaymentContent({ order }) {
   )
 }
 
-function CardForm({ order }) {
-  const navigate = useNavigate()
-  const [cardNumber, setCardNumber] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  // Her ödeme denemesinin anahtarı. Cevap alınamazsa (ağ hatası, zaman aşımı) aynı anahtarla
-  // tekrar denenir; sunucu ilk denemeyi tanır ve ikinci bir çekim yapmaz.
-  const idempotencyKey = useRef(null)
-
-  const digits = cardNumber.replace(/\D/g, '')
-  const valid = digits.length === 16
-
-  const changeCard = (value) => {
-    setCardNumber(value)
-    // Farklı kartla aynı anahtar kullanılamaz; kart değişince yeni deneme başlar.
-    idempotencyKey.current = null
-  }
-
-  const showResult = (payment) => navigate(`/odeme/${order.id}/sonuc`, { replace: true, state: { payment } })
-
-  const pay = (e) => {
-    e.preventDefault()
-    if (!valid) {
-      setError('Kart numarası 16 haneli olmalı.')
-      return
-    }
-    idempotencyKey.current ??= crypto.randomUUID()
-    setBusy(true)
-    setError(null)
-    api
-      .post(
-        `/orders/${order.id}/payments`,
-        { cardNumber: digits },
-        { headers: { 'Idempotency-Key': idempotencyKey.current }, timeout: PAYMENT_TIMEOUT_MS },
-      )
-      .then((payment) => {
-        idempotencyKey.current = null
-        if (payment.status === 'FAILED' && payment.failureReason === 'PROVIDER_ERROR') {
-          // Sipariş hâlâ ödenebilir; kullanıcı yeni bir denemeyle tekrar dener.
-          setError('Ödeme servisine şu an ulaşılamıyor; kartınızdan çekim yapılmadı. Biraz sonra tekrar deneyin.')
-          setBusy(false)
-          return
-        }
-        showResult(payment)
-      })
-      .catch((err) => {
-        // Sunucu cevap verdiyse deneme sonuçlandı; cevap yoksa anahtar tekrar için saklanır.
-        if (err.status && err.status < 500) idempotencyKey.current = null
-        if (err.code === 'ORDER_NOT_PAYABLE') {
-          showResult(null)
-          return
-        }
-        setError(err.message)
-        setBusy(false)
-      })
-  }
-
-  return (
-    <form className="card-form" onSubmit={pay} noValidate>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-field">
-        <label htmlFor="card-number">Kart numarası</label>
-        <input
-          id="card-number"
-          value={formatCardNumber(cardNumber)}
-          onChange={(e) => changeCard(e.target.value.replace(/\D/g, '').slice(0, 16))}
-          inputMode="numeric"
-          autoComplete="cc-number"
-          placeholder="0000 0000 0000 0000"
-          maxLength={19}
-          disabled={busy}
-          className="card-number"
-        />
-      </div>
-
-      <div className="test-cards">
-        <p>Bu bir demo; gerçek kart girmeyin. Test kartları:</p>
-        <ul>
-          {TEST_CARDS.map((card) => (
-            <li key={card.number}>
-              <button type="button" className="button-link" disabled={busy} onClick={() => changeCard(card.number)}>
-                {formatCardNumber(card.number)}
-              </button>{' '}
-              <span>{card.label}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <button type="submit" className="button button-primary checkout-action" disabled={busy}>
-        {busy ? 'Ödeme yapılıyor…' : `${formatPrice(order.totalAmount)} öde`}
-      </button>
-    </form>
-  )
-}
-
 // Her saniye güncellenen şimdiki zaman (geri sayım için).
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
@@ -211,8 +101,4 @@ function formatRemaining(ms) {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = String(totalSeconds % 60).padStart(2, '0')
   return `${minutes}:${seconds}`
-}
-
-function formatCardNumber(digits) {
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ')
 }
