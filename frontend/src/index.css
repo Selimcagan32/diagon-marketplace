@@ -1633,6 +1633,25 @@ select:hover {
   font-weight: 500;
 }
 
+/* Seçeneğin stok durumu: tükenen soluk ve çizili, azalan "Son n". */
+.variant-stock {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.variant-stock.is-low {
+  color: var(--danger);
+}
+
+.variant-option.is-sold-out {
+  border-style: dashed;
+}
+
+.variant-option.is-sold-out .variant-name {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
 .variant-price {
   font-size: var(--text-sm);
   color: var(--ink-muted);

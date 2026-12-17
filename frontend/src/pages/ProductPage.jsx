@@ -66,15 +66,19 @@ function cheapestVariant(variants) {
 
 function ProductDetail({ product }) {
   const { pathOf } = useCategories()
-  const [selectedId, setSelectedId] = useState(() => cheapestVariant(product.variants)?.id)
+  // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
+  const availability = useResource(`/products/${product.id}/availability`)
+  const stockOf = (variantId) =>
+    availability.status === 'ready' ? availability.data.find((a) => a.variantId === variantId) : undefined
+  // Kullanıcı seçmediyse stokta olan en ucuz seçenek seçili gelir; hepsi tükendiyse en ucuzu.
+  const [chosenId, setChosenId] = useState(null)
+  const inStock = product.variants.filter((v) => stockOf(v.id)?.status !== 'OUT_OF_STOCK')
+  const selectedId = chosenId ?? cheapestVariant(inStock.length > 0 ? inStock : product.variants)?.id
   const variant = product.variants.find((v) => v.id === selectedId)
+  const stock = stockOf(selectedId)
   const path = pathOf(product.categoryId)
   // Bütün seçeneklerin fiyatı aynıysa fiyat her kutuda tekrar edilmez.
   const samePrice = new Set(product.variants.map((v) => Number(v.price))).size === 1
-  // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
-  const availability = useResource(`/products/${product.id}/availability`)
-  const stock =
-    availability.status === 'ready' ? availability.data.find((a) => a.variantId === selectedId) : undefined
 
   // Kitapta yazar ve yayınevi başlığın altında yazılır; özellik tablosunda tekrar edilmez.
   const { yazar: author, yayinevi: publisher } = product.attributes ?? {}
@@ -116,19 +120,28 @@ function ProductDetail({ product }) {
                 <fieldset className="variant-picker">
                   <legend>{variantLabel(product.variants)}</legend>
                   <div className="variant-options">
-                    {product.variants.map((v) => (
-                      <label key={v.id} className="variant-option">
-                        <input
-                          type="radio"
-                          name="variant"
-                          value={v.id}
-                          checked={v.id === selectedId}
-                          onChange={() => setSelectedId(v.id)}
-                        />
-                        <span className="variant-name">{v.name}</span>
-                        {!samePrice && <span className="variant-price">{formatPrice(v.price)}</span>}
-                      </label>
-                    ))}
+                    {product.variants.map((v) => {
+                      const optionStock = stockOf(v.id)
+                      const soldOut = optionStock?.status === 'OUT_OF_STOCK'
+                      return (
+                        // Tükenen seçenek seçilebilir kalır; seçilince neden alınamadığı yazılır.
+                        <label key={v.id} className={soldOut ? 'variant-option is-sold-out' : 'variant-option'}>
+                          <input
+                            type="radio"
+                            name="variant"
+                            value={v.id}
+                            checked={v.id === selectedId}
+                            onChange={() => setChosenId(v.id)}
+                          />
+                          <span className="variant-name">{v.name}</span>
+                          {!samePrice && <span className="variant-price">{formatPrice(v.price)}</span>}
+                          {soldOut && <span className="variant-stock">Tükendi</span>}
+                          {optionStock?.status === 'LOW' && (
+                            <span className="variant-stock is-low">Son {optionStock.remaining}</span>
+                          )}
+                        </label>
+                      )
+                    })}
                   </div>
                 </fieldset>
               )}
