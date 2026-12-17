@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
-import { CartIcon } from './Icons'
+import { api } from '../api/client'
+import { CartIcon, ChevronDown, PinIcon, UserIcon } from './Icons'
 import { SearchBox } from './SearchBox'
 
 export function Layout() {
@@ -13,8 +14,9 @@ export function Layout() {
       <a href="#icerik" className="skip-link">
         İçeriğe geç
       </a>
-      {/* Üst satırda logo, arama ve hesap eylemleri; alt satırda kategoriler. */}
+      {/* En üstte ince bağlantı satırı; ortada logo, arama ve hesap eylemleri; altta kategoriler. */}
       <header className="rail">
+        <TopLinks />
         <div className="rail-inner">
           <Link to="/" className="wordmark">
             <img src="/logo/diagon-yatay-beyaz.svg" alt="Diagon ana sayfa" width="112" height="29" />
@@ -196,6 +198,67 @@ function CartLink() {
   )
 }
 
+// Üst barın üstündeki ince satır: girişliyken teslimat adresi, sağda sık kullanılan bağlantılar.
+function TopLinks() {
+  const { authenticated, hasRole } = useAuth()
+
+  return (
+    <div className="rail-top">
+      <div className="rail-top-inner">
+        {authenticated ? <DeliveryAddress /> : <span className="rail-top-tagline">Birçok mağaza, tek sepet</span>}
+        <ul className="rail-top-links">
+          {authenticated && (
+            <li>
+              <Link to="/hesabim/siparisler">Siparişlerim</Link>
+            </li>
+          )}
+          {!hasRole('seller') && (
+            <li>
+              <Link to="/satici-ol">Diagon’da satış yap</Link>
+            </li>
+          )}
+          <li>
+            <Link to="/yardim">Yardım</Link>
+          </li>
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+// Teslimat adresi göstergesi: adres defterindeki ilk adresin ilçe ve ili. Adres hesap sayfasında
+// değişebileceği için sayfa değiştikçe yeniden okunur; okunurken eski değer ekranda kalır.
+function DeliveryAddress() {
+  const { pathname } = useLocation()
+  const [address, setAddress] = useState(undefined)
+
+  useEffect(() => {
+    let active = true
+    api
+      .get('/addresses')
+      .then((list) => active && setAddress(list[0] ?? null))
+      .catch(() => active && setAddress(undefined))
+    return () => {
+      active = false
+    }
+  }, [pathname])
+
+  if (address === undefined) return <span />
+
+  return (
+    <Link to="/hesabim" className="rail-top-address">
+      <PinIcon />
+      {address ? (
+        <span>
+          Teslimat: <strong>{`${address.district} / ${address.city}`}</strong>
+        </span>
+      ) : (
+        <span>Teslimat adresi ekle</span>
+      )}
+    </Link>
+  )
+}
+
 function AccountActions() {
   const { authenticated, user, hasRole, login, register, logout } = useAuth()
 
@@ -216,22 +279,87 @@ function AccountActions() {
   return (
     <div className="rail-actions">
       <CartLink />
-      {hasRole('seller') && (
-        <NavLink to="/satici" className="rail-link">
-          Satıcı paneli
-        </NavLink>
-      )}
-      {hasRole('admin') && (
-        <NavLink to="/admin" className="rail-link">
-          Admin
-        </NavLink>
-      )}
-      <NavLink to="/hesabim" className="rail-link">
-        {user.name}
-      </NavLink>
-      <button type="button" className="rail-button" onClick={logout}>
-        Çıkış
+      <AccountMenu user={user} hasRole={hasRole} logout={logout} />
+    </div>
+  )
+}
+
+// Hesabım açılır menüsü. Dışarı tıklamak, Esc ya da bir bağlantıya gitmek menüyü kapatır.
+function AccountMenu({ user, hasRole, logout }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef(null)
+  const { pathname } = useLocation()
+  const [openedAt, setOpenedAt] = useState(pathname)
+
+  // Sayfa değişince menü kapanır (render sırasında, efekt gerekmeden).
+  if (open && openedAt !== pathname) {
+    setOpen(false)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (e) => {
+      if (!rootRef.current?.contains(e.target)) setOpen(false)
+    }
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      rootRef.current?.querySelector('button')?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const toggle = () => {
+    setOpenedAt(pathname)
+    setOpen((value) => !value)
+  }
+  const firstName = user.name.split(' ')[0]
+
+  return (
+    <div className="account-menu" ref={rootRef}>
+      <button
+        type="button"
+        className="rail-link account-menu-button"
+        aria-label={`Hesabım, ${user.name}`}
+        aria-expanded={open}
+        aria-controls="account-menu-list"
+        onClick={toggle}
+      >
+        <UserIcon />
+        <span className="account-menu-name">{firstName}</span>
+        <ChevronDown />
       </button>
+      {open && (
+        <div id="account-menu-list" className="account-menu-list">
+          <p className="account-menu-user">{user.name}</p>
+          <ul>
+            <li>
+              <Link to="/hesabim">Hesabım</Link>
+            </li>
+            <li>
+              <Link to="/hesabim/siparisler">Siparişlerim</Link>
+            </li>
+            {hasRole('seller') && (
+              <li>
+                <Link to="/satici">Satıcı paneli</Link>
+              </li>
+            )}
+            {hasRole('admin') && (
+              <li>
+                <Link to="/admin">Yönetim paneli</Link>
+              </li>
+            )}
+          </ul>
+          <button type="button" className="account-menu-logout" onClick={logout}>
+            Çıkış yap
+          </button>
+        </div>
+      )}
     </div>
   )
 }
