@@ -50,6 +50,14 @@ public class SellerService implements SellerApi {
 
     @Override
     @Transactional(readOnly = true)
+    public List<StoreResponse> findApprovedStores() {
+        return sellerRepository.findAllByStatusOrderByStoreNameAsc(SellerStatus.APPROVED).stream()
+                .map(StoreResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<StoreSummary> findStore(UUID sellerId) {
         return sellerRepository.findById(sellerId)
                 .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial()));

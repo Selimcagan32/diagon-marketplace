@@ -33,6 +33,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @EntityGraph(attributePaths = "subOrders")
     List<Order> findTop5ByOrderByCreatedAtDesc();
 
+    /** Yönetim panelindeki sipariş listesi, bir durumdakiler; sıralama Pageable ile verilir. */
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+
     interface OrderTotals {
         long getCount();
 

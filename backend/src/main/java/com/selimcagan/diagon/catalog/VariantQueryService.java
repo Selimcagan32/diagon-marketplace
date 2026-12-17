@@ -38,6 +38,14 @@ public class VariantQueryService implements CatalogApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> countActiveProductsBySeller() {
+        return productRepository.countActiveBySeller().stream()
+                .collect(Collectors.toMap(ProductRepository.SellerProductCount::getSellerId,
+                        ProductRepository.SellerProductCount::getCount));
+    }
+
+    @Override
     public Set<UUID> findCategoryWithDescendants(UUID categoryId) {
         return categoryService.withDescendants(categoryId);
     }

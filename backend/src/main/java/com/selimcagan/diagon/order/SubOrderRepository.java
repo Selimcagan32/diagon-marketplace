@@ -57,6 +57,21 @@ public interface SubOrderRepository extends JpaRepository<SubOrder, UUID> {
             """, nativeQuery = true)
     List<ProductSales> findBestSellingProducts(@Param("limit") int limit);
 
+    /** Satıcı başına ödenmiş alt sipariş sayısı ve tutarı (satıcının cirosu). */
+    @Query("""
+            select s.sellerId as sellerId, count(s) as orders, sum(s.subtotal) as revenue
+            from SubOrder s where s.status in :statuses group by s.sellerId
+            """)
+    List<SellerSales> sumBySellerAndStatusIn(@Param("statuses") Collection<OrderStatus> statuses);
+
+    interface SellerSales {
+        UUID getSellerId();
+
+        long getOrders();
+
+        BigDecimal getRevenue();
+    }
+
     interface ProductSales {
         UUID getProductId();
 

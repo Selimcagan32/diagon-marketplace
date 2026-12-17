@@ -39,4 +39,7 @@ public interface CatalogApi {
 
     /** Satışta olan (aktif) ürün sayısı; yönetim panelindeki genel bakış için. */
     long countActiveProducts();
+
+    /** Satıcı başına satıştaki ürün sayısı; ürünü olmayan satıcı sonuçta yer almaz. */
+    Map<UUID, Long> countActiveProductsBySeller();
 }
