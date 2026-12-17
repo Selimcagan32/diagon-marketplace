@@ -2,6 +2,7 @@ package com.selimcagan.diagon.seller;
 
 import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
+import com.selimcagan.diagon.common.security.CurrentUser;
 import com.selimcagan.diagon.identity.UserRoleApi;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Satıcı başvurusu iş kuralları: kullanıcı başvurur, admin onaylar ya da reddeder.
@@ -68,7 +70,8 @@ public class SellerService implements SellerApi {
      * Bekleyen ya da onaylanmış başvurusu olan kullanıcı tekrar başvuramaz (Seller.reapply kontrol eder).
      */
     @Transactional
-    public SellerResponse apply(UUID userId, SellerApplicationRequest request) {
+    public SellerResponse apply(CurrentUser user, SellerApplicationRequest request) {
+        UUID userId = user.id();
         // "Koçtaş" ile "Koctas" farklı adlardır ama aynı adrese düşer; ikisi de alınmış sayılır.
         if (sellerRepository.existsByStoreNameIgnoreCaseAndIdNot(request.storeName(), userId)
                 || sellerRepository.existsBySlugAndIdNot(Seller.slugOf(request.storeName()), userId)) {
@@ -81,6 +84,7 @@ public class SellerService implements SellerApi {
                     return existing;
                 })
                 .orElseGet(() -> new Seller(userId, request.storeName(), request.description(), request.phone()));
+        seller.recordApplicant(fullName(user), user.email());
 
         try {
             // Hemen yazılır ki benzersizlik ihlali burada yakalanıp anlamlı bir hataya çevrilebilsin.
@@ -155,5 +159,13 @@ public class SellerService implements SellerApi {
 
     private static BusinessException storeNameTaken() {
         return new BusinessException("STORE_NAME_TAKEN", "Bu mağaza adı kullanılıyor");
+    }
+
+    /** Token'daki ad ve soyad; ikisi de yoksa null. */
+    private static String fullName(CurrentUser user) {
+        String name = Stream.of(user.firstName(), user.lastName())
+                .filter(part -> part != null && !part.isBlank())
+                .collect(Collectors.joining(" "));
+        return name.isEmpty() ? null : name;
     }
 }

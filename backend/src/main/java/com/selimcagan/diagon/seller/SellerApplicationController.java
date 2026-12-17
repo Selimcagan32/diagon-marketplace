@@ -30,7 +30,7 @@ public class SellerApplicationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<SellerResponse> apply(@AuthenticationPrincipal Jwt jwt,
                                              @Valid @RequestBody SellerApplicationRequest request) {
-        return ApiResponse.ok(sellerService.apply(CurrentUser.from(jwt).id(), request));
+        return ApiResponse.ok(sellerService.apply(CurrentUser.from(jwt), request));
     }
 
     @GetMapping("/me")
