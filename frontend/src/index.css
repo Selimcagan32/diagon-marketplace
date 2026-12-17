@@ -3863,3 +3863,147 @@ textarea[aria-invalid='true'] {
 .agreement-text section:first-child h3 {
   margin-top: 0;
 }
+
+/* ---------- Ana sayfa: kısayollar, mağazalar, markalar ---------- */
+
+.category-shortcuts ul,
+.store-cards,
+.brand-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.category-shortcuts {
+  margin-top: 2rem;
+}
+
+.category-shortcuts ul {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.category-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.category-shortcut-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.category-shortcut-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 200ms var(--ease);
+}
+
+.category-shortcut:hover .category-shortcut-image img {
+  transform: scale(1.05);
+}
+
+.category-shortcut:hover .category-shortcut-name {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 3px;
+}
+
+.store-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.store-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-card);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 160ms var(--ease);
+}
+
+.store-card:hover {
+  border-color: var(--ink);
+}
+
+.store-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.store-card-name {
+  font-weight: 600;
+}
+
+.store-card-meta {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.brand-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.brand-chip {
+  display: flex;
+  flex-direction: column;
+  min-width: 8rem;
+  padding: 0.75rem 1.125rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 160ms var(--ease);
+}
+
+.brand-chip:hover {
+  border-color: var(--ink);
+}
+
+.brand-chip-name {
+  font-weight: 700;
+}
+
+.brand-chip-count {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+  .category-shortcuts ul {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scroll-snap-type: x mandatory;
+  }
+
+  .category-shortcuts li {
+    flex: 0 0 5.5rem;
+    scroll-snap-align: start;
+  }
+
+  .category-shortcut {
+    font-size: var(--text-sm);
+  }
+}
