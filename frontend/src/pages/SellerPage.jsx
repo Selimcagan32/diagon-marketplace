@@ -1,7 +1,8 @@
 import { PanelLayout } from '../components/PanelLayout'
 
 const LINKS = [
-  { to: '/satici', label: 'Siparişler', end: true },
+  { to: '/satici', label: 'Genel bakış', end: true },
+  { to: '/satici/siparisler', label: 'Siparişler' },
   { to: '/satici/urunler', label: 'Ürünler' },
 ]
 
