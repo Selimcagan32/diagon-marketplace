@@ -3047,6 +3047,69 @@ textarea[aria-invalid='true'] {
   margin-top: 2rem;
 }
 
+/* Ürün formu: görsel adresi önizlemeyle, özellikler anahtar-değer satırlarıyla. */
+.seller-form .form-grid + .form-grid,
+.seller-block .form-grid + .form-grid {
+  margin-top: 1.25rem;
+}
+
+.product-image-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.product-image-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-image-preview {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  background: var(--ground);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+}
+
+.attribute-rows {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.attribute-rows legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.attribute-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.attribute-row-remove {
+  margin-top: 2rem;
+}
+
+@media (max-width: 560px) {
+  .attribute-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .attribute-row-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
 .variant-editors {
   list-style: none;
   margin: 0 0 1.25rem;

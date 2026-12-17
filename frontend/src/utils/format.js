@@ -55,7 +55,7 @@ export function formatOrderNumber(id) {
 }
 
 // Özellik anahtarları ASCII ve camelCase tutulur; bilinenler Türkçe etiketle gösterilir.
-const ATTRIBUTE_LABELS = {
+export const ATTRIBUTE_LABELS = {
   adet: 'Adet',
   agirlik: 'Ağırlık',
   aski: 'Askı',
