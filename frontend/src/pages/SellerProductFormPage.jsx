@@ -163,7 +163,8 @@ export function SellerProductEditPage() {
   const { status, data: product, error, errorStatus, retry } = useResource(`/seller/products/${id}`)
   useDocumentTitle('Ürünü düzenle · Satıcı paneli')
 
-  if (status === 'error' && errorStatus === 404) return <NotFoundPage />
+  if (status === 'error' && errorStatus === 404)
+    return <NotFoundPage title="Ürün bulunamadı" message="Bu ürün mağazanıza ait değil ya da silinmiş." />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
   if (status === 'loading') return <p className="notice">Yükleniyor…</p>
 

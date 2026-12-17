@@ -40,7 +40,13 @@ export function ProductPage() {
   const state = result.key === key ? result : { status: 'loading' }
   useDocumentTitle(state.status === 'ready' ? state.product.name : undefined)
 
-  if (state.status === 'missing') return <NotFoundPage />
+  if (state.status === 'missing')
+    return (
+      <NotFoundPage
+        title="Ürün bulunamadı"
+        message="Bu ürün satıştan kaldırılmış ya da adresi değişmiş olabilir. Benzer ürünleri arayabilirsiniz."
+      />
+    )
   if (state.status === 'error') return <ErrorState message={state.error} onRetry={() => setAttempt((n) => n + 1)} />
   if (state.status === 'loading') return <ProductSkeleton />
 

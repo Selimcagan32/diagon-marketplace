@@ -19,7 +19,8 @@ export function OrderDetailPage() {
   useDocumentTitle(status === 'ready' ? `Sipariş ${formatOrderNumber(order.id)}` : undefined)
 
   // Başkasının siparişi de 404 döner; ikisi de "bulunamadı" sayfasıyla gösterilir.
-  if (status === 'error' && errorStatus === 404) return <NotFoundPage />
+  if (status === 'error' && errorStatus === 404)
+    return <NotFoundPage title="Sipariş bulunamadı" message="Bu sipariş size ait değil ya da adresi yanlış." />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
 
   return (

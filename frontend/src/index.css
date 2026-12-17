@@ -1800,6 +1800,71 @@ select:hover {
   color: var(--danger);
 }
 
+/* Sayfanın yerini alan durum ekranı (404, erişim yok): ortada, arama kutusu ve düğmelerle. */
+.page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin: 4rem auto 5rem;
+  text-align: center;
+}
+
+.page-state-kicker {
+  font-family: var(--font-plate);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.page-state-title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.page-state-message {
+  color: var(--ink-muted);
+}
+
+.page-state-search {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 26rem;
+  margin-top: 0.75rem;
+}
+
+.page-state-search input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-sm);
+}
+
+.page-state-search .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.page-state-search svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.page-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 /* ---------- Hesap ---------- */
 
 .details {
@@ -4017,17 +4082,6 @@ a.stat-note {
 }
 
 /* ---------- Erişim yok ---------- */
-
-.access-denied {
-  margin: 3rem auto;
-}
-
-.state-box-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
 
 /* ---------- Ürün sayfası: teslimat kutusu ---------- */
 

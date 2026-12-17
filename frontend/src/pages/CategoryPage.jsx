@@ -31,7 +31,13 @@ export function CategoryPage() {
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />
 
   const category = bySlug.get(slug)
-  if (!category) return <NotFoundPage />
+  if (!category)
+    return (
+      <NotFoundPage
+        title="Kategori bulunamadı"
+        message="Bu kategori kaldırılmış ya da adresi değişmiş olabilir. Aradığınız ürünü arama kutusundan bulabilirsiniz."
+      />
+    )
 
   const path = pathOf(category.id)
   const parent = category.parentId ? byId.get(category.parentId) : null

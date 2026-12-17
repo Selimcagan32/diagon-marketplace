@@ -26,7 +26,13 @@ export function StorePage() {
   const { status, data: store, error, errorStatus, retry } = useResource(`/stores/${encodeURIComponent(slug)}`)
   useDocumentTitle(status === 'ready' ? `${store.storeName} mağazası` : undefined)
 
-  if (status === 'error' && errorStatus === 404) return <NotFoundPage />
+  if (status === 'error' && errorStatus === 404)
+    return (
+      <NotFoundPage
+        title="Mağaza bulunamadı"
+        message="Bu mağaza kapanmış ya da adresi değişmiş olabilir. Aradığınız ürünü arama kutusundan bulabilirsiniz."
+      />
+    )
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
   if (status === 'loading') return <div className="store-hero store-hero-skeleton" aria-busy="true" />
 
