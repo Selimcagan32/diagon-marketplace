@@ -2,8 +2,9 @@ import { Link, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { ChevronLeft, ChevronRight } from '../components/Icons'
+import { ChevronRight } from '../components/Icons'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { Pagination } from '../components/Pagination'
 import { formatDateTime, formatOrderNumber, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -72,29 +73,7 @@ export function OrdersPage() {
               </li>
             ))}
           </ul>
-          {data.totalPages > 1 && (
-            <nav className="pagination" aria-label="Sayfalar">
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page === 0}
-                onClick={() => goTo(page - 1)}
-              >
-                <ChevronLeft /> Önceki
-              </button>
-              <span className="pagination-status">
-                Sayfa {page + 1} / {data.totalPages}
-              </span>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => goTo(page + 1)}
-              >
-                Sonraki <ChevronRight />
-              </button>
-            </nav>
-          )}
+          <Pagination page={page} totalPages={data.totalPages} onChange={goTo} />
         </>
       )}
     </>

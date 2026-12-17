@@ -2,6 +2,7 @@
   /* Marka paleti */
   --ink: #1b1f3b;
   --gold: #e0a526;
+  --gold-hover: #eab441;
   --ground: #ffffff;
 
   /* Mürekkepten türetilen yardımcı tonlar */
@@ -117,7 +118,7 @@ img {
 
 .rail {
   background: var(--ink);
-  color: #ffffff;
+  color: var(--ground);
 }
 
 .rail-inner {
@@ -180,7 +181,7 @@ img {
 }
 
 .rail-nav > ul > li > a:hover {
-  color: #ffffff;
+  color: var(--ground);
 }
 
 .rail-nav > ul > li > a::after {
@@ -197,7 +198,7 @@ img {
 }
 
 .rail-nav > ul > li > a.active {
-  color: #ffffff;
+  color: var(--ground);
 }
 
 .rail-nav > ul > li > a.active::after {
@@ -268,7 +269,7 @@ img {
 
 .rail-link:hover,
 .rail-link.active {
-  color: #ffffff;
+  color: var(--ground);
   text-decoration: underline;
   text-decoration-color: var(--gold);
   text-decoration-thickness: 2px;
@@ -281,7 +282,7 @@ img {
   border: 1px solid rgb(255 255 255 / 0.5);
   border-radius: var(--radius);
   background: transparent;
-  color: #ffffff;
+  color: var(--ground);
   cursor: pointer;
   transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
 }
@@ -300,7 +301,7 @@ img {
 }
 
 .rail-button:hover {
-  border-color: #ffffff;
+  border-color: var(--ground);
   background: rgb(255 255 255 / 0.08);
 }
 
@@ -311,8 +312,8 @@ img {
 }
 
 .rail-button-solid:hover {
-  background: #eab441;
-  border-color: #eab441;
+  background: var(--gold-hover);
+  border-color: var(--gold-hover);
 }
 
 /* En üstteki ince bağlantı satırı. */
@@ -357,7 +358,7 @@ img {
 }
 
 .rail-top-address strong {
-  color: #ffffff;
+  color: var(--ground);
   font-weight: 600;
 }
 
@@ -381,7 +382,7 @@ img {
 }
 
 .rail-top-links a:hover {
-  color: #ffffff;
+  color: var(--ground);
   text-decoration: underline;
   text-decoration-color: var(--gold);
 }
@@ -413,7 +414,7 @@ img {
   z-index: 30;
   min-width: 13rem;
   padding: 0.5rem;
-  background: #ffffff;
+  background: var(--ground);
   color: var(--ink);
   border: 1px solid var(--seam);
   border-radius: var(--radius-card);
@@ -539,7 +540,7 @@ img {
 .site-footer {
   margin-top: 4rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--ground);
 }
 
 .footer-inner {
@@ -587,7 +588,7 @@ img {
 }
 
 .footer-column a:hover {
-  color: #fff;
+  color: var(--ground);
   text-decoration: underline;
   text-decoration-color: var(--gold);
 }
@@ -773,7 +774,7 @@ img {
   gap: 2rem;
   min-height: 20rem;
   padding: 2.5rem 3rem;
-  color: #ffffff;
+  color: var(--ground);
   background: var(--ink);
   border-radius: var(--radius-card);
   outline: 1px solid rgb(255 255 255 / 0.7);
@@ -791,7 +792,7 @@ img {
 
 .campaign-title {
   margin-top: 0.5rem;
-  color: #ffffff;
+  color: var(--ground);
   font-family: var(--font-plate);
   font-weight: 600;
   font-size: 2.75rem;
@@ -824,11 +825,11 @@ img {
 }
 
 .campaign-cta:hover {
-  background: #ebb846;
+  background: var(--gold-hover);
 }
 
 .campaign-cta:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--ground);
   outline-offset: 2px;
 }
 
@@ -1030,7 +1031,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #fff;
+  background: var(--ground);
 }
 
 .image-slot-detail {
@@ -1501,7 +1502,7 @@ select:hover {
 
 .button-secondary:hover:not(:disabled) {
   background: var(--ink);
-  color: #ffffff;
+  color: var(--ground);
 }
 
 /* Sayfadaki tek birincil eylem (Sepete ekle); altın her zaman mürekkep yazıyla. */
@@ -1512,8 +1513,8 @@ select:hover {
 }
 
 .button-primary:hover:not(:disabled) {
-  background: #eab441;
-  border-color: #eab441;
+  background: var(--gold-hover);
+  border-color: var(--gold-hover);
 }
 
 .button-primary:disabled {
@@ -2049,7 +2050,7 @@ select:hover {
     z-index: 20;
     align-items: center;
     padding: 0.625rem var(--page-pad);
-    background: #fff;
+    background: var(--ground);
     border-top: 1px solid var(--seam);
     box-shadow: 0 -4px 16px rgba(27, 31, 59, 0.08);
   }
@@ -2416,7 +2417,7 @@ select:hover {
 .checkout-step.is-done .checkout-step-number {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--ground);
 }
 
 .checkout-step.is-current .checkout-step-number {
@@ -2759,7 +2760,7 @@ a.order-line-name:hover {
   font-weight: 700;
   font-style: italic;
   letter-spacing: 0.02em;
-  color: #fff;
+  color: var(--ground);
   background: var(--ink);
 }
 
@@ -2912,7 +2913,7 @@ a.order-line-name:hover {
 
 .status-shipped {
   background: var(--ink);
-  color: #ffffff;
+  color: var(--ground);
 }
 
 .status-delivered {
@@ -3625,7 +3626,7 @@ textarea[aria-invalid='true'] {
     max-height: 85vh;
     padding: 0 1.25rem;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
-    background: #fff;
+    background: var(--ground);
     box-shadow: 0 -12px 40px rgb(27 31 59 / 0.2);
     animation: sheet-up 200ms var(--ease);
   }
@@ -4069,7 +4070,7 @@ a.stat-note {
   padding: 0.1rem 0.4rem;
   border-radius: var(--radius-sm);
   background: var(--ink);
-  color: #fff;
+  color: var(--ground);
   font-size: 0.7rem;
   font-weight: 600;
   vertical-align: middle;
@@ -4169,7 +4170,7 @@ a.stat-note {
 .button-danger {
   background: #b3261e;
   border-color: #b3261e;
-  color: #ffffff;
+  color: var(--ground);
 }
 
 .button-danger:hover:not(:disabled) {
@@ -4236,7 +4237,7 @@ a.stat-note {
   grid-template-columns: 1fr auto;
   gap: 0.75rem;
   padding: 1rem;
-  background: #fff;
+  background: var(--ground);
   border: 1px solid var(--seam);
   border-top: 4px solid var(--gold);
   border-radius: var(--radius-card);
@@ -4565,7 +4566,7 @@ a.stat-note {
   padding: 0 0.375rem;
   border-radius: 999px;
   font-size: 0.75rem;
-  color: #fff;
+  color: var(--ground);
   background: var(--ink);
 }
 
@@ -4581,7 +4582,7 @@ a.stat-note {
   align-items: center;
   justify-content: space-between;
   padding: 1rem 0 0.75rem;
-  background: #fff;
+  background: var(--ground);
   border-bottom: 1px solid var(--seam);
 }
 
@@ -4610,7 +4611,7 @@ a.stat-note {
   position: sticky;
   bottom: 0;
   padding: 0.75rem 0 1rem;
-  background: #fff;
+  background: var(--ground);
   border-top: 1px solid var(--seam);
 }
 
@@ -4674,7 +4675,7 @@ body.sheet-open {
   list-style: none;
   border: 1px solid var(--seam);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--ground);
   box-shadow: 0 12px 32px rgb(27 31 59 / 0.15);
 }
 

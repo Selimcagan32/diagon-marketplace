@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { ErrorState } from '../components/ErrorState'
-import { ChevronLeft, ChevronRight } from '../components/Icons'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { Pagination } from '../components/Pagination'
 import { TableSkeleton } from '../components/Skeletons'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -90,29 +90,11 @@ export function SellerOrdersPage() {
               ))}
             </table>
           </div>
-          {data.totalPages > 1 && (
-            <nav className="pagination" aria-label="Sayfalar">
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page === 0}
-                onClick={() => update({ sayfa: page === 1 ? null : String(page) })}
-              >
-                <ChevronLeft /> Önceki
-              </button>
-              <span className="pagination-status">
-                Sayfa {page + 1} / {data.totalPages}
-              </span>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => update({ sayfa: String(page + 2) })}
-              >
-                Sonraki <ChevronRight />
-              </button>
-            </nav>
-          )}
+          <Pagination
+            page={page}
+            totalPages={data.totalPages}
+            onChange={(next) => update({ sayfa: next === 0 ? null : String(next + 1) })}
+          />
         </>
       )}
     </section>
