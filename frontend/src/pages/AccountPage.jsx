@@ -8,7 +8,7 @@ import { useDocumentTitle } from '../utils/useDocumentTitle'
 const ROLE_LABELS = {
   customer: 'Müşteri',
   seller: 'Satıcı',
-  admin: 'Admin',
+  admin: 'Yönetici',
 }
 
 export function AccountPage() {

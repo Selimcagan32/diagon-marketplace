@@ -3331,3 +3331,16 @@ textarea[aria-invalid='true'] {
   background: #8c1d18;
   border-color: #8c1d18;
 }
+
+/* ---------- Erişim yok ---------- */
+
+.access-denied {
+  margin: 3rem auto;
+}
+
+.state-box-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

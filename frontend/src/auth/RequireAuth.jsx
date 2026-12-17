@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from './useAuth'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -19,13 +19,43 @@ export function RequireAuth({ role, children }) {
   }
 
   if (role && !hasRole(role)) {
-    return (
-      <section>
-        <h1>Erişim yok</h1>
-        <p>Bu sayfayı görmek için gerekli yetkiniz yok.</p>
-      </section>
-    )
+    return <AccessDenied role={role} hasRole={hasRole} />
   }
 
   return children
+}
+
+// Yetkisiz sayfa: kullanıcıyı rolüne uygun yere yönlendiren düğmelerle.
+function AccessDenied({ role, hasRole }) {
+  const wantsSeller = role === 'seller'
+  return (
+    <section className="state-box access-denied" aria-labelledby="access-denied-title">
+      <h1 id="access-denied-title">Erişim yok</h1>
+      <p>
+        {wantsSeller
+          ? 'Satıcı paneli yalnızca onaylı satıcılara açık.'
+          : 'Bu sayfayı görmek için gerekli yetkiniz yok.'}
+      </p>
+      <div className="state-box-actions">
+        {hasRole('admin') && (
+          <Link to="/admin" className="button button-primary">
+            Yönetim paneline dön
+          </Link>
+        )}
+        {!hasRole('admin') && hasRole('seller') && (
+          <Link to="/satici" className="button button-primary">
+            Satıcı paneline git
+          </Link>
+        )}
+        {wantsSeller && !hasRole('admin') && (
+          <Link to="/hesabim" className="button button-primary">
+            Satıcı başvurusu yap
+          </Link>
+        )}
+        <Link to="/" className="button button-secondary">
+          Ana sayfaya dön
+        </Link>
+      </div>
+    </section>
+  )
 }
