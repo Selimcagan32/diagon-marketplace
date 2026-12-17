@@ -140,8 +140,12 @@ export function formatAttributeName(key) {
   return text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1)
 }
 
+const numberFormatter = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 })
+
 export function formatAttributeValue(value) {
-  if (Array.isArray(value)) return value.join(', ')
+  if (Array.isArray(value)) return value.map(formatAttributeValue).join(', ')
   if (typeof value === 'boolean') return value ? 'Var' : 'Yok'
+  // Sayılar Türkçe yazılır: 6.9 → 6,9; 1200 → 1.200
+  if (typeof value === 'number') return numberFormatter.format(value)
   return String(value)
 }
