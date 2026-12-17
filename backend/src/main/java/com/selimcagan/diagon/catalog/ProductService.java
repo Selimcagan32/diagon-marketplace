@@ -171,7 +171,7 @@ public class ProductService {
     /** Ürün ve varyantları tek seferde kaydedilir (cascade); biri hata verirse hiçbiri yazılmaz. */
     @Transactional
     public ProductResponse create(UUID sellerId, ProductCreateRequest request) {
-        categoryService.requireExists(request.categoryId());
+        categoryService.requireLeaf(request.categoryId());
         Product product = new Product(sellerId, request.categoryId(), request.name(),
                 request.description(), request.attributes(), request.imageUrl());
         for (VariantRequest variant : request.variants()) {
@@ -187,7 +187,7 @@ public class ProductService {
     @Transactional
     public ProductResponse update(UUID sellerId, UUID productId, ProductUpdateRequest request) {
         Product product = findOwned(sellerId, productId);
-        categoryService.requireExists(request.categoryId());
+        categoryService.requireLeaf(request.categoryId());
         product.update(request.categoryId(), request.name(), request.description(),
                 request.attributes(), request.imageUrl(), request.active());
         flush();

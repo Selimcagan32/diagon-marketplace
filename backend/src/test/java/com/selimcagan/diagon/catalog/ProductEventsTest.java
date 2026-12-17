@@ -44,7 +44,11 @@ class ProductEventsTest {
 
     @BeforeEach
     void createProduct() {
-        categoryId = jdbcTemplate.queryForObject("SELECT id FROM catalog.categories ORDER BY id LIMIT 1", UUID.class);
+        categoryId = jdbcTemplate.queryForObject("""
+                SELECT id FROM catalog.categories c
+                WHERE NOT EXISTS (SELECT 1 FROM catalog.categories child WHERE child.parent_id = c.id)
+                ORDER BY id LIMIT 1
+                """, UUID.class);
         productId = productService.create(sellerId, new ProductCreateRequest(categoryId, "Olay Deneme Kupası",
                 "Seramik kupa", Map.of("malzeme", "seramik"), "/images/products/kupa.webp",
                 List.of(new VariantRequest("EVT-" + UUID.randomUUID().toString().substring(0, 8), "Beyaz",

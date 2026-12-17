@@ -117,6 +117,17 @@ public class CategoryService {
     }
 
     /**
+     * Ürün sadece en alttaki kategoriye eklenir: "Elektronik" değil "Elektronik › Telefon".
+     * Üst kategori sayfası alt kategorilerin ürünlerini zaten gösterir.
+     */
+    public void requireLeaf(UUID categoryId) {
+        requireExists(categoryId);
+        if (categoryRepository.existsByParentId(categoryId)) {
+            throw new BusinessException("CATEGORY_NOT_LEAF", "Ürün için bir alt kategori seçin");
+        }
+    }
+
+    /**
      * Verilen kategorilerin ve üst kategorilerinin adları, tekrarsız: [Roman, Kitap].
      * Arama indeksi bu adları tutar; "kitap" araması alt kategorideki ürünleri de bulur.
      * Bilinmeyen kimlik atlanır.

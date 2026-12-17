@@ -16,7 +16,8 @@ import java.util.Map;
 public record VariantRequest(
         @NotBlank(message = "SKU boş olamaz")
         @Size(max = 64, message = "SKU en fazla 64 karakter olabilir")
-        @Pattern(regexp = "^[A-Za-z0-9-]+$", message = "SKU sadece harf, rakam ve tire içerebilir")
+        // Boş SKU yalnızca "boş olamaz" hatasını alsın diye desen boş metni de kabul eder.
+        @Pattern(regexp = "^[A-Za-z0-9-]*$", message = "SKU sadece harf, rakam ve tire içerebilir")
         String sku,
 
         @NotBlank(message = "Varyant adı boş olamaz")
