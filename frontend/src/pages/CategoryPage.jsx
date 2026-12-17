@@ -6,7 +6,7 @@ import { useProducts } from '../catalog/useProducts'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { FilterButton, FilterSheet } from '../components/FilterSheet'
-import { BrandFilter, PriceFilter } from '../components/ListingFilters'
+import { BrandFilter, FilterChips, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
@@ -198,6 +198,8 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
             </label>
           </div>
         </header>
+
+        <FilterChips params={params} onChange={update} onClear={clearFilters} />
 
         {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
         {status === 'error' && <ErrorState message={error} onRetry={retry} />}

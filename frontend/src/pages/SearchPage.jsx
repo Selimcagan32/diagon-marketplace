@@ -5,7 +5,7 @@ import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { FilterButton, FilterSheet } from '../components/FilterSheet'
-import { BrandFilter, PriceFilter } from '../components/ListingFilters'
+import { BrandFilter, FilterChips, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
@@ -208,6 +208,8 @@ function SearchListing({ q, category }) {
             </label>
           </div>
         </header>
+
+        <FilterChips params={params} onChange={update} onClear={clearFilters} />
 
         {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
         {status === 'error' && <ErrorState title="Arama yapılamadı" message={error} onRetry={retry} />}
