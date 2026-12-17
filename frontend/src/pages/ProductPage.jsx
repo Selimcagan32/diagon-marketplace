@@ -11,6 +11,7 @@ import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 export function ProductPage() {
   const { id } = useParams()
@@ -34,6 +35,7 @@ export function ProductPage() {
   }, [key, id])
 
   const state = result.key === key ? result : { status: 'loading' }
+  useDocumentTitle(state.status === 'ready' ? state.product.name : undefined)
 
   if (state.status === 'missing') return <NotFoundPage />
   if (state.status === 'error') return <ErrorState message={state.error} onRetry={() => setAttempt((n) => n + 1)} />

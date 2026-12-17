@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import { AddressBook } from '../components/AddressBook'
 import { SellerApplication } from '../components/SellerApplication'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const ROLE_LABELS = {
   customer: 'Müşteri',
@@ -11,6 +12,7 @@ const ROLE_LABELS = {
 }
 
 export function AccountPage() {
+  useDocumentTitle('Hesabım')
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState(null)
 

@@ -5,6 +5,7 @@ import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { ErrorState } from '../components/ErrorState'
 import { NotFoundPage } from './NotFoundPage'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const EMPTY_VARIANT = { sku: '', name: '', price: '' }
 
@@ -37,6 +38,7 @@ function FieldError({ id, message }) {
 
 // /satici/urunler/yeni: ürün varyantlarıyla eklenir, sonra stok için düzenleme sayfasına geçilir.
 export function SellerProductNewPage() {
+  useDocumentTitle('Yeni ürün · Satıcı paneli')
   const navigate = useNavigate()
   const [details, setDetails] = useState({ categoryId: '', name: '', description: '' })
   const [variants, setVariants] = useState([EMPTY_VARIANT])
@@ -136,6 +138,7 @@ export function SellerProductNewPage() {
 export function SellerProductEditPage() {
   const { id } = useParams()
   const { status, data: product, error, errorStatus, retry } = useResource(`/seller/products/${id}`)
+  useDocumentTitle('Ürünü düzenle · Satıcı paneli')
 
   if (status === 'error' && errorStatus === 404) return <NotFoundPage />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />

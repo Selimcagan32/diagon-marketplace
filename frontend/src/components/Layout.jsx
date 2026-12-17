@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
@@ -9,6 +9,7 @@ import { SearchBox } from './SearchBox'
 export function Layout() {
   return (
     <>
+      <ScrollToTop />
       <a href="#icerik" className="skip-link">
         İçeriğe geç
       </a>
@@ -34,6 +35,19 @@ export function Layout() {
       </footer>
     </>
   )
+}
+
+// Yeni bir sayfaya geçince en üstten başlanır. Geri ve ileri tuşunda (POP) tarayıcı eski konumu
+// kendisi geri getirir. Sadece sorgu değişince (süzgeç, sıralama) kaydırılmaz; sayfalama kendisi kaydırır.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo({ top: 0 })
+  }, [pathname, navigationType])
+
+  return null
 }
 
 // Üst bardaki kategoriler. Fareyle ya da klavyeyle bir kategoriye gelince alt kategorileri açılır;

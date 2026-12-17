@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { ErrorState } from '../components/ErrorState'
 import { formatDateTime } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const STATUSES = [
   { value: 'PENDING', label: 'Bekleyen' },
@@ -13,6 +14,7 @@ const STATUSES = [
 
 // Satıcı başvuruları; ?durum= ile süzülür, varsayılan bekleyenler.
 export function AdminSellersPage() {
+  useDocumentTitle('Satıcı başvuruları · Admin')
   const [params, setParams] = useSearchParams()
   const status = STATUSES.some((s) => s.value === params.get('durum')) ? params.get('durum') : 'PENDING'
   const applications = useResource(`/admin/seller-applications?status=${status}`)

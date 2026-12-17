@@ -8,8 +8,9 @@ import { BrandFilter, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 20
 const MAX_QUERY_LENGTH = 100
 
 const DEFAULT_SORT = 'RELEVANCE'
@@ -26,6 +27,7 @@ const SORT_OPTIONS = [
 export function SearchPage() {
   const [params] = useSearchParams()
   const q = (params.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH)
+  useDocumentTitle(q ? `"${q}" araması` : 'Arama')
   const { status, error, reload, bySlug } = useCategories()
 
   const breadcrumbs = <Breadcrumbs items={[{ label: 'Ana sayfa', to: '/' }, { label: 'Arama' }]} />

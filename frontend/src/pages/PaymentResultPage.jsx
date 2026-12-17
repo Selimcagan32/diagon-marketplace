@@ -4,6 +4,7 @@ import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { formatOrderNumber, formatPrice } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const FAILURE_MESSAGES = {
   CARD_DECLINED: 'Kartınız bankanız tarafından reddedildi.',
@@ -13,6 +14,7 @@ const FAILURE_MESSAGES = {
 // Ödemenin son adımı. Sonuç siparişin güncel durumundan okunur; ödeme sayfasından gelindiyse
 // ödeme cevabı (ret nedeni, kartın son 4 hanesi) de gösterilir.
 export function PaymentResultPage() {
+  useDocumentTitle('Ödeme sonucu')
   const { orderId } = useParams()
   const payment = useLocation().state?.payment ?? null
   const { status, data: order, error, retry } = useResource(`/orders/${orderId}`)

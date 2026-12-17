@@ -5,11 +5,13 @@ import { useCart } from '../cart/useCart'
 import { ErrorState } from '../components/ErrorState'
 import { ImageSlot } from '../components/ImageSlot'
 import { formatPrice } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Backend'deki kalem sınırıyla aynı (CartService.MAX_QUANTITY_PER_ITEM).
 const MAX_QUANTITY_PER_ITEM = 10
 
 export function CartPage() {
+  useDocumentTitle('Sepetim')
   const { status, cart, error, reload } = useCart()
 
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />

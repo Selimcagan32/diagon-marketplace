@@ -18,12 +18,12 @@ import java.util.UUID;
 @Service
 public class BestSellerService {
 
-    static final int SIZE = 8;
+    static final int SIZE = 12;
 
     /** Bundan az ürün satıldıysa bölüm gösterilmez; yarım bir liste hiç olmamasından kötü görünür. */
     static final int MIN_PRODUCTS = 4;
 
-    /** Satıştan kaldırılmış ürünler elendikten sonra 8 ürün kalsın diye fazlası istenir. */
+    /** Satıştan kaldırılmış ürünler elendikten sonra 12 ürün kalsın diye fazlası istenir. */
     private static final int CANDIDATES = SIZE * 2;
 
     private final SubOrderRepository subOrderRepository;
@@ -34,7 +34,7 @@ public class BestSellerService {
         this.catalogApi = catalogApi;
     }
 
-    /** En çok satan en fazla 8 aktif ürün, çoktan aza; 4'ten az ürün satıldıysa boş liste. */
+    /** En çok satan en fazla 12 aktif ürün, çoktan aza; 4'ten az ürün satıldıysa boş liste. */
     @Cacheable(cacheNames = CacheNames.BEST_SELLERS, key = "'home'")
     @Transactional(readOnly = true)
     public List<ProductSummaryResponse> bestSellers() {

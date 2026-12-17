@@ -6,6 +6,7 @@ import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { formatPrice, formatTime } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Backend'deki rezervasyon süresiyle aynı; ödeme en az 1 dakika kalmışsa başlar.
 const RESERVATION_MINUTES = 15
@@ -22,6 +23,7 @@ const TEST_CARDS = [
 const PAYMENT_TIMEOUT_MS = 20_000
 
 export function PaymentPage() {
+  useDocumentTitle('Ödeme')
   const { orderId } = useParams()
   const { status, data: order, error, retry } = useResource(`/orders/${orderId}`)
 

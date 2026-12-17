@@ -26,14 +26,14 @@ class BestSellerServiceTest {
     private final BestSellerService service = new BestSellerService(subOrderRepository, catalogApi);
 
     @Test
-    void returnsAtMostEightInSalesOrder() {
-        List<UUID> ids = ids(12);
+    void returnsAtMostTwelveInSalesOrder() {
+        List<UUID> ids = ids(16);
         when(subOrderRepository.findBestSellingProductIds(anyInt())).thenReturn(ids);
         when(catalogApi.findActiveSummaries(ids)).thenReturn(summaries(ids));
 
         List<ProductSummaryResponse> result = service.bestSellers();
 
-        assertThat(result).extracting(ProductSummaryResponse::id).containsExactlyElementsOf(ids.subList(0, 8));
+        assertThat(result).extracting(ProductSummaryResponse::id).containsExactlyElementsOf(ids.subList(0, 12));
     }
 
     @Test

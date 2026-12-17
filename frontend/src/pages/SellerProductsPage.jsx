@@ -4,9 +4,11 @@ import { useCategories } from '../catalog/useCategories'
 import { ErrorState } from '../components/ErrorState'
 import { ImageSlot } from '../components/ImageSlot'
 import { formatPrice } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // Satıcının bütün ürünleri (satışta olmayanlar dahil).
 export function SellerProductsPage() {
+  useDocumentTitle('Ürünler · Satıcı paneli')
   const { status, data: products, error, retry } = useResource('/seller/products')
   const { byId } = useCategories()
 

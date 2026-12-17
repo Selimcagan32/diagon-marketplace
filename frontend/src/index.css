@@ -29,7 +29,9 @@
   --radius: 8px;
   --radius-card: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --page-width: 1200px;
+  --page-width: 1440px;
+  /* Geniş ekranda kenar boşluğu büyür, dar ekranda küçülür. */
+  --page-pad: clamp(1rem, 3vw, 2.5rem);
 
   font-family: var(--font-ui);
   font-size: 100%;
@@ -120,7 +122,7 @@ img {
 .rail-inner {
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 var(--page-pad);
   min-height: 4rem;
   display: flex;
   align-items: center;
@@ -356,7 +358,7 @@ img {
   width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  padding: 2rem var(--page-pad) 4rem;
 }
 
 .site-footer {
@@ -640,7 +642,7 @@ a.plate:focus-visible {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
   gap: 1.25rem;
   margin: 0;
   padding: 0;
@@ -789,7 +791,7 @@ a.plate:focus-visible {
 
 .listing {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 240px 1fr;
   gap: 2rem;
   align-items: start;
 }
@@ -2406,8 +2408,9 @@ textarea[aria-invalid='true'] {
     padding: 0.5rem 1rem 0;
   }
 
+  /* Logo boş alanı doldurur ama küçülmez; hesap eylemleri sığmazsa alt satıra geçer. */
   .wordmark {
-    flex: 1;
+    flex: 1 0 auto;
   }
 
   .rail-nav,
