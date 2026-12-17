@@ -1011,6 +1011,9 @@ a.plate:focus-visible {
 }
 
 .image-slot-detail {
+  width: 100%;
+  max-width: 480px;
+  justify-self: center;
   border-radius: var(--radius-card);
   overflow: hidden;
 }
@@ -1419,8 +1422,9 @@ select:hover {
 
 .product {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 2.5rem;
+  /* Görseller 480px genişliğinde; ana görsel bundan büyük çizilirse bulanıklaşır. */
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: 3rem;
   align-items: start;
 }
 
