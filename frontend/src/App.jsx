@@ -21,6 +21,7 @@ import { SellerOrdersPage } from './pages/SellerOrdersPage'
 import { SellerPage } from './pages/SellerPage'
 import { SellerProductEditPage, SellerProductNewPage } from './pages/SellerProductFormPage'
 import { SellerProductsPage } from './pages/SellerProductsPage'
+import { StorePage } from './pages/StorePage'
 
 export default function App() {
   const { ready, error } = useAuth()
@@ -34,6 +35,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="kategori/:slug" element={<CategoryPage />} />
         <Route path="urun/:id" element={<ProductPage />} />
+        <Route path="magaza/:slug" element={<StorePage />} />
         <Route path="arama" element={<SearchPage />} />
         <Route path="sepet" element={<CartPage />} />
         <Route
