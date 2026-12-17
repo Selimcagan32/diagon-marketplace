@@ -69,11 +69,26 @@ export function SellerOrdersPage() {
       )}
       {status === 'ready' && data.content.length > 0 && (
         <>
-          <ul className="seller-orders">
-            {data.content.map((subOrder) => (
-              <SubOrderCard key={subOrder.id} subOrder={subOrder} onChanged={retry} />
-            ))}
-          </ul>
+          <div className="admin-table-wrap">
+            <table className="admin-table seller-orders-table">
+              <thead>
+                <tr>
+                  <th scope="col">Sipariş</th>
+                  <th scope="col">Ürünler</th>
+                  <th scope="col" className="numeric">
+                    Size kalan
+                  </th>
+                  <th scope="col">Durum</th>
+                  <th scope="col">
+                    <span className="visually-hidden">İşlem</span>
+                  </th>
+                </tr>
+              </thead>
+              {data.content.map((subOrder) => (
+                <SubOrderRow key={subOrder.id} subOrder={subOrder} onChanged={retry} />
+              ))}
+            </table>
+          </div>
           {data.totalPages > 1 && (
             <nav className="pagination" aria-label="Sayfalar">
               <button
@@ -103,10 +118,20 @@ export function SellerOrdersPage() {
   )
 }
 
-function SubOrderCard({ subOrder, onChanged }) {
+// İlk ürünün adı ve kalanların sayısı: "Mavi Star Jean Pantolon ve 2 ürün daha".
+function itemsSummary(items) {
+  const first = items[0]?.productName ?? ''
+  return items.length > 1 ? `${first} ve ${items.length - 1} ürün daha` : first
+}
+
+// Bir alt sipariş: tabloda tek satır; "Ayrıntı" ile ürünler, adres ve tutarlar altında açılır.
+function SubOrderRow({ subOrder, onChanged }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [open, setOpen] = useState(false)
   const next = NEXT_STEP[subOrder.status]
+  const detailId = `sub-order-${subOrder.id}`
+  const quantity = subOrder.items.reduce((sum, item) => sum + item.quantity, 0)
 
   const advance = () => {
     setBusy(true)
@@ -121,47 +146,69 @@ function SubOrderCard({ subOrder, onChanged }) {
   }
 
   return (
-    <li className="checkout-panel seller-order" aria-busy={busy}>
-      <div className="checkout-panel-head">
-        <h2>
-          Sipariş <span className="tabular">{formatOrderNumber(subOrder.orderId)}</span>
-        </h2>
-        <OrderStatusBadge status={subOrder.status} />
-      </div>
-      <p className="order-head-date">{formatDateTime(subOrder.createdAt)}</p>
-
-      <div className="seller-order-body">
-        <OrderLines items={subOrder.items} />
-        <div className="seller-order-side">
-          <h3>Teslimat adresi</h3>
-          <AddressText address={subOrder.shippingAddress} />
-          <dl className="seller-order-money">
-            <div>
-              <dt>Satış tutarı</dt>
-              <dd>{formatPrice(subOrder.subtotal)}</dd>
+    <tbody className="seller-order-group" aria-busy={busy}>
+      <tr>
+        <td>
+          <span className="mono">{formatOrderNumber(subOrder.orderId)}</span>
+          <span className="admin-table-sub">{formatDateTime(subOrder.createdAt)}</span>
+        </td>
+        <td className="seller-order-items">
+          <span className="seller-order-summary">{itemsSummary(subOrder.items)}</span>
+          <span className="admin-table-sub">{quantity} adet</span>
+        </td>
+        <td className="numeric">{formatPrice(subOrder.sellerPayout)}</td>
+        <td>
+          <OrderStatusBadge status={subOrder.status} />
+        </td>
+        <td className="actions">
+          <div className="seller-order-actions">
+            {next && (
+              <button type="button" className="button button-secondary" disabled={busy} onClick={advance}>
+                {busy ? 'Kaydediliyor…' : next.label}
+              </button>
+            )}
+            <button
+              type="button"
+              className="button-link"
+              aria-expanded={open}
+              aria-controls={detailId}
+              onClick={() => setOpen((value) => !value)}
+            >
+              {open ? 'Ayrıntıyı gizle' : 'Ayrıntı'}
+            </button>
+          </div>
+          {error && (
+            <span className="field-error" role="alert">
+              {error}
+            </span>
+          )}
+        </td>
+      </tr>
+      <tr id={detailId} className="seller-order-detail" hidden={!open}>
+        <td colSpan={5}>
+          <div className="seller-order-body">
+            <OrderLines items={subOrder.items} />
+            <div className="seller-order-side">
+              <h3>Teslimat adresi</h3>
+              <AddressText address={subOrder.shippingAddress} />
+              <dl className="seller-order-money">
+                <div>
+                  <dt>Satış tutarı</dt>
+                  <dd>{formatPrice(subOrder.subtotal)}</dd>
+                </div>
+                <div>
+                  <dt>Komisyon</dt>
+                  <dd>−{formatPrice(subOrder.commissionAmount)}</dd>
+                </div>
+                <div className="seller-order-payout">
+                  <dt>Size kalan</dt>
+                  <dd>{formatPrice(subOrder.sellerPayout)}</dd>
+                </div>
+              </dl>
             </div>
-            <div>
-              <dt>Komisyon</dt>
-              <dd>−{formatPrice(subOrder.commissionAmount)}</dd>
-            </div>
-            <div className="seller-order-payout">
-              <dt>Size kalan</dt>
-              <dd>{formatPrice(subOrder.sellerPayout)}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      {next && (
-        <button type="button" className="button button-secondary" disabled={busy} onClick={advance}>
-          {busy ? 'Kaydediliyor…' : next.label}
-        </button>
-      )}
-    </li>
+          </div>
+        </td>
+      </tr>
+    </tbody>
   )
 }

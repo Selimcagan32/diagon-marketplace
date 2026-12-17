@@ -3174,48 +3174,69 @@ textarea[aria-invalid='true'] {
   font-variant-numeric: tabular-nums;
 }
 
-.seller-product-row {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto 8rem;
-  gap: 1rem;
-  align-items: center;
-  padding: 0.75rem 0.5rem;
-  border-bottom: 1px solid var(--seam);
-  color: var(--ink);
-  text-decoration: none;
-  transition: background-color 180ms var(--ease);
+/* Satıcının ürün tablosunda stok: azalan ve tükenen, ürün sayfasındaki "Son n" gibi kırmızı. */
+.stock-count {
+  font-weight: 600;
 }
 
-.seller-product-row:hover {
-  background: var(--panel);
+.stock-count.is-low,
+.stock-count.is-out {
+  color: var(--danger);
 }
 
-.seller-product-row .image-slot-thumb {
-  width: 56px;
-}
-
-.seller-orders {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.seller-order[aria-busy='true'] {
+/* Satıcının sipariş tablosu: her sipariş bir satır, ayrıntısı altındaki satırda açılır. */
+.seller-orders-table .seller-order-group[aria-busy='true'] {
   opacity: 0.6;
 }
 
-.seller-order h2 .tabular {
-  letter-spacing: 0.04em;
+.seller-orders-table .seller-order-items {
+  max-width: 22rem;
+}
+
+.seller-order-summary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sayı sütunu sağa yaslı; yanındaki durum rozetine yapışmasın. */
+.seller-products-table .numeric,
+.seller-orders-table .numeric {
+  padding-right: 1.5rem;
+}
+
+.seller-order-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.seller-order-actions .button {
+  padding: 0.4rem 0.75rem;
+  font-size: var(--text-sm);
+}
+
+/* Ayrıntı satırı üstündeki siparişin devamıdır; aradaki çizgi kalkar, alttaki kalır. */
+.seller-orders-table tr:has(+ .seller-order-detail:not([hidden])) td {
+  border-bottom: 0;
+}
+
+.seller-orders-table .seller-order-detail td {
+  padding-top: 0;
+  background: none;
+}
+
+.seller-orders-table tbody:last-child tr:last-child td {
+  border-bottom: 0;
 }
 
 .seller-order-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 15rem;
   gap: 1.5rem;
-  margin: 1rem 0;
+  margin: 0.5rem 0 1rem;
 }
 
 .seller-order-side h3 {
@@ -3386,20 +3407,6 @@ textarea[aria-invalid='true'] {
 @media (max-width: 720px) {
   .variant-fields {
     grid-template-columns: 1fr;
-  }
-
-  .seller-product-row {
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-
-  .seller-product-row .status-badge {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .seller-product-row .order-row-total {
-    grid-column: 2;
-    text-align: left;
   }
 }
 
