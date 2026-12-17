@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useResource } from '../api/useResource'
 import { useAuth } from '../auth/useAuth'
 import { useCart } from '../cart/useCart'
 import { ErrorState } from '../components/ErrorState'
-import { TruckIcon } from '../components/Icons'
+import { CartIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
+import { ProductGrid } from '../components/ProductGrid'
 import { formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -212,13 +214,32 @@ function CartItem({ item, onError }) {
 
 function EmptyCart() {
   return (
-    <div className="state-box cart-empty">
-      <h2>Sepetiniz boş</h2>
-      <p>Beğendiğiniz ürünleri sepete ekleyin, burada görünsünler.</p>
-      <Link to="/" className="button button-secondary">
-        Alışverişe başla
-      </Link>
-    </div>
+    <>
+      <div className="cart-empty">
+        <CartIcon aria-hidden="true" className="cart-empty-icon" />
+        <h2>Sepetiniz boş</h2>
+        <p>Beğendiğiniz ürünleri sepete ekleyin, burada görünsünler.</p>
+        <Link to="/" className="button button-primary">
+          Alışverişe başla
+        </Link>
+      </div>
+      <CartBestSellers />
+    </>
+  )
+}
+
+// Boş sepette çok satanlar önerilir; liste boşsa ya da yüklenemezse bölüm görünmez.
+function CartBestSellers() {
+  const { status, data } = useResource('/products/best-sellers')
+  if (status !== 'ready' || data.length === 0) return null
+
+  return (
+    <section className="section" aria-labelledby="cart-best-sellers-title">
+      <h2 id="cart-best-sellers-title" className="section-title">
+        Çok satanlar
+      </h2>
+      <ProductGrid products={data} />
+    </section>
   )
 }
 
