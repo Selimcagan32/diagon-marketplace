@@ -4,7 +4,7 @@ import { CampaignCarousel } from '../components/CampaignCarousel'
 import { ErrorState } from '../components/ErrorState'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 
-const NEWEST_COUNT = 8
+const NEWEST_COUNT = 12
 
 export function HomePage() {
   return (

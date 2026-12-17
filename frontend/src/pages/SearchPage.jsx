@@ -9,7 +9,7 @@ import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 20
 const MAX_QUERY_LENGTH = 100
 
 const DEFAULT_SORT = 'RELEVANCE'

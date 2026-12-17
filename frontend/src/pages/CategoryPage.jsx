@@ -11,7 +11,7 @@ import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
 import { NotFoundPage } from './NotFoundPage'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 20
 
 const SORT_OPTIONS = [
   { value: 'NEWEST', label: 'En yeni' },
