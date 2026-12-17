@@ -50,6 +50,10 @@ public class ProductSearchService {
     private static final int MAX_BRANDS = 30;
     private static final String BRANDS = "brands";
 
+    private static final int MAX_SUGGESTIONS = 10;
+    private static final List<String> SUGGEST_FIELDS = List.of(
+            "name^3", "name.folded^3", "brand^2", "brand.folded^2", "author", "author.folded");
+
     /** Kısa alanlar: yazım hatası toleransı bunlarda uygulanır ("termoss" → termos). */
     private static final List<String> SHORT_FIELDS = List.of(
             "name^3", "name.folded^3",
@@ -127,6 +131,31 @@ public class ProductSearchService {
         int totalPages = (int) ((total + pageSize - 1) / pageSize);
         return new ProductSearchResponse(new PageResponse<>(content, pageNumber, pageSize, total, totalPages),
                 brands(response));
+    }
+
+    /**
+     * Arama kutusu önerileri: yazılırken çağrılır, son kelime yarım olabilir ("kaza" → kazak).
+     * Son kelime ön ek olarak, diğerleri tam kelime olarak aranır (bool_prefix); yalnız ad, marka, yazar.
+     * Kart için mağaza adı gerekmez, okunmaz.
+     */
+    public List<ProductSearchHit> suggest(String text, int size) {
+        int limit = Math.clamp(size, 1, MAX_SUGGESTIONS);
+        Query query = Query.of(q -> q.multiMatch(m -> m
+                .query(text.strip())
+                .fields(SUGGEST_FIELDS)
+                .type(TextQueryType.BoolPrefix)
+                .operator(Operator.And)));
+        try {
+            return client.search(s -> s.index(productIndex.name()).query(query).size(limit), ProductDocument.class)
+                    .hits().hits().stream()
+                    .map(Hit::source)
+                    .filter(Objects::nonNull)
+                    .map(document -> ProductSearchHit.from(document, null))
+                    .toList();
+        } catch (IOException | OpenSearchException e) {
+            throw new ServiceUnavailableException("SEARCH_UNAVAILABLE",
+                    "Arama şu an yapılamıyor, biraz sonra tekrar deneyin", e);
+        }
     }
 
     private Query buildQuery(String text, UUID categoryId) {

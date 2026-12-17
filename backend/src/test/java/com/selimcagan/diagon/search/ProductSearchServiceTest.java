@@ -157,6 +157,16 @@ class ProductSearchServiceTest {
     }
 
     @Test
+    void suggestionsCompleteTheLastWord() {
+        assertThat(searchService.suggest("term", 5)).extracting(ProductSearchHit::name)
+                .containsExactly("Stanley Classic Vakumlu Termos 1,9 L");
+        assertThat(searchService.suggest("mavi tiş", 5)).extracting(ProductSearchHit::name)
+                .containsExactlyInAnyOrder("Mavi 3'lü Bol Kesim Basic Tişört", "Mavi Bisiklet Yaka Tişört");
+        assertThat(searchService.suggest("yuzuk", 5)).extracting(ProductSearchHit::name)
+                .containsExactly("Yüzüklerin Efendisi Üçlemesi");
+    }
+
+    @Test
     void unknownCategoryIsNotFound() {
         assertThatThrownBy(() -> searchService.search("termos", SearchFilters.category(UUID.randomUUID()),
                 SearchSort.RELEVANCE, 0, 20))
