@@ -43,7 +43,7 @@ export function SellerOrdersPage() {
             Siparişler
           </h1>
           <p className="listing-count" aria-live="polite">
-            {status === 'ready' ? `${data.totalElements} alt sipariş` : ' '}
+            {status === 'ready' ? `${data.totalElements} sipariş` : ' '}
           </p>
         </div>
         <label className="sort-control">

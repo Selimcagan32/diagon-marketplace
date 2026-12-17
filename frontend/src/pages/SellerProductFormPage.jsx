@@ -18,11 +18,12 @@ function toPrice(text) {
 }
 
 // Kategori ağacı seçim listesine düzleştirilir: "Elektronik › Telefon". Kök kategorinin adresi de tutulur.
+// Ürün sadece en alttaki kategoriye eklenir; üst kategoriler başlık olarak görünür ama seçilemez.
 function categoryOptions(tree) {
   const options = []
   const visit = (node, prefix, rootSlug) => {
     const label = prefix ? `${prefix} › ${node.name}` : node.name
-    options.push({ id: node.id, label, rootSlug })
+    options.push({ id: node.id, label, rootSlug, leaf: node.children.length === 0 })
     node.children.forEach((child) => visit(child, label, rootSlug))
   }
   tree.forEach((node) => visit(node, '', node.slug))
@@ -278,7 +279,7 @@ function ProductFields({ values, onChange, fieldErrors }) {
         >
           <option value="">Kategori seçin</option>
           {options.map((option) => (
-            <option key={option.id} value={option.id}>
+            <option key={option.id} value={option.id} disabled={!option.leaf}>
               {option.label}
             </option>
           ))}
