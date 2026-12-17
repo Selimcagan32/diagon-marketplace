@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api/client'
+import { ConfirmDialog } from './ConfirmDialog'
 import { formatDateTime } from '../utils/format'
 
 const STATUS_LABELS = { PENDING: 'Bekliyor', APPROVED: 'Onaylandı', REJECTED: 'Reddedildi' }
@@ -48,6 +49,7 @@ export function ApplicationDetails({ application }) {
 // Bekleyen başvuruyu onaylama ya da gerekçeyle reddetme; iş bitince onChanged çağrılır.
 export function ApplicationActions({ application, onChanged }) {
   const [rejecting, setRejecting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -63,7 +65,10 @@ export function ApplicationActions({ application, onChanged }) {
       })
   }
 
-  const approve = () => run(() => api.post(`/admin/seller-applications/${application.id}/approve`))
+  const approve = () => {
+    setConfirming(false)
+    run(() => api.post(`/admin/seller-applications/${application.id}/approve`))
+  }
   const reject = (e) => {
     e.preventDefault()
     run(() => api.post(`/admin/seller-applications/${application.id}/reject`, { reason }))
@@ -100,7 +105,7 @@ export function ApplicationActions({ application, onChanged }) {
           </form>
         ) : (
           <div className="form-actions">
-            <button type="button" className="button button-secondary" disabled={busy} onClick={approve}>
+            <button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirming(true)}>
               {busy ? 'Onaylanıyor…' : 'Onayla'}
             </button>
             <button type="button" className="button-link" disabled={busy} onClick={() => setRejecting(true)}>
@@ -108,6 +113,17 @@ export function ApplicationActions({ application, onChanged }) {
             </button>
           </div>
         ))}
+      <ConfirmDialog
+        open={confirming}
+        title="Başvuru onaylansın mı?"
+        confirmLabel="Onayla"
+        onConfirm={approve}
+        onCancel={() => setConfirming(false)}
+      >
+        <p>
+          <strong>{application.storeName}</strong> mağazası açılır ve başvuran satıcı panelini kullanmaya başlar.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

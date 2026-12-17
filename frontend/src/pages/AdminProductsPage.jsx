@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorState } from '../components/ErrorState'
 import { ImageSlot } from '../components/ImageSlot'
 import { Pagination } from '../components/Pagination'
@@ -123,11 +124,10 @@ function ProductRow({ product }) {
   const [active, setActive] = useState(product.active)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [confirming, setConfirming] = useState(false)
 
   const toggle = () => {
-    if (active && !window.confirm(`"${product.name}" satıştan kaldırılsın mı? Müşteriler ürünü artık göremez.`)) {
-      return
-    }
+    setConfirming(false)
     setBusy(true)
     setError(null)
     api
@@ -157,7 +157,7 @@ function ProductRow({ product }) {
         <span className={`admin-state ${active ? 'is-on' : 'is-off'}`}>{active ? 'Satışta' : 'Kaldırıldı'}</span>
       </td>
       <td className="actions">
-        <button type="button" className="button-link" onClick={toggle} disabled={busy}>
+        <button type="button" className="button-link" onClick={active ? () => setConfirming(true) : toggle} disabled={busy}>
           {active ? 'Satıştan kaldır' : 'Satışa aç'}
         </button>
         {error && (
@@ -165,6 +165,19 @@ function ProductRow({ product }) {
             {error}
           </span>
         )}
+        <ConfirmDialog
+          open={confirming}
+          title="Ürün satıştan kaldırılsın mı?"
+          confirmLabel="Satıştan kaldır"
+          danger
+          onConfirm={toggle}
+          onCancel={() => setConfirming(false)}
+        >
+          <p>
+            <strong>{product.name}</strong> mağazada ve aramada görünmez, sepete eklenemez. İstediğinde yeniden satışa
+            açabilirsin.
+          </p>
+        </ConfirmDialog>
       </td>
     </tr>
   )
