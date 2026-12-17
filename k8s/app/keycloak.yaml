@@ -120,7 +120,22 @@ spec:
             - name: realm
               mountPath: /opt/keycloak/data/import
               readOnly: true
+            - name: theme
+              mountPath: /opt/keycloak/themes/diagon/login
+              readOnly: true
       volumes:
         - name: realm
           configMap:
             name: keycloak-realm
+        - name: theme
+          configMap:
+            name: keycloak-theme
+            items:
+              - key: theme.properties
+                path: theme.properties
+              - key: diagon.css
+                path: resources/css/diagon.css
+              - key: diagon-logo.svg
+                path: resources/img/diagon-logo.svg
+              - key: messages_tr.properties
+                path: messages/messages_tr.properties
