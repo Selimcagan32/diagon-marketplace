@@ -3476,3 +3476,105 @@ textarea[aria-invalid='true'] {
 .stock-note.is-out {
   margin-top: 0.75rem;
 }
+
+/* ---------- Sepete eklendi bildirimi ---------- */
+
+.cart-toast {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 40;
+  width: min(360px, calc(100vw - 2rem));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--seam);
+  border-top: 4px solid var(--gold);
+  border-radius: var(--radius-card);
+  box-shadow: 0 16px 40px rgba(27, 31, 59, 0.18);
+  animation: cart-toast-in 0.2s ease-out;
+}
+
+@keyframes cart-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-toast {
+    animation: none;
+  }
+}
+
+.cart-toast-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 700;
+  color: #1e6b34;
+}
+
+.cart-toast-close {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.cart-toast-close:hover {
+  background: var(--panel);
+}
+
+.cart-toast-item {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.cart-toast-item .image-slot-thumb {
+  width: 56px;
+}
+
+.cart-toast-name {
+  margin: 0;
+  font-weight: 600;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.cart-toast-meta {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-toast-go {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+/* Mobilde bildirim, alttaki sabit sepete ekle çubuğunun hemen üstünde çıkar. */
+@media (max-width: 720px) {
+  .cart-toast {
+    top: auto;
+    bottom: 5.25rem;
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+  }
+}

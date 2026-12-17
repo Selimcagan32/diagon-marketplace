@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { CartToast } from '../components/CartToast'
 import { ErrorState } from '../components/ErrorState'
 import { CartIcon, MinusIcon, PlusIcon, ReturnIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
@@ -126,6 +127,7 @@ function ProductDetail({ product }) {
                 key={variant.id}
                 variantId={variant.id}
                 price={variant.price}
+                toastItem={{ name: product.name, imageUrl: product.imageUrl, variantName: variant.name, price: Number(variant.price) }}
                 soldOut={stock?.status === 'OUT_OF_STOCK'}
                 maxQuantity={stock?.status === 'LOW' ? stock.remaining : MAX_QUANTITY}
               />
@@ -245,16 +247,21 @@ function Recommendations({ productId }) {
 
 // Seçili varyantı seçilen adetle sepete ekler. Varyant değişince (key) durum sıfırlanır.
 // Mobilde adet, fiyat ve düğme ekranın altına sabitlenen bir çubuğa dönüşür; düğme her zaman elin altındadır.
-function AddToCart({ variantId, price, soldOut, maxQuantity }) {
+function AddToCart({ variantId, price, toastItem, soldOut, maxQuantity }) {
   const { addItem } = useCart()
   const [quantity, setQuantity] = useState(1)
   const [state, setState] = useState({ status: 'idle', message: null })
+  const [toast, setToast] = useState(null)
+  const closeToast = useCallback(() => setToast(null), [])
   const max = Math.max(1, maxQuantity)
 
   const add = () => {
     setState({ status: 'saving', message: null })
     addItem(variantId, quantity)
-      .then(() => setState({ status: 'added', message: null }))
+      .then(() => {
+        setState({ status: 'idle', message: null })
+        setToast({ ...toastItem, quantity })
+      })
       .catch((err) => setState({ status: 'error', message: err.message }))
   }
 
@@ -293,14 +300,12 @@ function AddToCart({ variantId, price, soldOut, maxQuantity }) {
           {soldOut ? 'Tükendi' : state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
         </button>
       </div>
-      <p className="add-to-cart-status" role="status">
-        {state.status === 'added' && (
-          <>
-            Sepete eklendi. <Link to="/sepet">Sepete git</Link>
-          </>
-        )}
-        {state.status === 'error' && <span className="text-error">{state.message}</span>}
-      </p>
+      {state.status === 'error' && (
+        <p className="add-to-cart-status text-error" role="alert">
+          {state.message}
+        </p>
+      )}
+      {toast && <CartToast item={toast} onClose={closeToast} />}
     </div>
   )
 }
