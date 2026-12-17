@@ -3348,3 +3348,48 @@ textarea[aria-invalid='true'] {
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* ---------- Ürün sayfası: teslimat kutusu ---------- */
+
+.delivery-box {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-card);
+}
+
+.delivery-box ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.delivery-box li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  font-size: var(--text-sm);
+}
+
+.delivery-box li svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.delivery-sub {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.stock-note {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: #b3261e;
+}
+
+.stock-note.is-out {
+  margin-top: 0.75rem;
+}

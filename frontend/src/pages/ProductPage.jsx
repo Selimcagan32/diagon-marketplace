@@ -6,10 +6,11 @@ import { useCart } from '../cart/useCart'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { CartIcon } from '../components/Icons'
+import { CartIcon, ReturnIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
+import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
 import { storeInitials } from '../utils/store'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -54,6 +55,10 @@ function ProductDetail({ product }) {
   const [selectedId, setSelectedId] = useState(() => cheapestVariant(product.variants)?.id)
   const variant = product.variants.find((v) => v.id === selectedId)
   const path = pathOf(product.categoryId)
+  // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
+  const availability = useResource(`/products/${product.id}/availability`)
+  const stock =
+    availability.status === 'ready' ? availability.data.find((a) => a.variantId === selectedId) : undefined
 
   const attributes = Object.entries({ ...product.attributes, ...(variant?.attributes ?? {}) })
 
@@ -102,7 +107,8 @@ function ProductDetail({ product }) {
                 </fieldset>
               )}
 
-              <AddToCart key={variant.id} variantId={variant.id} />
+              <AddToCart key={variant.id} variantId={variant.id} soldOut={stock?.status === 'OUT_OF_STOCK'} />
+              <DeliveryBox stock={stock} />
               {product.storeName && <SellerBox product={product} />}
 
               <p className="product-sku">
@@ -138,6 +144,40 @@ function ProductDetail({ product }) {
 
       <Recommendations productId={product.id} />
     </>
+  )
+}
+
+// Teslimat kutusu: tahmini teslimat, kargo ve iade bilgisi; stok azsa ya da bittiyse uyarı.
+function DeliveryBox({ stock }) {
+  if (stock?.status === 'OUT_OF_STOCK') {
+    return (
+      <p className="stock-note is-out" role="status">
+        Bu seçenek şu an stokta yok.
+      </p>
+    )
+  }
+  return (
+    <section className="delivery-box" aria-label="Teslimat ve iade">
+      {stock?.status === 'LOW' && <p className="stock-note">Son {stock.remaining} ürün</p>}
+      <ul>
+        <li>
+          <TruckIcon />
+          <span>
+            Tahmini teslimat <strong>{formatDeliveryRange(deliveryRange())}</strong>
+            <span className="delivery-sub">Kargo bedava</span>
+          </span>
+        </li>
+        <li>
+          <ReturnIcon />
+          <span>
+            14 gün içinde ücretsiz iade
+            <span className="delivery-sub">
+              <Link to="/yardim#iade">İade koşulları</Link>
+            </span>
+          </span>
+        </li>
+      </ul>
+    </section>
   )
 }
 
@@ -183,7 +223,7 @@ function Recommendations({ productId }) {
 }
 
 // Seçili varyantı sepete ekler. Varyant değişince (key) durum sıfırlanır.
-function AddToCart({ variantId }) {
+function AddToCart({ variantId, soldOut }) {
   const { addItem } = useCart()
   const [state, setState] = useState({ status: 'idle', message: null })
 
@@ -196,9 +236,14 @@ function AddToCart({ variantId }) {
 
   return (
     <div className="add-to-cart">
-      <button type="button" className="button button-primary" onClick={add} disabled={state.status === 'saving'}>
+      <button
+        type="button"
+        className="button button-primary"
+        onClick={add}
+        disabled={soldOut || state.status === 'saving'}
+      >
         <CartIcon />
-        {state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
+        {soldOut ? 'Tükendi' : state.status === 'saving' ? 'Ekleniyor…' : 'Sepete ekle'}
       </button>
       <p className="add-to-cart-status" role="status">
         {state.status === 'added' && (
