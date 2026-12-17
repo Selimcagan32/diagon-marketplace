@@ -1,26 +1,25 @@
+import { Navigate } from 'react-router'
 import { useResource } from '../api/useResource'
+import { useAuth } from '../auth/useAuth'
 import { AddressBook } from '../components/AddressBook'
 import { ErrorState } from '../components/ErrorState'
 import { PanelLayout } from '../components/PanelLayout'
 import { SellerApplication } from '../components/SellerApplication'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
-const ROLE_LABELS = {
-  customer: 'Müşteri',
-  seller: 'Satıcı',
-  admin: 'Yönetici',
-}
-
 const LINKS = [
   { to: '/hesabim/siparisler', label: 'Siparişlerim' },
   { to: '/hesabim/adresler', label: 'Adreslerim' },
   { to: '/hesabim/bilgiler', label: 'Kullanıcı bilgilerim' },
-  { to: '/hesabim/satici-basvurusu', label: 'Satıcı başvurusu' },
 ]
+const SELLER_APPLICATION_LINK = { to: '/hesabim/satici-basvurusu', label: 'Satıcı başvurusu' }
 
 // Hesabım iskeleti: her bölümün kendi adresi var; /hesabim doğrudan siparişlere gider.
+// Yönetici satıcı olamaz; ona satıcı başvurusu bölümü gösterilmez.
 export function AccountPage() {
-  return <PanelLayout id="account-nav-title" title="Hesabım" links={LINKS} />
+  const { hasRole } = useAuth()
+  const links = hasRole('admin') ? LINKS : [...LINKS, SELLER_APPLICATION_LINK]
+  return <PanelLayout id="account-nav-title" title="Hesabım" links={links} />
 }
 
 export function AddressesPage() {
@@ -41,7 +40,6 @@ export function ProfilePage() {
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
 
   const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ')
-  const roles = profile.roles.map((role) => ROLE_LABELS[role] ?? role)
 
   return (
     <>
@@ -51,8 +49,6 @@ export function ProfilePage() {
         <dd>{fullName || '-'}</dd>
         <dt>E-posta</dt>
         <dd>{profile.email}</dd>
-        <dt>Roller</dt>
-        <dd>{roles.length > 0 ? roles.join(', ') : '-'}</dd>
       </dl>
     </>
   )
@@ -60,6 +56,8 @@ export function ProfilePage() {
 
 export function SellerApplicationPage() {
   useDocumentTitle('Satıcı başvurusu')
+  const { hasRole } = useAuth()
+  if (hasRole('admin')) return <Navigate to="/hesabim" replace />
   return (
     <>
       <h1 className="page-title">Satıcı başvurusu</h1>
