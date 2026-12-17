@@ -70,6 +70,7 @@ const ATTRIBUTE_LABELS = {
   ekranTipi: 'Ekran tipi',
   esneklik: 'Esneklik',
   garanti: 'Garanti',
+  genislik: 'Genişlik',
   guc: 'Güç',
   hacim: 'Hacim',
   hafiza: 'Hafıza',
