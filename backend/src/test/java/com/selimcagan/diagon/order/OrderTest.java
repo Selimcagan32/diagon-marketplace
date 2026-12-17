@@ -32,6 +32,20 @@ class OrderTest {
     }
 
     @Test
+    void previewImagesSkipMissingAndRepeatedOnes() {
+        SubOrder first = order.addSubOrder(UUID.randomUUID(), "Mavi", RATE);
+        first.addItem(UUID.randomUUID(), UUID.randomUUID(), "Jean", "36", "/a.webp", new BigDecimal("10.00"), 1);
+        first.addItem(UUID.randomUUID(), UUID.randomUUID(), "Jean", "38", "/a.webp", new BigDecimal("10.00"), 1);
+        first.addItem(UUID.randomUUID(), UUID.randomUUID(), "Kemer", "Tek", null, new BigDecimal("10.00"), 1);
+        SubOrder second = order.addSubOrder(UUID.randomUUID(), "Penti", RATE);
+        second.addItem(UUID.randomUUID(), UUID.randomUUID(), "Çorap", "Tek", "/b.webp", new BigDecimal("10.00"), 1);
+        second.addItem(UUID.randomUUID(), UUID.randomUUID(), "Boxer", "M", "/c.webp", new BigDecimal("10.00"), 1);
+
+        assertThat(order.previewImageUrls(2)).containsExactly("/a.webp", "/b.webp");
+        assertThat(order.previewImageUrls(5)).containsExactly("/a.webp", "/b.webp", "/c.webp");
+    }
+
+    @Test
     void oneSellerHasOnlyOneSubOrder() {
         UUID sellerId = UUID.randomUUID();
         order.addSubOrder(sellerId, "Apple", RATE);

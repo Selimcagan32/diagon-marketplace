@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -131,6 +132,17 @@ public class Order {
                 .flatMap(s -> s.getItems().stream())
                 .mapToInt(OrderItem::getQuantity)
                 .sum();
+    }
+
+    /** Sipariş listesinde gösterilecek ilk birkaç ürün görseli; aynı görsel bir kez yer alır. */
+    public List<String> previewImageUrls(int limit) {
+        return subOrders.stream()
+                .flatMap(s -> s.getItems().stream())
+                .map(OrderItem::getImageUrl)
+                .filter(Objects::nonNull)
+                .distinct()
+                .limit(limit)
+                .toList();
     }
 
     @PrePersist
