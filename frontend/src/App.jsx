@@ -10,6 +10,7 @@ import { CartPage } from './pages/CartPage'
 import { CategoryPage } from './pages/CategoryPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { HomePage } from './pages/HomePage'
+import { InfoPage } from './pages/InfoPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { OrdersPage } from './pages/OrdersPage'
@@ -38,6 +39,12 @@ export default function App() {
         <Route path="magaza/:slug" element={<StorePage />} />
         <Route path="arama" element={<SearchPage />} />
         <Route path="sepet" element={<CartPage />} />
+        <Route path="hakkimizda" element={<InfoPage page="hakkimizda" key="hakkimizda" />} />
+        <Route path="iletisim" element={<InfoPage page="iletisim" key="iletisim" />} />
+        <Route path="yardim" element={<InfoPage page="yardim" key="yardim" />} />
+        <Route path="satici-ol" element={<InfoPage page="satici-ol" key="satici-ol" />} />
+        <Route path="kvkk" element={<InfoPage page="kvkk" key="kvkk" />} />
+        <Route path="mesafeli-satis" element={<InfoPage page="mesafeli-satis" key="mesafeli-satis" />} />
         <Route
           path="odeme"
           element={

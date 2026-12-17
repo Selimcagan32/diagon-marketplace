@@ -17,6 +17,13 @@ configMapGenerator:
     files:
       - ../../keycloak/diagon-realm.json
       - ../../keycloak/diagon-users-0.json
+  # Giriş teması; dosyalar keycloak.yaml'da tema klasöründeki yerlerine bağlanır.
+  - name: keycloak-theme
+    files:
+      - ../../keycloak/themes/diagon/login/theme.properties
+      - ../../keycloak/themes/diagon/login/resources/css/diagon.css
+      - ../../keycloak/themes/diagon/login/resources/img/diagon-logo.svg
+      - ../../keycloak/themes/diagon/login/messages/messages_tr.properties
 
 # Uygulama imajları CI'ın GHCR'a yüklediği imajlardır.
 images:

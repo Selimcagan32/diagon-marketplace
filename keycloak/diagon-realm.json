@@ -1,6 +1,11 @@
 {
   "realm": "diagon",
   "displayName": "Diagon",
+  "displayNameHtml": "<div class=\"kc-logo-text\"><span>Diagon</span></div>",
+  "loginTheme": "diagon",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["tr"],
+  "defaultLocale": "tr",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,
