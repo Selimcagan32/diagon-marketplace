@@ -1,0 +1,49 @@
+/* Diagon renkleri: mürekkep #1B1F3B zemin, Galleon altını #E0A526 vurgu. */
+:root {
+  --keycloak-logo-url: url('../img/diagon-logo.svg');
+  --keycloak-logo-height: 44px;
+  --keycloak-logo-width: 170px;
+  --keycloak-card-top-color: #e0a526;
+  --pf-v5-global--FontFamily--text: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pf-v5-global--FontFamily--heading: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pf-v5-global--primary-color--100: #1b1f3b;
+  --pf-v5-global--primary-color--200: #2c3160;
+  --pf-v5-global--link--Color: #1b1f3b;
+  --pf-v5-global--link--Color--hover: #2c3160;
+}
+
+.login-pf body {
+  background: #1b1f3b;
+}
+
+.pf-v5-c-login__header {
+  margin-bottom: 1.5rem;
+}
+
+.pf-v5-c-login__main {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pf-v5-c-login__main-header {
+  border-top-width: 6px;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: #e0a526;
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: #eab441;
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: #eab441;
+  --pf-v5-c-button--m-primary--active--BackgroundColor: #eab441;
+  --pf-v5-c-button--m-primary--Color: #1b1f3b;
+  --pf-v5-c-button--m-primary--hover--Color: #1b1f3b;
+  --pf-v5-c-button--m-primary--focus--Color: #1b1f3b;
+  --pf-v5-c-button--m-primary--active--Color: #1b1f3b;
+  font-weight: 600;
+}
+
+.pf-v5-c-login__main a {
+  color: #1b1f3b;
+  text-decoration: underline;
+  text-decoration-color: #e0a526;
+  text-underline-offset: 0.2em;
+}

@@ -29,7 +29,9 @@ services:
       - "8081:8080"
     volumes:
       - keycloak-data:/opt/keycloak/data
-      - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak/diagon-realm.json:/opt/keycloak/data/import/diagon-realm.json:ro
+      - ./keycloak/diagon-users-0.json:/opt/keycloak/data/import/diagon-users-0.json:ro
+      - ./keycloak/themes/diagon:/opt/keycloak/themes/diagon:ro
 
   redis:
     image: redis:8
