@@ -1,7 +1,6 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { api } from '../api/client'
+import { Link, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource'
+import { ApplicationStatus } from '../components/AdminApplication'
 import { ErrorState } from '../components/ErrorState'
 import { formatDateTime } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -59,7 +58,7 @@ export function AdminSellersPage() {
       {applications.status === 'ready' && applications.data.length > 0 && (
         <ul className="seller-orders">
           {applications.data.map((application) => (
-            <ApplicationCard key={application.id} application={application} onChanged={applications.retry} />
+            <ApplicationCard key={application.id} application={application} />
           ))}
         </ul>
       )}
@@ -67,96 +66,23 @@ export function AdminSellersPage() {
   )
 }
 
-function ApplicationCard({ application, onChanged }) {
-  const [rejecting, setRejecting] = useState(false)
-  const [reason, setReason] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-
-  const run = (request) => {
-    setBusy(true)
-    setError(null)
-    request()
-      .then(onChanged)
-      .catch((err) => {
-        setError(err.fieldErrors.reason ?? err.message)
-        setBusy(false)
-      })
-  }
-
-  const approve = () => run(() => api.post(`/admin/seller-applications/${application.id}/approve`))
-  const reject = (e) => {
-    e.preventDefault()
-    run(() => api.post(`/admin/seller-applications/${application.id}/reject`, { reason }))
-  }
-
+// Listedeki özet kart: mağaza adı, başvuran ve tarih. Kartın tamamı ayrıntı sayfasına götürür.
+function ApplicationCard({ application }) {
   return (
-    <li className="checkout-panel application" aria-busy={busy}>
+    <li className="checkout-panel application application-summary">
       <div className="checkout-panel-head">
-        <h2>{application.storeName}</h2>
-        <span className={`status-badge application-${application.status.toLowerCase()}`}>
-          {STATUSES.find((s) => s.value === application.status)?.label}
-        </span>
+        <h2>
+          <Link to={`/admin/basvurular/${application.id}`} className="application-link">
+            {application.storeName}
+          </Link>
+        </h2>
+        <ApplicationStatus status={application.status} />
       </div>
-      <dl className="details application-details">
-        <dt>Başvuru</dt>
-        <dd>{formatDateTime(application.createdAt)}</dd>
-        <dt>Telefon</dt>
-        <dd>{application.phone}</dd>
-        <dt>Açıklama</dt>
-        <dd>{application.description || '-'}</dd>
-        {application.reviewedAt && (
-          <>
-            <dt>İnceleme</dt>
-            <dd>{formatDateTime(application.reviewedAt)}</dd>
-          </>
-        )}
-        {application.rejectionReason && (
-          <>
-            <dt>Red gerekçesi</dt>
-            <dd>{application.rejectionReason}</dd>
-          </>
-        )}
-      </dl>
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {application.status === 'PENDING' &&
-        (rejecting ? (
-          <form className="reject-form" onSubmit={reject} noValidate>
-            <div className="form-field">
-              <label htmlFor={`reason-${application.id}`}>Red gerekçesi (başvurana gösterilir)</label>
-              <textarea
-                id={`reason-${application.id}`}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                maxLength={255}
-                rows={2}
-              />
-            </div>
-            <div className="form-actions">
-              <button type="submit" className="button button-secondary" disabled={busy || !reason.trim()}>
-                {busy ? 'Kaydediliyor…' : 'Başvuruyu reddet'}
-              </button>
-              <button type="button" className="button-link" disabled={busy} onClick={() => setRejecting(false)}>
-                Vazgeç
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="form-actions">
-            <button type="button" className="button button-secondary" disabled={busy} onClick={approve}>
-              {busy ? 'Onaylanıyor…' : 'Onayla'}
-            </button>
-            <button type="button" className="button-link" disabled={busy} onClick={() => setRejecting(true)}>
-              Reddet
-            </button>
-          </div>
-        ))}
+      <p className="application-applicant">
+        {application.applicantName ?? 'Adı bilinmiyor'}
+        {application.applicantEmail && <span> · {application.applicantEmail}</span>}
+      </p>
+      <p className="application-date">Başvuru: {formatDateTime(application.createdAt)}</p>
     </li>
   )
 }

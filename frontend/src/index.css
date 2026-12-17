@@ -3240,3 +3240,55 @@ textarea[aria-invalid='true'] {
   border: 1px solid var(--seam);
   border-radius: var(--radius-sm);
 }
+
+/* ---------- Yönetim paneli: satıcı başvuruları ---------- */
+
+.application-summary {
+  position: relative;
+  transition: border-color 0.15s;
+}
+
+.application-summary:hover {
+  border-color: var(--gold);
+}
+
+/* Bağlantının tıklanır alanı kartın tamamını kaplar. */
+.application-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.application-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.application-link:focus-visible {
+  outline: none;
+}
+
+.application-summary:has(.application-link:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.application-applicant {
+  margin: 0.25rem 0 0;
+  font-weight: 500;
+}
+
+.application-applicant span {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.application-date {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.application-actions {
+  margin-top: 1rem;
+}

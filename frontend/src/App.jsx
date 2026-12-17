@@ -7,6 +7,7 @@ import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
 import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminOverviewPage } from './pages/AdminOverviewPage'
 import { AdminProductsPage } from './pages/AdminProductsPage'
+import { AdminSellerApplicationPage } from './pages/AdminSellerApplicationPage'
 import { AdminStoresPage } from './pages/AdminStoresPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminSellersPage } from './pages/AdminSellersPage'
@@ -123,6 +124,7 @@ export default function App() {
           <Route path="urunler" element={<AdminProductsPage />} />
           <Route path="siparisler" element={<AdminOrdersPage />} />
           <Route path="basvurular" element={<AdminSellersPage />} />
+          <Route path="basvurular/:id" element={<AdminSellerApplicationPage />} />
           <Route path="kategoriler" element={<AdminCategoriesPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
