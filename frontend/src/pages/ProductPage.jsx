@@ -49,6 +49,16 @@ export function ProductPage() {
 // Bir üründen sepete tek seferde en fazla bu kadar eklenir (sepet sayfasındaki sınırla aynı).
 const MAX_QUANTITY = 10
 
+// Seçenek kutusunun başlığı: varyantlar arasında değeri değişen özelliklerin adları ("Beden",
+// "Depolama ve RAM"). Böyle bir özellik yoksa "Seçenek".
+function variantLabel(variants) {
+  const keys = [...new Set(variants.flatMap((v) => Object.keys(v.attributes ?? {})))]
+  const differing = keys.filter((key) => new Set(variants.map((v) => String(v.attributes?.[key]))).size > 1)
+  if (differing.length === 0) return 'Seçenek'
+  const names = differing.map(formatAttributeName)
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ve ${names.at(-1)}`
+}
+
 function cheapestVariant(variants) {
   return variants.reduce((min, v) => (Number(v.price) < Number(min.price) ? v : min), variants[0])
 }
@@ -58,6 +68,8 @@ function ProductDetail({ product }) {
   const [selectedId, setSelectedId] = useState(() => cheapestVariant(product.variants)?.id)
   const variant = product.variants.find((v) => v.id === selectedId)
   const path = pathOf(product.categoryId)
+  // Bütün seçeneklerin fiyatı aynıysa fiyat her kutuda tekrar edilmez.
+  const samePrice = new Set(product.variants.map((v) => Number(v.price))).size === 1
   // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
   const availability = useResource(`/products/${product.id}/availability`)
   const stock =
@@ -91,7 +103,7 @@ function ProductDetail({ product }) {
 
               {product.variants.length > 1 && (
                 <fieldset className="variant-picker">
-                  <legend>Seçenek</legend>
+                  <legend>{variantLabel(product.variants)}</legend>
                   <div className="variant-options">
                     {product.variants.map((v) => (
                       <label key={v.id} className="variant-option">
@@ -103,7 +115,7 @@ function ProductDetail({ product }) {
                           onChange={() => setSelectedId(v.id)}
                         />
                         <span className="variant-name">{v.name}</span>
-                        <span className="variant-price">{formatPrice(v.price)}</span>
+                        {!samePrice && <span className="variant-price">{formatPrice(v.price)}</span>}
                       </label>
                     ))}
                   </div>
