@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { ErrorState } from '../components/ErrorState'
+import { PanelSkeleton } from '../components/Skeletons'
 import { StoreMark } from '../components/StoreMark'
 import { DISTRICTS_BY_CITY } from '../utils/cities'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -19,7 +20,7 @@ export function SellerStorePage() {
       <h1 id="store-settings-title" className="page-title">
         Mağaza ayarları
       </h1>
-      {status === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {status === 'loading' && <PanelSkeleton panels={1} lines={4} />}
       {status === 'error' && <ErrorState message={error} onRetry={retry} />}
       {status === 'ready' && <StoreSettingsForm store={data} />}
     </section>

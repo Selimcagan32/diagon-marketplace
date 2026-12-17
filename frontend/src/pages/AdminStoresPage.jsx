@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useResource } from '../api/useResource'
 import { ErrorState } from '../components/ErrorState'
+import { TableSkeleton } from '../components/Skeletons'
 import { formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -22,7 +23,7 @@ export function AdminStoresPage() {
         </div>
       </header>
 
-      {status === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {status === 'loading' && <TableSkeleton rows={6} columns={4} />}
       {status === 'error' && <ErrorState message={error} onRetry={retry} />}
       {status === 'ready' && data.length === 0 && (
         <div className="state-box">

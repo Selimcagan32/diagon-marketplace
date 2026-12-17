@@ -8,6 +8,7 @@ import { CheckoutAgreement } from '../components/CheckoutAgreement'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
+import { PanelSkeleton } from '../components/Skeletons'
 import { formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -48,7 +49,7 @@ export function CheckoutPage() {
       <CheckoutSteps current={step} />
       <h1 className="page-title">{step === 'adres' ? 'Teslimat adresi' : 'Sipariş özeti'}</h1>
       {loading ? (
-        <p className="notice">Yükleniyor…</p>
+        <PanelSkeleton />
       ) : step === 'adres' ? (
         <AddressStep
           addresses={addresses}

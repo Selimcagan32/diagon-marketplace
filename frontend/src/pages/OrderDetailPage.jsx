@@ -6,6 +6,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { PanelSkeleton } from '../components/Skeletons'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -32,7 +33,7 @@ export function OrderDetailPage() {
           { label: status === 'ready' ? formatOrderNumber(order.id) : 'Sipariş', to: `/hesabim/siparisler/${id}` },
         ]}
       />
-      {status === 'loading' ? <p className="notice">Yükleniyor…</p> : <OrderDetail order={order} onChanged={retry} />}
+      {status === 'loading' ? <PanelSkeleton /> : <OrderDetail order={order} onChanged={retry} />}
     </>
   )
 }

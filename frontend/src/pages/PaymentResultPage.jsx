@@ -4,6 +4,7 @@ import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { CheckCircleIcon, TruckIcon } from '../components/Icons'
 import { AddressText, OrderLines } from '../components/OrderLines'
+import { PanelSkeleton } from '../components/Skeletons'
 import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
 import { formatOrderNumber, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -22,7 +23,7 @@ export function PaymentResultPage() {
   const { status, data: order, error, retry } = useResource(`/orders/${orderId}`)
 
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton panels={1} />
 
   return (
     <>

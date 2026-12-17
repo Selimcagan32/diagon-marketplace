@@ -5,6 +5,7 @@ import { useResource } from '../api/useResource'
 import { useAuth } from '../auth/useAuth'
 import { formatDateTime, formatPhone, maskPhoneInput } from '../utils/format'
 import { ErrorState } from './ErrorState'
+import { PanelSkeleton } from './Skeletons'
 
 const FIELDS = [
   { name: 'storeName', label: 'Mağaza adı', maxLength: 100, autoComplete: 'organization' },
@@ -19,7 +20,7 @@ export function SellerApplication() {
   const { status, data, error, errorStatus, retry } = useResource('/seller-applications/me')
   const [saved, setSaved] = useState(null)
 
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton panels={1} lines={4} />
   // 404: kullanıcı henüz başvurmamış.
   const notApplied = status === 'error' && errorStatus === 404
   if (status === 'error' && !notApplied) return <ErrorState message={error} onRetry={retry} />

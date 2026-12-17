@@ -1084,6 +1084,49 @@ img {
   pointer-events: none;
 }
 
+/* Tablo ve panel iskeletleri: listeler ve formlar yüklenirken düz yazı yerine. */
+.loading-skeleton {
+  margin-top: 1rem;
+}
+
+.table-skeleton-row {
+  display: grid;
+  grid-template-columns: 2fr repeat(calc(var(--columns) - 1), 1fr);
+  gap: 1.5rem;
+  align-items: center;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--seam);
+}
+
+.table-skeleton-row.is-head .skeleton-line {
+  width: 50%;
+  height: 0.7rem;
+}
+
+.table-skeleton-row .skeleton-line:not(:first-child) {
+  width: 70%;
+}
+
+.panel-skeleton {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.panel-skeleton .checkout-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.panel-skeleton .skeleton-line:nth-child(3n) {
+  width: 60%;
+}
+
+.panel-skeleton-title {
+  width: 35%;
+  height: 1.2rem;
+  margin-bottom: 0.25rem;
+}
+
 @keyframes pulse {
   50% {
     opacity: 0.55;

@@ -6,6 +6,7 @@ import { ErrorState } from '../components/ErrorState'
 import { ChevronLeft, ChevronRight } from '../components/Icons'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { TableSkeleton } from '../components/Skeletons'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -59,7 +60,7 @@ export function SellerOrdersPage() {
         </label>
       </header>
 
-      {status === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {status === 'loading' && <TableSkeleton rows={6} columns={5} />}
       {status === 'error' && <ErrorState message={error} onRetry={retry} />}
       {status === 'ready' && data.content.length === 0 && (
         <div className="state-box">

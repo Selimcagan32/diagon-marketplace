@@ -4,6 +4,7 @@ import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { ErrorState } from '../components/ErrorState'
 import { ImageSlot } from '../components/ImageSlot'
+import { TableSkeleton } from '../components/Skeletons'
 import { formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -63,7 +64,7 @@ export function SellerProductsPage() {
         </div>
       )}
 
-      {status === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {status === 'loading' && <TableSkeleton rows={6} columns={4} />}
       {status === 'error' && <ErrorState message={error} onRetry={retry} />}
       {status === 'ready' && products.length === 0 && (
         <div className="state-box">

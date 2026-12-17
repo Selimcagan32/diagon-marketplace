@@ -5,6 +5,7 @@ import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { ErrorState } from '../components/ErrorState'
 import { ProductAttributeFields } from '../components/ProductAttributeFields'
+import { PanelSkeleton } from '../components/Skeletons'
 import { NotFoundPage } from './NotFoundPage'
 import { attributesToForm, formToAttributes } from '../utils/productAttributes'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -166,7 +167,7 @@ export function SellerProductEditPage() {
   if (status === 'error' && errorStatus === 404)
     return <NotFoundPage title="Ürün bulunamadı" message="Bu ürün mağazanıza ait değil ya da silinmiş." />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton lines={4} />
 
   return <ProductEditor key={product.id} product={product} onSaved={retry} />
 }

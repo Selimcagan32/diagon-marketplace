@@ -5,6 +5,7 @@ import { AddressBook } from '../components/AddressBook'
 import { ErrorState } from '../components/ErrorState'
 import { PanelLayout } from '../components/PanelLayout'
 import { SellerApplication } from '../components/SellerApplication'
+import { PanelSkeleton } from '../components/Skeletons'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const LINKS = [
@@ -36,7 +37,7 @@ export function ProfilePage() {
   useDocumentTitle('Kullanıcı bilgilerim')
   const { status, data: profile, error, retry } = useResource('/me')
 
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton panels={1} lines={4} />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
 
   const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ')

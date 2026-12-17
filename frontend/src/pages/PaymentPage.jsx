@@ -5,6 +5,7 @@ import { CardForm } from '../components/CardForm'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
+import { PanelSkeleton } from '../components/Skeletons'
 import { formatPrice, formatTime } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -18,7 +19,7 @@ export function PaymentPage() {
   const { status, data: order, error, retry } = useResource(`/orders/${orderId}`)
 
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton />
 
   // Ödenmiş ya da iptal edilmiş sipariş tekrar ödenmez; sonucu gösterilir.
   if (order.status !== 'CREATED') return <Navigate to={`/odeme/${orderId}/sonuc`} replace />

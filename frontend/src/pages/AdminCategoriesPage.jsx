@@ -5,6 +5,7 @@ import { useCategories } from '../catalog/useCategories'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorState } from '../components/ErrorState'
 import { ChevronDown } from '../components/Icons'
+import { TableSkeleton } from '../components/Skeletons'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }
@@ -51,7 +52,7 @@ export function AdminCategoriesPage() {
         )}
       </header>
 
-      {status === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {status === 'loading' && <TableSkeleton rows={6} columns={3} />}
       {status === 'error' && <ErrorState message={error} onRetry={reload} />}
       {status === 'ready' && (
         <>

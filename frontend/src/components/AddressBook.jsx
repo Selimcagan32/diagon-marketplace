@@ -4,6 +4,7 @@ import { useResource } from '../api/useResource'
 import { AddressForm, MAX_ADDRESSES } from './AddressForm'
 import { ErrorState } from './ErrorState'
 import { AddressText } from './OrderLines'
+import { PanelSkeleton } from './Skeletons'
 
 // Hesabım'daki adres defteri: adresleri listeler, ekler, düzenler ve siler.
 // Siparişler adresin o anki kopyasını sakladığı için adres silmek eski siparişleri etkilemez.
@@ -13,7 +14,7 @@ export function AddressBook() {
   const [changed, setChanged] = useState(null)
   const [adding, setAdding] = useState(false)
 
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton panels={1} />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
 
   const addresses = changed ?? data
