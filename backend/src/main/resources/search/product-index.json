@@ -53,6 +53,20 @@
           "keyword": { "type": "keyword" }
         }
       },
+      "author": {
+        "type": "text",
+        "analyzer": "turkish_text",
+        "fields": {
+          "folded": { "type": "text", "analyzer": "turkish_folded" }
+        }
+      },
+      "categories": {
+        "type": "text",
+        "analyzer": "turkish_text",
+        "fields": {
+          "folded": { "type": "text", "analyzer": "turkish_folded" }
+        }
+      },
       "description": {
         "type": "text",
         "analyzer": "turkish_text",

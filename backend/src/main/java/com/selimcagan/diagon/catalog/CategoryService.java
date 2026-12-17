@@ -11,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -112,6 +114,26 @@ public class CategoryService {
         if (!categoryRepository.existsById(categoryId)) {
             throw new NotFoundException("Kategori bulunamadı");
         }
+    }
+
+    /**
+     * Verilen kategorilerin ve üst kategorilerinin adları, tekrarsız: [Roman, Kitap].
+     * Arama indeksi bu adları tutar; "kitap" araması alt kategorideki ürünleri de bulur.
+     * Bilinmeyen kimlik atlanır.
+     */
+    @Transactional(readOnly = true)
+    public List<String> namesWithAncestors(Collection<UUID> categoryIds) {
+        Map<UUID, Category> byId = new HashMap<>();
+        for (Category category : categoryRepository.findAll()) {
+            byId.put(category.getId(), category);
+        }
+        Set<String> names = new LinkedHashSet<>();
+        for (UUID id : categoryIds) {
+            for (Category current = byId.get(id); current != null; current = byId.get(current.getParentId())) {
+                names.add(current.getName());
+            }
+        }
+        return List.copyOf(names);
     }
 
     /**

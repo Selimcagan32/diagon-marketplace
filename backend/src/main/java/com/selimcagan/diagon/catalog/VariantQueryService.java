@@ -51,6 +51,11 @@ public class VariantQueryService implements CatalogApi {
     }
 
     @Override
+    public List<String> findCategoryNamesWithAncestors(Collection<UUID> categoryIds) {
+        return categoryService.namesWithAncestors(categoryIds);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<ProductChangedEvent> findActiveProductSnapshots() {
         return productRepository.findAllByActiveTrue().stream()

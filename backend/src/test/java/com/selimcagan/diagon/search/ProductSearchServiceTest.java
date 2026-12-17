@@ -51,6 +51,7 @@ class ProductSearchServiceTest {
     private OpenSearchClient client;
 
     private UUID parentCategory;
+    private String parentCategoryName;
     private UUID childCategory;
     private UUID otherCategory;
 
@@ -65,6 +66,7 @@ class ProductSearchServiceTest {
         List<CategoryTreeResponse> roots = categoryService.tree();
         CategoryTreeResponse parent = roots.stream().filter(c -> !c.children().isEmpty()).findFirst().orElseThrow();
         parentCategory = parent.id();
+        parentCategoryName = parent.name();
         childCategory = parent.children().getFirst().id();
         otherCategory = roots.stream().filter(c -> !c.id().equals(parentCategory)).findFirst().orElseThrow().id();
 
@@ -120,6 +122,38 @@ class ProductSearchServiceTest {
         assertThat(names(searchService.search("termos", SearchFilters.category(parentCategory), SearchSort.RELEVANCE, 0, 20).results()))
                 .containsExactly("Stanley Classic Vakumlu Termos 1,9 L");
         assertThat(names(searchService.search("termos", SearchFilters.category(otherCategory), SearchSort.RELEVANCE, 0, 20).results())).isEmpty();
+    }
+
+    @Test
+    void findsProductsByCategoryNameIncludingSubcategories() {
+        // Ürünler alt kategoride; üst kategorinin adıyla aranınca da bulunur ("kitap" → romanlar).
+        assertThat(names(search(parentCategoryName))).contains(
+                "Stanley Classic Vakumlu Termos 1,9 L", "Sony WH-1000XM6 Kablosuz Kulaklık");
+    }
+
+    @Test
+    void findsBooksByAuthor() throws IOException {
+        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), DIAGON_SELLER, otherCategory, List.of(),
+                "Kuyucaklı Yusuf", null, Map.of("yazar", "Sabahattin Ali"), "/images/products/test.webp", true,
+                List.of(new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU", "Tek", new BigDecimal("195.00"))),
+                nextCreatedAt(), Instant.now()));
+        client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
+
+        assertThat(names(search("sabahattin ali"))).containsExactly("Kuyucaklı Yusuf");
+    }
+
+    @Test
+    void descriptionMatchesOnlyWholeWords() throws IOException {
+        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), DIAGON_SELLER, otherCategory, List.of(),
+                "Pamuklu Boxer", "Renginin korunması için ters çevrilerek yıkanmalıdır.", Map.of(),
+                "/images/products/test.webp", true,
+                List.of(new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU", "Tek", new BigDecimal("199.00"))),
+                nextCreatedAt(), Instant.now()));
+        client.indices().refresh(r -> r.index(ProductIndexTest.TEST_INDEX));
+
+        // "ters", "termos"a iki harf uzak; açıklamada yazım hatası toleransı yok, boxer gelmez.
+        assertThat(names(search("termos"))).containsExactly("Stanley Classic Vakumlu Termos 1,9 L");
+        assertThat(names(search("çevrilerek"))).containsExactly("Pamuklu Boxer");
     }
 
     @Test

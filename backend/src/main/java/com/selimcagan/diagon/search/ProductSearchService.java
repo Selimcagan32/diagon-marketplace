@@ -50,9 +50,22 @@ public class ProductSearchService {
     private static final int MAX_BRANDS = 30;
     private static final String BRANDS = "brands";
 
-    private static final List<String> FIELDS = List.of(
+    /** Kısa alanlar: yazım hatası toleransı bunlarda uygulanır ("termoss" → termos). */
+    private static final List<String> SHORT_FIELDS = List.of(
             "name^3", "name.folded^3",
             "brand^2", "brand.folded^2",
+            "author^2", "author.folded^2",
+            "categories^2", "categories.folded^2");
+
+    /**
+     * Açıklama dahil bütün alanlar, tam kelimeyle. Uzun açıklamada yazım hatası toleransı gürültü üretir:
+     * "termos" araması açıklamadaki "ters" ve "teras" kelimeleriyle hortum ve boxer getiriyordu.
+     */
+    private static final List<String> ALL_FIELDS = List.of(
+            "name^3", "name.folded^3",
+            "brand^2", "brand.folded^2",
+            "author^2", "author.folded^2",
+            "categories^2", "categories.folded^2",
             "description", "description.folded");
 
     private final OpenSearchClient client;
@@ -117,13 +130,21 @@ public class ProductSearchService {
     }
 
     private Query buildQuery(String text, UUID categoryId) {
-        Query match = Query.of(q -> q.multiMatch(m -> m
+        // Ürün, iki koşuldan birine uyarsa bulunur: kısa alanlarda yazım hatasıyla ya da açıklama dahil tam kelimeyle.
+        // Her iki koşulda da bütün kelimeler eşleşmeli (AND).
+        Query fuzzy = Query.of(q -> q.multiMatch(m -> m
                 .query(text)
-                .fields(FIELDS)
+                .fields(SHORT_FIELDS)
                 .type(TextQueryType.BestFields)
                 .operator(Operator.And)
                 .fuzziness("AUTO")
                 .prefixLength(1)));
+        Query exact = Query.of(q -> q.multiMatch(m -> m
+                .query(text)
+                .fields(ALL_FIELDS)
+                .type(TextQueryType.BestFields)
+                .operator(Operator.And)));
+        Query match = Query.of(q -> q.bool(b -> b.should(fuzzy, exact).minimumShouldMatch("1")));
         if (categoryId == null) {
             return match;
         }

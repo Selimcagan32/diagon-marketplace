@@ -37,6 +37,9 @@ public interface CatalogApi {
      */
     Set<UUID> findCategoryWithDescendants(UUID categoryId);
 
+    /** Kategorilerin ve üst kategorilerinin adları, tekrarsız (arama indeksi için). */
+    List<String> findCategoryNamesWithAncestors(Collection<UUID> categoryIds);
+
     /** Satışta olan (aktif) ürün sayısı; yönetim panelindeki genel bakış için. */
     long countActiveProducts();
 
