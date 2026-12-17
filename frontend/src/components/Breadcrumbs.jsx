@@ -1,7 +1,8 @@
+import { Link } from 'react-router'
 import { ChevronRight } from './Icons'
-import { Plate } from './Plate'
 
-// items: [{ label, to }]; son öğe bulunulan sayfadır.
+// items: [{ label, to }]; son öğe bulunulan sayfadır ve bağlantı değildir.
+// Sade gri metin: sayfanın asıl başlığıyla yarışmaz.
 export function Breadcrumbs({ items }) {
   return (
     <nav aria-label="Konum" className="breadcrumbs">
@@ -10,9 +11,11 @@ export function Breadcrumbs({ items }) {
           const last = i === items.length - 1
           return (
             <li key={item.to ?? item.label}>
-              <Plate to={item.to} size="sm" current={last}>
-                {item.label}
-              </Plate>
+              {last || !item.to ? (
+                <span aria-current={last ? 'page' : undefined}>{item.label}</span>
+              ) : (
+                <Link to={item.to}>{item.label}</Link>
+              )}
               {!last && <ChevronRight className="breadcrumbs-sep" />}
             </li>
           )
