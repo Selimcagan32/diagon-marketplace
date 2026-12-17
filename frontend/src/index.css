@@ -2496,6 +2496,35 @@ input::placeholder {
   font-weight: 500;
 }
 
+a.order-line-name {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.order-line-name:hover {
+  text-decoration: underline;
+}
+
+.checkout-panel-head h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.checkout-panel-head h2 a:hover {
+  text-decoration: underline;
+}
+
+.payment-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.payment-info span + span {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
 .order-line-meta {
   font-size: var(--text-sm);
   color: var(--ink-muted);
