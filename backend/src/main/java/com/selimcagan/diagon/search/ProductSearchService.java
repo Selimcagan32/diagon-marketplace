@@ -3,6 +3,7 @@ package com.selimcagan.diagon.search;
 import com.selimcagan.diagon.catalog.CatalogApi;
 import com.selimcagan.diagon.common.api.PageResponse;
 import com.selimcagan.diagon.common.exception.ServiceUnavailableException;
+import com.selimcagan.diagon.seller.SellerApi;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch._types.FieldValue;
@@ -20,9 +21,11 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Ürün araması. Veritabanına değil OpenSearch'teki ürün indeksine sorulur.
@@ -55,11 +58,14 @@ public class ProductSearchService {
     private final OpenSearchClient client;
     private final ProductIndex productIndex;
     private final CatalogApi catalogApi;
+    private final SellerApi sellerApi;
 
-    public ProductSearchService(OpenSearchClient client, ProductIndex productIndex, CatalogApi catalogApi) {
+    public ProductSearchService(OpenSearchClient client, ProductIndex productIndex, CatalogApi catalogApi,
+                                SellerApi sellerApi) {
         this.client = client;
         this.productIndex = productIndex;
         this.catalogApi = catalogApi;
+        this.sellerApi = sellerApi;
     }
 
     /**
@@ -93,10 +99,16 @@ public class ProductSearchService {
                     "Arama şu an yapılamıyor, biraz sonra tekrar deneyin", e);
         }
 
-        List<ProductSearchHit> content = response.hits().hits().stream()
+        List<ProductDocument> documents = response.hits().hits().stream()
                 .map(Hit::source)
                 .filter(Objects::nonNull)
-                .map(ProductSearchHit::from)
+                .toList();
+        // Mağaza adları indekste tutulmaz (adı değişince bütün ürünler yeniden indekslenmesin);
+        // sayfadaki satıcıların adları tek sorguyla okunur.
+        Map<UUID, String> storeNames = documents.isEmpty() ? Map.of()
+                : sellerApi.findStoreNames(documents.stream().map(ProductDocument::sellerId).collect(Collectors.toSet()));
+        List<ProductSearchHit> content = documents.stream()
+                .map(document -> ProductSearchHit.from(document, storeNames.get(document.sellerId())))
                 .toList();
         long total = response.hits().total() == null ? content.size() : response.hits().total().value();
         int totalPages = (int) ((total + pageSize - 1) / pageSize);

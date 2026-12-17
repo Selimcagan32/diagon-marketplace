@@ -34,7 +34,7 @@ class ProductSearchControllerTest {
     @Test
     void searchIsPublic() {
         ProductSearchHit hit = new ProductSearchHit(UUID.randomUUID(), "Stanley Termos", UUID.randomUUID(),
-                "/images/products/test.webp", new BigDecimal("1500.00"));
+                "/images/products/test.webp", new BigDecimal("1500.00"), "Stanley", UUID.randomUUID(), "Diagon");
         when(searchService.search("termos", SearchFilters.none(), SearchSort.RELEVANCE, 0, 20))
                 .thenReturn(new ProductSearchResponse(new PageResponse<>(List.of(hit), 0, 20, 1, 1),
                         List.of(new ProductSearchResponse.BrandCount("Stanley", 1))));

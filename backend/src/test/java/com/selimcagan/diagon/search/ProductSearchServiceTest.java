@@ -32,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.kafka.listener.auto-startup=false"})
 class ProductSearchServiceTest {
 
+    /** Örnek veride (V25) olan satıcı; kartta mağaza adının dolduğu görülsün diye. */
+    private static final UUID DIAGON_SELLER = UUID.fromString("e510741e-0098-5cd7-90d0-5c4977988993");
+
     @Autowired
     private ProductSearchService searchService;
 
@@ -108,6 +111,8 @@ class ProductSearchServiceTest {
         assertThat(hit.categoryId()).isEqualTo(childCategory);
         assertThat(hit.minPrice()).isEqualByComparingTo("1500.00");
         assertThat(hit.imageUrl()).isEqualTo("/images/products/test.webp");
+        assertThat(hit.brand()).isEqualTo("Stanley");
+        assertThat(hit.storeName()).isEqualTo("Diagon");
     }
 
     @Test
@@ -243,7 +248,7 @@ class ProductSearchServiceTest {
     private void index(String name, String brand, UUID categoryId, List<UUID> extraCategoryIds, String price)
             throws IOException {
         Map<String, Object> attributes = brand == null ? Map.of() : Map.of("marka", brand);
-        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), UUID.randomUUID(), categoryId, extraCategoryIds,
+        consumer.apply(new ProductChangedEvent(UUID.randomUUID(), DIAGON_SELLER, categoryId, extraCategoryIds,
                 name, null,
                 attributes, "/images/products/test.webp", true,
                 List.of(new ProductChangedEvent.Variant(UUID.randomUUID(), "SKU", "Tek", new BigDecimal(price))),
