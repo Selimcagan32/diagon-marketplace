@@ -45,4 +45,10 @@ public interface CatalogApi {
 
     /** Satıcı başına satıştaki ürün sayısı; ürünü olmayan satıcı sonuçta yer almaz. */
     Map<UUID, Long> countActiveProductsBySeller();
+
+    /**
+     * Satıcının satıştaki ürünlerinden stoğu azalan ya da tükenen varyantlar, en az kalandan başlayarak;
+     * satıcı panelindeki genel bakış için. "Azalan" ürün sayfasındaki "Son n ürün" sınırıyla aynıdır.
+     */
+    List<LowStockVariant> findLowStockVariants(UUID sellerId, int limit);
 }
