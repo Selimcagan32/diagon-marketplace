@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class OrderEventsTest {
 
-    /** V10 demo varyantları: Sayfa Kitabevi 230.00 ve Yuva Store 349.00; ikisinde de 20 adet stok. */
+    /** V10 demo varyantları: Diagon 230.00 ve Diagon 349.00; ikisinde de 20 adet stok. */
     private static final UUID BOOK = UUID.fromString("90c6e16d-816a-5604-9f1b-a9d9f8829f9d");
     private static final UUID TSHIRT = UUID.fromString("5ccd1e6b-9136-5d21-8c10-62553ab624a6");
 

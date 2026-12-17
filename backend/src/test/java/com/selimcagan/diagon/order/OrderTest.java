@@ -19,7 +19,7 @@ class OrderTest {
 
     @Test
     void totalsAndCommissionAreCalculatedFromItems() {
-        SubOrder subOrder = order.addSubOrder(UUID.randomUUID(), "Sayfa Kitabevi", RATE);
+        SubOrder subOrder = order.addSubOrder(UUID.randomUUID(), "Diagon", RATE);
         subOrder.addItem(UUID.randomUUID(), UUID.randomUUID(), "Kitap", "Karton kapak", null, new BigDecimal("230.00"), 2);
         subOrder.addItem(UUID.randomUUID(), UUID.randomUUID(), "Defter", "A5", null, new BigDecimal("19.95"), 3);
 
@@ -34,9 +34,9 @@ class OrderTest {
     @Test
     void oneSellerHasOnlyOneSubOrder() {
         UUID sellerId = UUID.randomUUID();
-        order.addSubOrder(sellerId, "Tekno Pazar", RATE);
+        order.addSubOrder(sellerId, "Apple", RATE);
 
-        assertThatThrownBy(() -> order.addSubOrder(sellerId, "Tekno Pazar", RATE))
+        assertThatThrownBy(() -> order.addSubOrder(sellerId, "Apple", RATE))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

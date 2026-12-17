@@ -43,7 +43,7 @@ import static org.mockito.Mockito.when;
 @Transactional
 class PaymentServiceTest {
 
-    /** V10 demo varyantı: Sayfa Kitabevi, 230.00, 20 adet stok. */
+    /** V10 demo varyantı: Diagon, 230.00, 20 adet stok. */
     private static final UUID BOOK = UUID.fromString("90c6e16d-816a-5604-9f1b-a9d9f8829f9d");
     private static final String CARD = "4242424242424242";
 

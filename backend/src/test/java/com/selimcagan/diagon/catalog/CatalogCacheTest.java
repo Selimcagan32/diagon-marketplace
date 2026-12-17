@@ -47,7 +47,7 @@ class CatalogCacheTest {
     @Test
     void productDetailIsCachedAsJsonWithTtl() {
         ProductResponse fromDatabase = productService.getActive(SEEDED_PRODUCT);
-        assertThat(fromDatabase.storeName()).isEqualTo("Tekno Pazar");
+        assertThat(fromDatabase.storeName()).isEqualTo("Apple");
 
         assertThat(products().get(SEEDED_PRODUCT, ProductResponse.class)).isEqualTo(fromDatabase);
         String key = "cache:" + CacheNames.PRODUCTS + "::" + SEEDED_PRODUCT;

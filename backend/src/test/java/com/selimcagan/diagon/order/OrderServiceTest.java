@@ -33,11 +33,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class OrderServiceTest {
 
-    /** V10 demo varyantları; her birinde 20 adet stok var, her biri farklı satıcının. */
-    private static final UUID IPHONE = UUID.fromString("416e45f5-9401-5837-a14a-53aad40c4424");   // Tekno Pazar, 99999.00
-    private static final UUID BOOK = UUID.fromString("90c6e16d-816a-5604-9f1b-a9d9f8829f9d");     // Sayfa Kitabevi, 230.00
+    /** Demo varyantları; her birinde 20 adet stok var, her biri farklı satıcının. */
+    private static final UUID IPHONE = UUID.fromString("416e45f5-9401-5837-a14a-53aad40c4424");   // Apple, 99999.00
+    private static final UUID BOOK = UUID.fromString("90c6e16d-816a-5604-9f1b-a9d9f8829f9d");     // Diagon, 230.00
     private static final UUID BOOK_PRODUCT = UUID.fromString("e0eec169-6627-5b27-9754-71885fd8db30");
-    private static final UUID TSHIRT = UUID.fromString("5ccd1e6b-9136-5d21-8c10-62553ab624a6");   // Yuva Store, 349.00
+    private static final UUID TSHIRT = UUID.fromString("501bedd2-515c-539d-b9d0-211d81ed0c14");   // Mavi, 359.99
 
     @Autowired
     private OrderService orderService;
@@ -90,12 +90,12 @@ class OrderServiceTest {
         assertThat(order.status()).isEqualTo(OrderStatus.CREATED);
         assertThat(order.subOrders())
                 .extracting(SubOrderResponse::sellerName)
-                .containsExactly("Sayfa Kitabevi", "Tekno Pazar", "Yuva Store");
+                .containsExactly("Apple", "Diagon", "Mavi");
         assertThat(order.subOrders()).extracting(SubOrderResponse::subtotal)
                 .usingElementComparator(BigDecimal::compareTo)
-                .containsExactly(new BigDecimal("460.00"), new BigDecimal("99999.00"),
-                        new BigDecimal("349.00"));
-        assertThat(order.totalAmount()).isEqualByComparingTo("100808.00");
+                .containsExactly(new BigDecimal("99999.00"), new BigDecimal("460.00"),
+                        new BigDecimal("359.99"));
+        assertThat(order.totalAmount()).isEqualByComparingTo("100818.99");
         assertThat(order.shippingAddress().city()).isEqualTo("Ankara");
 
         // Sipariş ile birlikte stok da ayrıldı.
@@ -107,8 +107,8 @@ class OrderServiceTest {
                 "SELECT commission_amount FROM orders.sub_orders WHERE order_id = ? ORDER BY seller_name",
                 BigDecimal.class, order.id());
         assertThat(commissions).usingElementComparator(BigDecimal::compareTo)
-                .containsExactly(new BigDecimal("46.00"), new BigDecimal("9999.90"),
-                        new BigDecimal("34.90"));
+                .containsExactly(new BigDecimal("9999.90"), new BigDecimal("46.00"),
+                        new BigDecimal("36.00"));
     }
 
     @Test
