@@ -2427,6 +2427,18 @@ input[aria-invalid='true'] {
   border-color: var(--danger);
 }
 
+/* Formdaki açılır liste metin kutularıyla aynı yükseklikte durur. */
+.form-field select {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.form-field select:disabled {
+  color: var(--ink-soft);
+  background-color: var(--panel);
+  cursor: not-allowed;
+}
+
 input::placeholder {
   color: var(--ink-soft);
 }
