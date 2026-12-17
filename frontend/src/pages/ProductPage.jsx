@@ -143,10 +143,6 @@ function ProductDetail({ product }) {
               />
               <DeliveryBox stock={stock} />
               {product.storeName && <SellerBox product={product} />}
-
-              <p className="product-sku">
-                Stok kodu <span>{variant.sku}</span>
-              </p>
             </>
           ) : (
             <p className="product-unavailable">Bu ürün şu an satışta değil.</p>
@@ -159,7 +155,7 @@ function ProductDetail({ product }) {
             </section>
           )}
 
-          {attributes.length > 0 && (
+          {(attributes.length > 0 || variant) && (
             <section className="product-section" aria-labelledby="attributes-title">
               <h2 id="attributes-title">Özellikler</h2>
               <dl className="attributes">
@@ -169,6 +165,12 @@ function ProductDetail({ product }) {
                     <dd>{formatAttributeValue(value)}</dd>
                   </div>
                 ))}
+                {variant && (
+                  <div>
+                    <dt>Ürün kodu</dt>
+                    <dd className="product-code">{variant.sku}</dd>
+                  </div>
+                )}
               </dl>
             </section>
           )}

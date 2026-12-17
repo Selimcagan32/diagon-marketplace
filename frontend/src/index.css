@@ -1621,13 +1621,8 @@ select:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.product-sku {
-  font-size: var(--text-sm);
+.product-code {
   color: var(--ink-muted);
-}
-
-.product-sku span {
-  color: var(--ink);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
