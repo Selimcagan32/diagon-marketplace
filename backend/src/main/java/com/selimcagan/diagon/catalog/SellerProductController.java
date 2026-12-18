@@ -33,7 +33,7 @@ public class SellerProductController {
     }
 
     @GetMapping
-    public ApiResponse<List<ProductResponse>> list(@AuthenticationPrincipal Jwt jwt) {
+    public ApiResponse<List<SellerProductRow>> list(@AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.ok(productService.listOwn(sellerId(jwt)));
     }
 

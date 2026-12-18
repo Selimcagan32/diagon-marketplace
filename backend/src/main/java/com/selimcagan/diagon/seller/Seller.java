@@ -45,6 +45,9 @@ public class Seller {
     @Column(name = "city", length = 50)
     private String city;
 
+    @Column(name = "logo_url", length = 300)
+    private String logoUrl;
+
     /** Markanın kendi mağazası mı; sadece veriyle (migration) işaretlenir. */
     @Column(name = "official", nullable = false)
     private boolean official;
@@ -123,6 +126,17 @@ public class Seller {
         if (status != SellerStatus.PENDING) {
             throw new BusinessException("SELLER_NOT_PENDING", "Sadece bekleyen başvurular değerlendirilebilir");
         }
+    }
+
+    /** Mağaza ayarları; ad değişmez (adres ondan üretilir). Boş metinler kaydedilmez, alan temizlenir. */
+    public void updateStore(String description, String city, String logoUrl) {
+        this.description = blankToNull(description);
+        this.city = blankToNull(city);
+        this.logoUrl = blankToNull(logoUrl);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private void applyDetails(String storeName, String description, String phone) {
@@ -204,6 +218,10 @@ public class Seller {
 
     public String getCity() {
         return city;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
     }
 
     public boolean isOfficial() {

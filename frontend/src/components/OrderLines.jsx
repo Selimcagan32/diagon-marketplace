@@ -1,15 +1,23 @@
+import { Link } from 'react-router'
 import { ImageSlot } from './ImageSlot'
-import { formatPrice } from '../utils/format'
+import { formatPhone, formatPrice } from '../utils/format'
 
 // Sipariş ya da sepet kalemlerinin salt okunur listesi (ödeme adımlarında).
-export function OrderLines({ items }) {
+// linked: ürün adı ürün sayfasına bağlanır (sipariş detayında); ödeme adımlarında kullanıcı akıştan çıkmasın diye bağlanmaz.
+export function OrderLines({ items, linked = false }) {
   return (
     <ul className="order-lines">
       {items.map((item) => (
         <li key={item.variantId} className="order-line">
           <ImageSlot src={item.imageUrl} alt="" size="thumb" />
           <div className="order-line-info">
-            <span className="order-line-name">{item.productName}</span>
+            {linked ? (
+              <Link to={`/urun/${item.productId}`} className="order-line-name">
+                {item.productName}
+              </Link>
+            ) : (
+              <span className="order-line-name">{item.productName}</span>
+            )}
             <span className="order-line-meta">
               {item.variantName} · {item.quantity} × {formatPrice(item.unitPrice)}
             </span>
@@ -31,7 +39,7 @@ export function AddressText({ address }) {
         {address.district} / {address.city}
         {address.postalCode ? ` ${address.postalCode}` : ''}
       </span>
-      <span>{address.phone}</span>
+      <span>{formatPhone(address.phone)}</span>
     </address>
   )
 }

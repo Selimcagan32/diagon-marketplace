@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.search;
 
+import com.selimcagan.diagon.catalog.CatalogApi;
 import com.selimcagan.diagon.catalog.ProductChangedEvent;
 import com.selimcagan.diagon.common.outbox.Topics;
 import org.opensearch.client.opensearch.OpenSearchClient;
@@ -15,6 +16,9 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * product.changed olayını dinler ve ürünü arama indeksine yazar.
@@ -44,11 +48,24 @@ public class ProductIndexConsumer {
     private final OpenSearchClient client;
     private final ProductIndex productIndex;
     private final JsonMapper jsonMapper;
+    private final CatalogApi catalogApi;
 
-    public ProductIndexConsumer(OpenSearchClient client, ProductIndex productIndex, JsonMapper jsonMapper) {
+    public ProductIndexConsumer(OpenSearchClient client, ProductIndex productIndex, JsonMapper jsonMapper,
+                                CatalogApi catalogApi) {
         this.client = client;
         this.productIndex = productIndex;
         this.jsonMapper = jsonMapper;
+        this.catalogApi = catalogApi;
+    }
+
+    /** Ana ve ek kategorilerin adları, üst kategorileriyle; kategori adları olayda yoktur, katalogdan okunur. */
+    private List<String> categoryNames(ProductChangedEvent event) {
+        List<UUID> ids = new ArrayList<>();
+        ids.add(event.categoryId());
+        if (event.extraCategoryIds() != null) {
+            ids.addAll(event.extraCategoryIds());
+        }
+        return catalogApi.findCategoryNamesWithAncestors(ids);
     }
 
     @KafkaListener(topics = Topics.PRODUCT_CHANGED, groupId = GROUP_ID)
@@ -67,7 +84,7 @@ public class ProductIndexConsumer {
             if (event.active() && !event.variants().isEmpty()) {
                 client.index(i -> i.index(productIndex.name())
                         .id(id)
-                        .document(ProductDocument.from(event))
+                        .document(ProductDocument.from(event, categoryNames(event)))
                         .version(version)
                         .versionType(VersionType.ExternalGte));
             } else {

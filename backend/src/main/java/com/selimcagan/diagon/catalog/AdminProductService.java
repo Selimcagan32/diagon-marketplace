@@ -72,7 +72,7 @@ public class AdminProductService {
             return;
         }
         product.update(product.getCategoryId(), product.getName(), product.getDescription(),
-                product.getAttributes(), active);
+                product.getAttributes(), product.getImageUrl(), active);
         productRepository.flush();
         outboxWriter.append(Topics.PRODUCT_CHANGED, product.getId().toString(), ProductChangedEvent.from(product));
     }

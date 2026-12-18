@@ -4,7 +4,8 @@ import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { BrandFilter, PriceFilter } from '../components/ListingFilters'
+import { FilterButton, FilterSheet } from '../components/FilterSheet'
+import { BrandFilter, FilterChips, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
@@ -37,8 +38,8 @@ export function SearchPage() {
       <>
         {breadcrumbs}
         <div className="state-box">
-          <h1>Ne aramak istiyorsun?</h1>
-          <p>Üstteki kutuya bir ürün adı ya da marka yaz; yazım hatası olsa da bulmaya çalışırız.</p>
+          <h1>Ne aramak istiyorsunuz?</h1>
+          <p>Üstteki kutuya bir ürün adı ya da marka yazın; yazım hatası olsa da bulmaya çalışırız.</p>
           <Link to="/" className="button button-secondary">
             Kategorilere göz at
           </Link>
@@ -116,6 +117,9 @@ function SearchListing({ q, category }) {
   const minPrice = parsePrice(params.get('enaz'))
   const maxPrice = parsePrice(params.get('encok'))
   const filtered = brands.length > 0 || minPrice != null || maxPrice != null
+  const activeFilters = brands.length + (minPrice != null ? 1 : 0) + (maxPrice != null ? 1 : 0)
+  // Dar ekranda alttan açılan filtre paneli.
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const query = new URLSearchParams({ q, page: String(page), size: String(PAGE_SIZE) })
   if (category) query.set('categoryId', category.id)
@@ -164,7 +168,7 @@ function SearchListing({ q, category }) {
 
   return (
     <div className="listing">
-      <aside className="listing-side" aria-label="Süzgeçler">
+      <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} resultCount={results ? results.totalElements : null}>
         <CategoryFilter q={q} selected={category} sort={sort} />
         <BrandFilter brands={brandOptions} selected={brands} onChange={(next) => update({ marka: next })} />
         <PriceFilter
@@ -175,10 +179,10 @@ function SearchListing({ q, category }) {
         />
         {filtered && (
           <button type="button" className="button-link side-clear" onClick={clearFilters}>
-            Süzgeçleri temizle
+            Filtreleri temizle
           </button>
         )}
-      </aside>
+      </FilterSheet>
 
       <section className="listing-main" aria-labelledby="listing-title">
         <header className="listing-head">
@@ -190,17 +194,22 @@ function SearchListing({ q, category }) {
               {results ? `${results.totalElements} ürün${category ? ` · ${category.name}` : ''}` : ' '}
             </p>
           </div>
-          <label className="sort-control">
-            <span>Sırala</span>
-            <select value={sort} onChange={(e) => update({ sirala: e.target.value === DEFAULT_SORT ? null : e.target.value })}>
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="listing-tools">
+            <FilterButton activeCount={activeFilters} open={filtersOpen} onClick={() => setFiltersOpen(true)} />
+            <label className="sort-control">
+              <span>Sırala</span>
+              <select value={sort} onChange={(e) => update({ sirala: e.target.value === DEFAULT_SORT ? null : e.target.value })}>
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </header>
+
+        <FilterChips params={params} onChange={update} onClear={clearFilters} />
 
         {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
         {status === 'error' && <ErrorState title="Arama yapılamadı" message={error} onRetry={retry} />}
@@ -211,7 +220,7 @@ function SearchListing({ q, category }) {
               <>
                 <p>Seçili marka ya da fiyat aralığında eşleşen ürün yok.</p>
                 <button type="button" className="button button-secondary" onClick={clearFilters}>
-                  Süzgeçleri temizle
+                  Filtreleri temizle
                 </button>
               </>
             ) : category ? (
@@ -223,7 +232,7 @@ function SearchListing({ q, category }) {
               </>
             ) : (
               <>
-                <p>Daha kısa ya da daha genel bir kelime dene; örneğin marka yerine ürün türü.</p>
+                <p>Daha kısa ya da daha genel bir kelime deneyin; örneğin marka yerine ürün türü.</p>
                 <Link to="/" className="button button-secondary">
                   Kategorilere göz at
                 </Link>

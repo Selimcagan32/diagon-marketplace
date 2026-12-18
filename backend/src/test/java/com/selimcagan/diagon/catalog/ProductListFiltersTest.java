@@ -126,6 +126,30 @@ class ProductListFiltersTest {
     }
 
     @Test
+    void booksAreFilteredByAuthorAndPublisher() {
+        UUID kitap = categoryId("kitap");
+
+        List<BrandCountResponse> publishers = productService.listFacet(FacetAttribute.YAYINEVI, kitap);
+        Map<String, Long> expected = activeProducts(kitap).stream()
+                .map(p -> (String) p.getAttributes().get("yayinevi"))
+                .filter(Objects::nonNull)
+                .collect(Collectors.groupingBy(b -> b, Collectors.counting()));
+        assertThat(publishers).extracting(BrandCountResponse::name).containsExactlyInAnyOrderElementsOf(expected.keySet());
+        assertThat(publishers).allSatisfy(b -> assertThat(b.count()).isEqualTo(expected.get(b.name())));
+        assertThat(publishers).isSortedAccordingTo(Comparator.comparingLong(BrandCountResponse::count).reversed());
+
+        String publisher = publishers.getFirst().name();
+        List<ProductSummaryResponse> byPublisher = list(new ProductFilters(kitap, List.of(), List.of(),
+                List.of(publisher), null, null, null));
+        assertThat(byPublisher).hasSize((int) publishers.getFirst().count());
+
+        String author = productService.listFacet(FacetAttribute.YAZAR, kitap).getFirst().name();
+        List<ProductSummaryResponse> byAuthor = list(new ProductFilters(kitap, List.of(), List.of(author),
+                List.of(), null, null, null));
+        assertThat(byAuthor).isNotEmpty().allSatisfy(card -> assertThat(card.author()).isEqualTo(author));
+    }
+
+    @Test
     void productIsListedInItsExtraCategoryToo() {
         UUID kadinAyakkabi = categoryId("kadin-ayakkabi");
         Product unisex = productRepository.findAllByActiveTrue().stream()

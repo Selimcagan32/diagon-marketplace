@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +64,26 @@ public interface SubOrderRepository extends JpaRepository<SubOrder, UUID> {
             from SubOrder s where s.status in :statuses group by s.sellerId
             """)
     List<SellerSales> sumBySellerAndStatusIn(@Param("statuses") Collection<OrderStatus> statuses);
+
+    long countBySellerIdAndStatus(UUID sellerId, OrderStatus status);
+
+    /** Satıcının verilen andan beri verilen durumlardaki alt siparişleri: adet, tutar ve satıcıya kalan. */
+    @Query("""
+            select count(s) as orders, coalesce(sum(s.subtotal), 0) as sales, coalesce(sum(s.sellerPayout), 0) as payout
+            from SubOrder s
+            where s.sellerId = :sellerId and s.status in :statuses and s.createdAt >= :since
+            """)
+    SellerTotals sumBySellerSince(@Param("sellerId") UUID sellerId,
+                                  @Param("statuses") Collection<OrderStatus> statuses,
+                                  @Param("since") Instant since);
+
+    interface SellerTotals {
+        long getOrders();
+
+        BigDecimal getSales();
+
+        BigDecimal getPayout();
+    }
 
     interface SellerSales {
         UUID getSellerId();

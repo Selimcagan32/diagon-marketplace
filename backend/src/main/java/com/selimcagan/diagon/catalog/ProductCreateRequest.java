@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -25,10 +26,20 @@ public record ProductCreateRequest(
         String description,
 
         @Size(max = 30, message = "En fazla 30 ürün özelliği girilebilir")
-        Map<String, Object> attributes,
+        Map<@Pattern(regexp = ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String, Object> attributes,
+
+        @Size(max = 300, message = "Görsel adresi en fazla 300 karakter olabilir")
+        @Pattern(regexp = IMAGE_URL, message = "Görsel adresi https:// ya da / ile başlamalı")
+        String imageUrl,
 
         @NotEmpty(message = "En az bir varyant girilmeli")
         @Size(max = 50, message = "En fazla 50 varyant girilebilir")
         List<@Valid VariantRequest> variants
 ) {
+
+    /** Özellik anahtarları ASCII ve camelCase tutulur (ör. "marka", "kullanimAlani"); süzgeçler bu anahtarlarla çalışır. */
+    static final String ATTRIBUTE_KEY = "^[a-z][a-zA-Z0-9]{0,39}$";
+
+    /** Sitedeki bir görselin yolu (/images/...) ya da https adresi. */
+    static final String IMAGE_URL = "^(https://|/)\\S+$";
 }

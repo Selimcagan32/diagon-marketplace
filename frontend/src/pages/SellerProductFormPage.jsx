@@ -4,7 +4,10 @@ import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { ErrorState } from '../components/ErrorState'
+import { ProductAttributeFields } from '../components/ProductAttributeFields'
+import { PanelSkeleton } from '../components/Skeletons'
 import { NotFoundPage } from './NotFoundPage'
+import { attributesToForm, formToAttributes } from '../utils/productAttributes'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const EMPTY_VARIANT = { sku: '', name: '', price: '' }
@@ -15,16 +18,24 @@ function toPrice(text) {
   return value.includes(',') ? value.replaceAll('.', '').replace(',', '.') : value
 }
 
-// Kategori ağacı seçim listesine düzleştirilir: "Elektronik › Telefon".
+// Kategori ağacı seçim listesine düzleştirilir: "Elektronik › Telefon". Kök kategorinin adresi de tutulur.
+// Ürün sadece en alttaki kategoriye eklenir; üst kategoriler başlık olarak görünür ama seçilemez.
 function categoryOptions(tree) {
   const options = []
-  const visit = (node, prefix) => {
+  const visit = (node, prefix, rootSlug) => {
     const label = prefix ? `${prefix} › ${node.name}` : node.name
-    options.push({ id: node.id, label })
-    node.children.forEach((child) => visit(child, label))
+    options.push({ id: node.id, label, rootSlug, leaf: node.children.length === 0 })
+    node.children.forEach((child) => visit(child, label, rootSlug))
   }
-  tree.forEach((node) => visit(node, ''))
+  tree.forEach((node) => visit(node, '', node.slug))
   return options
+}
+
+// Kitap kategorisindeki ürünlerde marka yerine yazar ve yayınevi sorulur.
+function useIsBook(categoryId) {
+  const { status, tree } = useCategories()
+  if (status !== 'ready' || !categoryId) return false
+  return categoryOptions(tree).find((option) => option.id === categoryId)?.rootSlug === 'kitap'
 }
 
 function FieldError({ id, message }) {
@@ -40,7 +51,14 @@ function FieldError({ id, message }) {
 export function SellerProductNewPage() {
   useDocumentTitle('Yeni ürün · Satıcı paneli')
   const navigate = useNavigate()
-  const [details, setDetails] = useState({ categoryId: '', name: '', description: '' })
+  const [details, setDetails] = useState({
+    categoryId: '',
+    name: '',
+    description: '',
+    imageUrl: '',
+    attributes: attributesToForm(),
+  })
+  const isBook = useIsBook(details.categoryId)
   const [variants, setVariants] = useState([EMPTY_VARIANT])
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState(null)
@@ -58,7 +76,8 @@ export function SellerProductNewPage() {
       categoryId: details.categoryId || null,
       name: details.name,
       description: details.description || null,
-      attributes: {},
+      imageUrl: details.imageUrl.trim() || null,
+      attributes: formToAttributes(details.attributes, isBook),
       variants: variants.map((v) => ({ sku: v.sku, name: v.name, price: toPrice(v.price) || null, attributes: {} })),
     }
     api
@@ -88,6 +107,11 @@ export function SellerProductNewPage() {
         <div className="checkout-panel">
           <h2>Ürün bilgileri</h2>
           <ProductFields values={details} onChange={setDetails} fieldErrors={fieldErrors} />
+          <ProductAttributeFields
+            values={details.attributes}
+            onChange={(attributes) => setDetails((d) => ({ ...d, attributes }))}
+            isBook={isBook}
+          />
         </div>
 
         <div className="checkout-panel">
@@ -140,9 +164,10 @@ export function SellerProductEditPage() {
   const { status, data: product, error, errorStatus, retry } = useResource(`/seller/products/${id}`)
   useDocumentTitle('Ürünü düzenle · Satıcı paneli')
 
-  if (status === 'error' && errorStatus === 404) return <NotFoundPage />
+  if (status === 'error' && errorStatus === 404)
+    return <NotFoundPage title="Ürün bulunamadı" message="Bu ürün mağazanıza ait değil ya da silinmiş." />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton lines={4} />
 
   return <ProductEditor key={product.id} product={product} onSaved={retry} />
 }
@@ -152,15 +177,22 @@ function ProductEditor({ product, onSaved }) {
     categoryId: product.categoryId,
     name: product.name,
     description: product.description ?? '',
+    imageUrl: product.imageUrl ?? '',
+    attributes: attributesToForm(product.attributes),
     active: product.active,
   })
+  const isBook = useIsBook(details.categoryId)
   const [form, setForm] = useState({ busy: false, error: null, fieldErrors: {}, saved: false })
 
   const save = (e) => {
     e.preventDefault()
     setForm({ busy: true, error: null, fieldErrors: {}, saved: false })
-    // Özellikler bu formda düzenlenmez; mevcut halleri korunur.
-    const body = { ...details, description: details.description || null, attributes: product.attributes }
+    const body = {
+      ...details,
+      description: details.description || null,
+      imageUrl: details.imageUrl.trim() || null,
+      attributes: formToAttributes(details.attributes, isBook, product.attributes),
+    }
     api
       .put(`/seller/products/${product.id}`, body)
       .then(() => setForm({ busy: false, error: null, fieldErrors: {}, saved: true }))
@@ -191,6 +223,11 @@ function ProductEditor({ product, onSaved }) {
           </p>
         )}
         <ProductFields values={details} onChange={setDetails} fieldErrors={form.fieldErrors} />
+        <ProductAttributeFields
+          values={details.attributes}
+          onChange={(attributes) => setDetails((d) => ({ ...d, attributes }))}
+          isBook={isBook}
+        />
         <label className="checkbox-field">
           <input
             type="checkbox"
@@ -244,7 +281,7 @@ function ProductFields({ values, onChange, fieldErrors }) {
         >
           <option value="">Kategori seçin</option>
           {options.map((option) => (
-            <option key={option.id} value={option.id}>
+            <option key={option.id} value={option.id} disabled={!option.leaf}>
               {option.label}
             </option>
           ))}
@@ -273,8 +310,35 @@ function ProductFields({ values, onChange, fieldErrors }) {
         />
         <FieldError message={fieldErrors.description} />
       </div>
+      <div className="form-field form-field-wide">
+        <label htmlFor="product-image">Görsel adresi (isteğe bağlı)</label>
+        <div className="product-image-field">
+          <input
+            id="product-image"
+            type="url"
+            value={values.imageUrl}
+            onChange={set('imageUrl')}
+            maxLength={300}
+            placeholder="https://… ya da /images/…"
+            aria-invalid={fieldErrors.imageUrl ? true : undefined}
+            aria-describedby="product-image-hint"
+          />
+          <ImagePreview url={values.imageUrl.trim()} />
+        </div>
+        <span id="product-image-hint" className="field-hint">
+          Beyaz zeminli, kare bir görsel en iyi sonucu verir.
+        </span>
+        <FieldError message={fieldErrors.imageUrl} />
+      </div>
     </div>
   )
+}
+
+// Girilen adresin küçük önizlemesi; görsel yüklenemezse gizlenir.
+function ImagePreview({ url }) {
+  const [failedUrl, setFailedUrl] = useState(null)
+  if (!/^(https:\/\/|\/)\S+$/.test(url) || url === failedUrl) return null
+  return <img className="product-image-preview" src={url} alt="" onError={() => setFailedUrl(url)} />
 }
 
 function VariantFields({ idPrefix, values, onChange, errorOf }) {

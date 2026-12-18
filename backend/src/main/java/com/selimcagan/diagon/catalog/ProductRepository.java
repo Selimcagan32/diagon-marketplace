@@ -110,6 +110,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               and (:anyCategory = true or p.categoryId in :categoryIds
                    or exists (select 1 from Product q join q.extraCategoryIds e where q = p and e in :categoryIds))
               and (:anyBrand = true or function('jsonb_extract_path_text', p.attributes, 'marka') in :brands)
+              and (:anyAuthor = true or function('jsonb_extract_path_text', p.attributes, 'yazar') in :authors)
+              and (:anyPublisher = true or function('jsonb_extract_path_text', p.attributes, 'yayinevi') in :publishers)
               and (:minPrice is null or not exists (
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
               and (:maxPrice is null or exists (
@@ -123,6 +125,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               and (:anyCategory = true or p.categoryId in :categoryIds
                    or exists (select 1 from Product q join q.extraCategoryIds e where q = p and e in :categoryIds))
               and (:anyBrand = true or function('jsonb_extract_path_text', p.attributes, 'marka') in :brands)
+              and (:anyAuthor = true or function('jsonb_extract_path_text', p.attributes, 'yazar') in :authors)
+              and (:anyPublisher = true or function('jsonb_extract_path_text', p.attributes, 'yayinevi') in :publishers)
               and (:minPrice is null or not exists (
                     select 1 from ProductVariant c where c.product = p and c.price < :minPrice))
               and (:maxPrice is null or exists (
@@ -133,6 +137,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                                                      @Param("categoryIds") Set<UUID> categoryIds,
                                                      @Param("anyBrand") boolean anyBrand,
                                                      @Param("brands") Collection<String> brands,
+                                                     @Param("anyAuthor") boolean anyAuthor,
+                                                     @Param("authors") Collection<String> authors,
+                                                     @Param("anyPublisher") boolean anyPublisher,
+                                                     @Param("publishers") Collection<String> publishers,
                                                      @Param("minPrice") BigDecimal minPrice,
                                                      @Param("maxPrice") BigDecimal maxPrice,
                                                      @Param("anySeller") boolean anySeller,
@@ -157,6 +165,28 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     List<BrandCountResponse> countActiveByBrand(@Param("anyCategory") boolean anyCategory,
                                                 @Param("categoryIds") Set<UUID> categoryIds,
                                                 Pageable pageable);
+
+    /**
+     * Yazar ya da yayınevi süzgecinin seçenekleri; markadaki gibi seçimden etkilenmez.
+     * Özellik adı parametre olduğu için yerel SQL: "group by 1" aynı ifadenin iki kez yazılmasını önler.
+     * Sonuç satırı: [değer, ürün sayısı].
+     */
+    @Query(nativeQuery = true, value = """
+            select jsonb_extract_path_text(p.attributes, :key) as name, count(*) as count
+            from catalog.products p
+            where p.active
+              and (:anyCategory or p.category_id in (:categoryIds)
+                   or exists (select 1 from catalog.product_extra_categories e
+                              where e.product_id = p.id and e.category_id in (:categoryIds)))
+              and jsonb_extract_path_text(p.attributes, :key) is not null
+            group by 1
+            order by 2 desc, 1
+            limit :limit
+            """)
+    List<Object[]> countActiveByAttribute(@Param("key") String key,
+                                          @Param("anyCategory") boolean anyCategory,
+                                          @Param("categoryIds") Set<UUID> categoryIds,
+                                          @Param("limit") int limit);
 
     /** Verilen ürünlerden aktif olanların liste kartları; sıra belirsizdir. */
     @Query("""

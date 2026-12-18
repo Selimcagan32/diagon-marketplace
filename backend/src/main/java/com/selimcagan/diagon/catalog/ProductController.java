@@ -27,20 +27,22 @@ public class ProductController {
     }
 
     /**
-     * Örnek: /api/v1/products?categoryId=...&brand=Mavi&brand=Koton&minPrice=100&maxPrice=500&sort=PRICE_ASC&page=0&size=20
+     * Örnek: /api/v1/products?categoryId=...&brand=Mavi&brand=Koton&author=...&publisher=...&minPrice=100&maxPrice=500&sort=PRICE_ASC&page=0&size=20
      * Mağaza sayfası: /api/v1/products?sellerId=...
      */
     @GetMapping
     public ApiResponse<PageResponse<ProductSummaryResponse>> list(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(name = "brand", required = false) List<String> brands,
+            @RequestParam(name = "author", required = false) List<String> authors,
+            @RequestParam(name = "publisher", required = false) List<String> publishers,
             @RequestParam(required = false) @PositiveOrZero(message = "Fiyat negatif olamaz") BigDecimal minPrice,
             @RequestParam(required = false) @PositiveOrZero(message = "Fiyat negatif olamaz") BigDecimal maxPrice,
             @RequestParam(required = false) UUID sellerId,
             @RequestParam(defaultValue = "NEWEST") ProductSort sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        ProductFilters filters = new ProductFilters(categoryId, brands, minPrice, maxPrice, sellerId);
+        ProductFilters filters = new ProductFilters(categoryId, brands, authors, publishers, minPrice, maxPrice, sellerId);
         return ApiResponse.ok(productService.listActive(filters, sort, page, size));
     }
 
@@ -48,6 +50,13 @@ public class ProductController {
     @GetMapping("/brands")
     public ApiResponse<List<BrandCountResponse>> brands(@RequestParam(required = false) UUID categoryId) {
         return ApiResponse.ok(productService.listBrands(categoryId));
+    }
+
+    /** Marka, yazar ya da yayınevi süzgecinin seçenekleri. Örnek: /api/v1/products/facets?attribute=YAZAR&categoryId=... */
+    @GetMapping("/facets")
+    public ApiResponse<List<BrandCountResponse>> facets(@RequestParam FacetAttribute attribute,
+                                                        @RequestParam(required = false) UUID categoryId) {
+        return ApiResponse.ok(productService.listFacet(attribute, categoryId));
     }
 
     /** Varyantların stok durumu: stokta, az (kalan adetle) ya da tükendi. */

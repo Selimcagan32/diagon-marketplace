@@ -6,7 +6,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
-import { storeInitials } from '../utils/store'
+import { StoreMark } from '../components/StoreMark'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -26,7 +26,13 @@ export function StorePage() {
   const { status, data: store, error, errorStatus, retry } = useResource(`/stores/${encodeURIComponent(slug)}`)
   useDocumentTitle(status === 'ready' ? `${store.storeName} mağazası` : undefined)
 
-  if (status === 'error' && errorStatus === 404) return <NotFoundPage />
+  if (status === 'error' && errorStatus === 404)
+    return (
+      <NotFoundPage
+        title="Mağaza bulunamadı"
+        message="Bu mağaza kapanmış ya da adresi değişmiş olabilir. Aradığınız ürünü arama kutusundan bulabilirsiniz."
+      />
+    )
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
   if (status === 'loading') return <div className="store-hero store-hero-skeleton" aria-busy="true" />
 
@@ -125,9 +131,7 @@ function StoreHero({ store, productCount }) {
 
   return (
     <header className="store-hero">
-      <span className="store-mark" aria-hidden="true">
-        {storeInitials(store.storeName)}
-      </span>
+      <StoreMark name={store.storeName} logoUrl={store.logoUrl} />
       <div className="store-hero-text">
         <div className="store-hero-title">
           <h1 className="page-title">{store.storeName}</h1>

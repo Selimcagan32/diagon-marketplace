@@ -3,23 +3,24 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useAuth } from '../auth/useAuth'
-import { formatDateTime } from '../utils/format'
+import { formatDateTime, formatPhone, maskPhoneInput } from '../utils/format'
 import { ErrorState } from './ErrorState'
+import { PanelSkeleton } from './Skeletons'
 
 const FIELDS = [
   { name: 'storeName', label: 'Mağaza adı', maxLength: 100, autoComplete: 'organization' },
-  { name: 'phone', label: 'Telefon', maxLength: 16, autoComplete: 'tel', inputMode: 'tel', placeholder: '05xxxxxxxxx' },
+  { name: 'phone', label: 'Telefon', type: 'tel', maxLength: 16, autoComplete: 'tel', placeholder: '0555 000 00 00' },
   { name: 'description', label: 'Mağaza açıklaması (isteğe bağlı)', maxLength: 500, optional: true, multiline: true },
 ]
 
-// Hesap sayfasındaki satıcılık bölümü: başvuru yoksa form, varsa durumu.
+// Hesabım'daki satıcılık bölümü: başvuru yoksa form, varsa durumu.
 // Reddedilen kullanıcı aynı formla yeniden başvurur. Onaydan sonra satıcı rolü yeni token'la gelir.
 export function SellerApplication() {
   const { hasRole } = useAuth()
   const { status, data, error, errorStatus, retry } = useResource('/seller-applications/me')
   const [saved, setSaved] = useState(null)
 
-  if (status === 'loading') return <p className="notice">Yükleniyor…</p>
+  if (status === 'loading') return <PanelSkeleton panels={1} lines={4} />
   // 404: kullanıcı henüz başvurmamış.
   const notApplied = status === 'error' && errorStatus === 404
   if (status === 'error' && !notApplied) return <ErrorState message={error} onRetry={retry} />
@@ -27,10 +28,7 @@ export function SellerApplication() {
   const application = saved ?? (notApplied ? null : data)
 
   return (
-    <section className="checkout-panel seller-application" aria-labelledby="seller-application-title">
-      <h2 id="seller-application-title" className="section-title">
-        Satıcılık
-      </h2>
+    <div className="checkout-panel seller-application">
       {application?.status === 'APPROVED' ? (
         <Approved application={application} isSeller={hasRole('seller')} />
       ) : application?.status === 'PENDING' ? (
@@ -53,7 +51,7 @@ export function SellerApplication() {
           <ApplicationForm initial={application} onSaved={setSaved} />
         </>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -96,7 +94,7 @@ function Pending({ application }) {
         <dt>Mağaza adı</dt>
         <dd>{application.storeName}</dd>
         <dt>Telefon</dt>
-        <dd>{application.phone}</dd>
+        <dd>{formatPhone(application.phone)}</dd>
         <dt>Açıklama</dt>
         <dd>{application.description || '-'}</dd>
         <dt>Başvuru tarihi</dt>
@@ -109,14 +107,17 @@ function Pending({ application }) {
 function ApplicationForm({ initial, onSaved }) {
   const [values, setValues] = useState({
     storeName: initial?.storeName ?? '',
-    phone: initial?.phone ?? '',
+    phone: maskPhoneInput(initial?.phone ?? ''),
     description: initial?.description ?? '',
   })
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const change = (e) => setValues((v) => ({ ...v, [e.target.name]: e.target.value }))
+  const change = (e) => {
+    const { name, value } = e.target
+    setValues((v) => ({ ...v, [name]: name === 'phone' ? maskPhoneInput(value) : value }))
+  }
 
   const submit = (e) => {
     e.preventDefault()
@@ -170,8 +171,8 @@ function ApplicationForm({ initial, onSaved }) {
               ) : (
                 <input
                   {...props}
+                  type={field.type}
                   autoComplete={field.autoComplete}
-                  inputMode={field.inputMode}
                   placeholder={field.placeholder}
                 />
               )}

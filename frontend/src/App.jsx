@@ -1,8 +1,7 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
-import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
-import { AccountPage } from './pages/AccountPage'
+import { AccountPage, AddressesPage, ProfilePage, SellerApplicationPage } from './pages/AccountPage'
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
 import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminOverviewPage } from './pages/AdminOverviewPage'
@@ -24,17 +23,16 @@ import { PaymentResultPage } from './pages/PaymentResultPage'
 import { ProductPage } from './pages/ProductPage'
 import { SearchPage } from './pages/SearchPage'
 import { SellerOrdersPage } from './pages/SellerOrdersPage'
+import { SellerOverviewPage } from './pages/SellerOverviewPage'
+import { SellerStorePage } from './pages/SellerStorePage'
 import { SellerPage } from './pages/SellerPage'
 import { SellerProductEditPage, SellerProductNewPage } from './pages/SellerProductFormPage'
 import { SellerProductsPage } from './pages/SellerProductsPage'
 import { StorePage } from './pages/StorePage'
 
+// Sayfalar giriş sunucusunu beklemez: katalog hemen açılır, Keycloak kapalıyken de gezilebilir.
+// Girişe bağlı sayfalar RequireAuth içinde Keycloak'ın hazır olmasını bekler.
 export default function App() {
-  const { ready, error } = useAuth()
-
-  if (!ready) return <p className="notice">Yükleniyor…</p>
-  if (error) return <p className="notice notice-error">{error}</p>
-
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -82,23 +80,15 @@ export default function App() {
               <AccountPage />
             </RequireAuth>
           }
-        />
-        <Route
-          path="hesabim/siparisler"
-          element={
-            <RequireAuth>
-              <OrdersPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="hesabim/siparisler/:id"
-          element={
-            <RequireAuth>
-              <OrderDetailPage />
-            </RequireAuth>
-          }
-        />
+        >
+          {/* /hesabim doğrudan siparişlere gider. */}
+          <Route index element={<Navigate to="siparisler" replace />} />
+          <Route path="siparisler" element={<OrdersPage />} />
+          <Route path="siparisler/:id" element={<OrderDetailPage />} />
+          <Route path="adresler" element={<AddressesPage />} />
+          <Route path="bilgiler" element={<ProfilePage />} />
+          <Route path="satici-basvurusu" element={<SellerApplicationPage />} />
+        </Route>
         <Route
           path="satici"
           element={
@@ -107,7 +97,9 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<SellerOrdersPage />} />
+          <Route index element={<SellerOverviewPage />} />
+          <Route path="siparisler" element={<SellerOrdersPage />} />
+          <Route path="magaza" element={<SellerStorePage />} />
           <Route path="urunler" element={<SellerProductsPage />} />
           <Route path="urunler/yeni" element={<SellerProductNewPage />} />
           <Route path="urunler/:id" element={<SellerProductEditPage />} />

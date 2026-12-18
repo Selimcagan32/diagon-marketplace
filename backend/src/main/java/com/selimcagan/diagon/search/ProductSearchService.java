@@ -50,9 +50,26 @@ public class ProductSearchService {
     private static final int MAX_BRANDS = 30;
     private static final String BRANDS = "brands";
 
-    private static final List<String> FIELDS = List.of(
+    private static final int MAX_SUGGESTIONS = 10;
+    private static final List<String> SUGGEST_FIELDS = List.of(
+            "name^3", "name.folded^3", "brand^2", "brand.folded^2", "author", "author.folded");
+
+    /** Kısa alanlar: yazım hatası toleransı bunlarda uygulanır ("termoss" → termos). */
+    private static final List<String> SHORT_FIELDS = List.of(
             "name^3", "name.folded^3",
             "brand^2", "brand.folded^2",
+            "author^2", "author.folded^2",
+            "categories^2", "categories.folded^2");
+
+    /**
+     * Açıklama dahil bütün alanlar, tam kelimeyle. Uzun açıklamada yazım hatası toleransı gürültü üretir:
+     * "termos" araması açıklamadaki "ters" ve "teras" kelimeleriyle hortum ve boxer getiriyordu.
+     */
+    private static final List<String> ALL_FIELDS = List.of(
+            "name^3", "name.folded^3",
+            "brand^2", "brand.folded^2",
+            "author^2", "author.folded^2",
+            "categories^2", "categories.folded^2",
             "description", "description.folded");
 
     private final OpenSearchClient client;
@@ -116,14 +133,47 @@ public class ProductSearchService {
                 brands(response));
     }
 
+    /**
+     * Arama kutusu önerileri: yazılırken çağrılır, son kelime yarım olabilir ("kaza" → kazak).
+     * Son kelime ön ek olarak, diğerleri tam kelime olarak aranır (bool_prefix); yalnız ad, marka, yazar.
+     * Kart için mağaza adı gerekmez, okunmaz.
+     */
+    public List<ProductSearchHit> suggest(String text, int size) {
+        int limit = Math.clamp(size, 1, MAX_SUGGESTIONS);
+        Query query = Query.of(q -> q.multiMatch(m -> m
+                .query(text.strip())
+                .fields(SUGGEST_FIELDS)
+                .type(TextQueryType.BoolPrefix)
+                .operator(Operator.And)));
+        try {
+            return client.search(s -> s.index(productIndex.name()).query(query).size(limit), ProductDocument.class)
+                    .hits().hits().stream()
+                    .map(Hit::source)
+                    .filter(Objects::nonNull)
+                    .map(document -> ProductSearchHit.from(document, null))
+                    .toList();
+        } catch (IOException | OpenSearchException e) {
+            throw new ServiceUnavailableException("SEARCH_UNAVAILABLE",
+                    "Arama şu an yapılamıyor, biraz sonra tekrar deneyin", e);
+        }
+    }
+
     private Query buildQuery(String text, UUID categoryId) {
-        Query match = Query.of(q -> q.multiMatch(m -> m
+        // Ürün, iki koşuldan birine uyarsa bulunur: kısa alanlarda yazım hatasıyla ya da açıklama dahil tam kelimeyle.
+        // Her iki koşulda da bütün kelimeler eşleşmeli (AND).
+        Query fuzzy = Query.of(q -> q.multiMatch(m -> m
                 .query(text)
-                .fields(FIELDS)
+                .fields(SHORT_FIELDS)
                 .type(TextQueryType.BestFields)
                 .operator(Operator.And)
                 .fuzziness("AUTO")
                 .prefixLength(1)));
+        Query exact = Query.of(q -> q.multiMatch(m -> m
+                .query(text)
+                .fields(ALL_FIELDS)
+                .type(TextQueryType.BestFields)
+                .operator(Operator.And)));
+        Query match = Query.of(q -> q.bool(b -> b.should(fuzzy, exact).minimumShouldMatch("1")));
         if (categoryId == null) {
             return match;
         }

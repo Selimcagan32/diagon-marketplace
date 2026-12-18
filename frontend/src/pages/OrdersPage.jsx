@@ -2,8 +2,9 @@ import { Link, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { ChevronLeft, ChevronRight } from '../components/Icons'
+import { ChevronRight } from '../components/Icons'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { Pagination } from '../components/Pagination'
 import { formatDateTime, formatOrderNumber, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -56,46 +57,37 @@ export function OrdersPage() {
             {data.content.map((order) => (
               <li key={order.id}>
                 <Link to={`/hesabim/siparisler/${order.id}`} className="order-row">
+                  <OrderImages urls={order.imageUrls} />
                   <span className="order-row-main">
                     <span className="order-row-number">
                       Sipariş <span>{formatOrderNumber(order.id)}</span>
                     </span>
-                    <span className="order-row-date">{formatDateTime(order.createdAt)}</span>
+                    <span className="order-row-date">
+                      {formatDateTime(order.createdAt)} · {order.itemCount} ürün
+                    </span>
                   </span>
                   <OrderStatusBadge status={order.status} />
-                  <span className="order-row-count">{order.itemCount} ürün</span>
                   <span className="order-row-total">{formatPrice(order.totalAmount)}</span>
                   <ChevronRight className="order-row-arrow" />
                 </Link>
               </li>
             ))}
           </ul>
-          {data.totalPages > 1 && (
-            <nav className="pagination" aria-label="Sayfalar">
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page === 0}
-                onClick={() => goTo(page - 1)}
-              >
-                <ChevronLeft /> Önceki
-              </button>
-              <span className="pagination-status">
-                Sayfa {page + 1} / {data.totalPages}
-              </span>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => goTo(page + 1)}
-              >
-                Sonraki <ChevronRight />
-              </button>
-            </nav>
-          )}
+          <Pagination page={page} totalPages={data.totalPages} onChange={goTo} />
         </>
       )}
     </>
+  )
+}
+
+// Siparişteki ilk birkaç ürünün küçük görselleri, üst üste binerek dizilir.
+function OrderImages({ urls }) {
+  return (
+    <span className="order-row-images" aria-hidden="true">
+      {urls.map((url) => (
+        <img key={url} src={url} alt="" loading="lazy" />
+      ))}
+    </span>
   )
 }
 
@@ -104,6 +96,7 @@ function OrdersSkeleton() {
     <ul className="order-list" aria-hidden="true">
       {[0, 1, 2].map((n) => (
         <li key={n} className="order-row">
+          <span className="order-row-images" />
           <span className="order-row-main">
             <span className="skeleton skeleton-line title" />
             <span className="skeleton skeleton-line short" />

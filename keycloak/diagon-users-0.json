@@ -22,6 +22,17 @@
       "realmRoles": ["default-roles-diagon"]
     },
     {
+      "id": "caecfcf3-6eb0-5cbb-981e-182c4924c7da",
+      "username": "satici@diagon.dev",
+      "email": "satici@diagon.dev",
+      "firstName": "Deneme",
+      "lastName": "Satıcı",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Satici1234", "temporary": false }],
+      "realmRoles": ["default-roles-diagon", "seller"]
+    },
+    {
       "username": "service-account-diagon-backend",
       "enabled": true,
       "serviceAccountClientId": "diagon-backend",

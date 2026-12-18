@@ -6,6 +6,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { PanelSkeleton } from '../components/Skeletons'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -19,7 +20,8 @@ export function OrderDetailPage() {
   useDocumentTitle(status === 'ready' ? `Sipariş ${formatOrderNumber(order.id)}` : undefined)
 
   // Başkasının siparişi de 404 döner; ikisi de "bulunamadı" sayfasıyla gösterilir.
-  if (status === 'error' && errorStatus === 404) return <NotFoundPage />
+  if (status === 'error' && errorStatus === 404)
+    return <NotFoundPage title="Sipariş bulunamadı" message="Bu sipariş size ait değil ya da adresi yanlış." />
   if (status === 'error') return <ErrorState message={error} onRetry={retry} />
 
   return (
@@ -31,12 +33,17 @@ export function OrderDetailPage() {
           { label: status === 'ready' ? formatOrderNumber(order.id) : 'Sipariş', to: `/hesabim/siparisler/${id}` },
         ]}
       />
-      {status === 'loading' ? <p className="notice">Yükleniyor…</p> : <OrderDetail order={order} onChanged={retry} />}
+      {status === 'loading' ? <PanelSkeleton /> : <OrderDetail order={order} onChanged={retry} />}
     </>
   )
 }
 
 function OrderDetail({ order, onChanged }) {
+  // Satıcı adı mağaza sayfasına bağlanır; mağaza listesi gelmezse ad düz yazı kalır.
+  const stores = useResource('/stores')
+  const storeSlug = (sellerId) =>
+    stores.status === 'ready' ? stores.data.find((store) => store.id === sellerId)?.slug : undefined
+
   return (
     <>
       <header className="order-head">
@@ -54,11 +61,13 @@ function OrderDetail({ order, onChanged }) {
           {order.subOrders.map((subOrder) => (
             <section key={subOrder.id} className="checkout-panel" aria-label={`Satıcı: ${subOrder.sellerName}`}>
               <div className="checkout-panel-head">
-                <h2>{subOrder.sellerName}</h2>
+                <h2>
+                  <SellerName name={subOrder.sellerName} slug={storeSlug(subOrder.sellerId)} />
+                </h2>
                 <OrderStatusBadge status={subOrder.status} />
               </div>
               {SHIPPING_STEPS.includes(subOrder.status) && <ShippingProgress status={subOrder.status} />}
-              <OrderLines items={subOrder.items} />
+              <OrderLines items={subOrder.items} linked />
               <p className="sub-order-total">
                 Ara toplam <span>{formatPrice(subOrder.subtotal)}</span>
               </p>
@@ -76,8 +85,29 @@ function OrderDetail({ order, onChanged }) {
           </dl>
           <h2 className="aside-subtitle">Teslimat adresi</h2>
           <AddressText address={order.shippingAddress} />
+          {/* Ödenmemiş ya da ödenmeden iptal edilmiş siparişin ödemesi yoktur. */}
+          {order.status !== 'CREATED' && order.status !== 'CANCELLED' && <PaymentInfo orderId={order.id} />}
         </aside>
       </div>
+    </>
+  )
+}
+
+function SellerName({ name, slug }) {
+  return slug ? <Link to={`/magaza/${slug}`}>{name}</Link> : name
+}
+
+// Ödemede kullanılan kart; kart numarasının yalnızca son 4 hanesi saklanır.
+function PaymentInfo({ orderId }) {
+  const { status, data: payment } = useResource(`/orders/${orderId}/payment`)
+  if (status !== 'ready') return null
+  return (
+    <>
+      <h2 className="aside-subtitle">Ödeme</h2>
+      <p className="payment-info">
+        <span>Kart •••• {payment.cardLast4}</span>
+        <span>{formatDateTime(payment.createdAt)}</span>
+      </p>
     </>
   )
 }

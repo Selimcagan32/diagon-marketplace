@@ -27,6 +27,17 @@ public class ProductSearchController {
         this.searchService = searchService;
     }
 
+    /** Arama kutusu önerileri; son kelime yarım olabilir. Örnek: /api/v1/search/suggestions?q=kaza */
+    @GetMapping("/suggestions")
+    public ApiResponse<List<ProductSearchHit>> suggest(
+            @RequestParam
+            @NotBlank(message = "Arama metni boş olamaz")
+            @Size(max = 100, message = "Arama metni en fazla 100 karakter olabilir")
+            String q,
+            @RequestParam(defaultValue = "5") int size) {
+        return ApiResponse.ok(searchService.suggest(q, size));
+    }
+
     /** Örnek: /api/v1/search/products?q=tisort&categoryId=...&brand=Mavi&minPrice=100&maxPrice=500&sort=PRICE_ASC */
     @GetMapping("/products")
     public ApiResponse<ProductSearchResponse> search(

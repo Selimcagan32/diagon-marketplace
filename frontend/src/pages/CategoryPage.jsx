@@ -1,11 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource'
 import { useCategories } from '../catalog/useCategories'
 import { useProducts } from '../catalog/useProducts'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
-import { BrandFilter, PriceFilter } from '../components/ListingFilters'
+import { FilterButton, FilterSheet } from '../components/FilterSheet'
+import { BrandFilter, FilterChips, PriceFilter } from '../components/ListingFilters'
 import { Pagination } from '../components/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { parsePrice } from '../utils/parsePrice'
@@ -30,7 +31,13 @@ export function CategoryPage() {
   if (status === 'error') return <ErrorState message={error} onRetry={reload} />
 
   const category = bySlug.get(slug)
-  if (!category) return <NotFoundPage />
+  if (!category)
+    return (
+      <NotFoundPage
+        title="Kategori bulunamadı"
+        message="Bu kategori kaldırılmış ya da adresi değişmiş olabilir. Aradığınız ürünü arama kutusundan bulabilirsiniz."
+      />
+    )
 
   const path = pathOf(category.id)
   const parent = category.parentId ? byId.get(category.parentId) : null
@@ -75,6 +82,14 @@ function SubcategoryLinks({ title, links, currentId }) {
   )
 }
 
+// Değer listeli süzgeçler: adresteki ad ve başlık.
+// Kitapların markası yoktur, yazar ve yayınevi vardır; seçeneği olmayan süzgeç gösterilmez.
+const FACETS = [
+  { param: 'marka', title: 'Marka' },
+  { param: 'yazar', title: 'Yazar' },
+  { param: 'yayinevi', title: 'Yayınevi' },
+]
+
 // Kategorinin ürünleri, süzgeçleri ve sıralaması. Adres: /kategori/erkek?marka=Mavi&enaz=100&encok=500&sirala=PRICE_ASC&sayfa=2
 // Başka kategoriye geçince süzgeçler sıfırlanır (markalar kategoriye göre değişir).
 function CategoryListing({ category, sideTitle, sideLinks }) {
@@ -82,21 +97,33 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
   const sort = SORT_OPTIONS.some((o) => o.value === params.get('sirala')) ? params.get('sirala') : 'NEWEST'
   const page = Math.max(0, Number.parseInt(params.get('sayfa') ?? '1', 10) - 1 || 0)
   const brands = params.getAll('marka')
+  const authors = params.getAll('yazar')
+  const publishers = params.getAll('yayinevi')
   const minPrice = parsePrice(params.get('enaz'))
   const maxPrice = parsePrice(params.get('encok'))
-  const filtered = brands.length > 0 || minPrice != null || maxPrice != null
+  const activeFilters =
+    brands.length + authors.length + publishers.length + (minPrice != null ? 1 : 0) + (maxPrice != null ? 1 : 0)
+  const filtered = activeFilters > 0
+  // Dar ekranda alttan açılan filtre paneli.
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const { status, data, error, retry } = useProducts({
     categoryId: category.id,
     brands,
+    authors,
+    publishers,
     minPrice,
     maxPrice,
     sort,
     page,
     size: PAGE_SIZE,
   })
-  // Marka listesi seçili marka ve fiyattan etkilenmez; kategori başına bir kez yüklenir.
-  const brandOptions = useResource(`/products/brands?categoryId=${category.id}`)
+  // Seçenek listeleri seçimden ve fiyattan etkilenmez; kategori başına bir kez yüklenir.
+  const facetOptions = {
+    marka: useResource(`/products/facets?attribute=MARKA&categoryId=${category.id}`),
+    yazar: useResource(`/products/facets?attribute=YAZAR&categoryId=${category.id}`),
+    yayinevi: useResource(`/products/facets?attribute=YAYINEVI&categoryId=${category.id}`),
+  }
   // Son sayfadan ötesi istendiyse (ör. ?sayfa=9) ilk sayfaya dönülür; geçmişe yeni kayıt eklenmez.
   const pastLastPage = status === 'ready' && data.content.length === 0 && data.totalElements > 0
 
@@ -125,17 +152,21 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
     window.scrollTo({ top: 0 })
   }
 
-  const clearFilters = () => update({ marka: null, enaz: null, encok: null })
+  const clearFilters = () => update({ marka: null, yazar: null, yayinevi: null, enaz: null, encok: null })
 
   return (
     <div className="listing">
-      <aside className="listing-side" aria-label="Süzgeçler">
+      <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} resultCount={status === 'ready' ? data.totalElements : null}>
         <SubcategoryLinks title={sideTitle} links={sideLinks} currentId={category.id} />
-        <BrandFilter
-          brands={brandOptions.status === 'ready' ? brandOptions.data : []}
-          selected={brands}
-          onChange={(next) => update({ marka: next })}
-        />
+        {FACETS.map((facet) => (
+          <BrandFilter
+            key={facet.param}
+            title={facet.title}
+            brands={facetOptions[facet.param].status === 'ready' ? facetOptions[facet.param].data : []}
+            selected={params.getAll(facet.param)}
+            onChange={(next) => update({ [facet.param]: next })}
+          />
+        ))}
         <PriceFilter
           key={`${minPrice ?? ''}|${maxPrice ?? ''}`}
           min={minPrice}
@@ -144,10 +175,10 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
         />
         {filtered && (
           <button type="button" className="button-link side-clear" onClick={clearFilters}>
-            Süzgeçleri temizle
+            Filtreleri temizle
           </button>
         )}
-      </aside>
+      </FilterSheet>
 
       <section className="listing-main" aria-labelledby="listing-title">
         <header className="listing-head">
@@ -159,17 +190,22 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
               {status === 'ready' ? `${data.totalElements} ürün` : ' '}
             </p>
           </div>
-          <label className="sort-control">
-            <span>Sırala</span>
-            <select value={sort} onChange={(e) => update({ sirala: e.target.value })}>
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="listing-tools">
+            <FilterButton activeCount={activeFilters} open={filtersOpen} onClick={() => setFiltersOpen(true)} />
+            <label className="sort-control">
+              <span>Sırala</span>
+              <select value={sort} onChange={(e) => update({ sirala: e.target.value })}>
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </header>
+
+        <FilterChips params={params} onChange={update} onClear={clearFilters} />
 
         {(status === 'loading' || pastLastPage) && <ProductGridSkeleton count={PAGE_SIZE} />}
         {status === 'error' && <ErrorState message={error} onRetry={retry} />}
@@ -178,9 +214,9 @@ function CategoryListing({ category, sideTitle, sideLinks }) {
             {filtered ? (
               <>
                 <h2>Eşleşen ürün yok</h2>
-                <p>Seçili marka ya da fiyat aralığında bu kategoride ürün bulunamadı.</p>
+                <p>Seçili filtrelerle bu kategoride ürün bulunamadı.</p>
                 <button type="button" className="button button-secondary" onClick={clearFilters}>
-                  Süzgeçleri temizle
+                  Filtreleri temizle
                 </button>
               </>
             ) : (

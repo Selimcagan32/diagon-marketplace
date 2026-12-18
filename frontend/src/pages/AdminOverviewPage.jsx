@@ -3,6 +3,7 @@ import { useResource } from '../api/useResource'
 import { ErrorState } from '../components/ErrorState'
 import { ImageSlot } from '../components/ImageSlot'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { Stat } from '../components/Stat'
 import { formatDateTime, formatOrderNumber, formatPrice } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -83,18 +84,5 @@ export function AdminOverviewPage() {
         </>
       )}
     </section>
-  )
-}
-
-// Tek bir sayı kartı; veri gelmeden önce değerin yerinde gri bir yer tutucu durur.
-function Stat({ label, value, note }) {
-  return (
-    <div className="stat">
-      <dt>{label}</dt>
-      <dd>
-        {value ?? <span className="stat-skeleton" aria-hidden="true" />}
-        <span className="stat-note">{note}</span>
-      </dd>
-    </div>
   )
 }

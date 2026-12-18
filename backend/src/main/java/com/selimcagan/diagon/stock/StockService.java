@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +45,15 @@ public class StockService implements StockApi {
         return stockRepository.findById(variantId)
                 .map(StockLevel::from)
                 .orElseGet(() -> StockLevel.empty(variantId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, StockLevel> getLevels(Collection<UUID> variantIds) {
+        Map<UUID, StockLevel> levels = new HashMap<>();
+        variantIds.forEach(id -> levels.put(id, StockLevel.empty(id)));
+        stockRepository.findAllById(variantIds).forEach(stock -> levels.put(stock.getVariantId(), StockLevel.from(stock)));
+        return levels;
     }
 
     @Override

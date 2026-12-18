@@ -91,17 +91,19 @@ public class Product {
     protected Product() {
     }
 
-    public Product(UUID sellerId, UUID categoryId, String name, String description, Map<String, Object> attributes) {
+    public Product(UUID sellerId, UUID categoryId, String name, String description,
+                   Map<String, Object> attributes, String imageUrl) {
         this.sellerId = sellerId;
-        update(categoryId, name, description, attributes, true);
+        update(categoryId, name, description, attributes, imageUrl, true);
     }
 
     public void update(UUID categoryId, String name, String description,
-                       Map<String, Object> attributes, boolean active) {
+                       Map<String, Object> attributes, String imageUrl, boolean active) {
         this.categoryId = categoryId;
         this.name = name;
         this.description = description;
         this.attributes = attributes == null ? new HashMap<>() : new HashMap<>(attributes);
+        this.imageUrl = imageUrl == null || imageUrl.isBlank() ? null : imageUrl.strip();
         this.active = active;
     }
 

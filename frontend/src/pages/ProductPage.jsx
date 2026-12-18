@@ -10,9 +10,9 @@ import { ErrorState } from '../components/ErrorState'
 import { CartIcon, MinusIcon, PlusIcon, ReturnIcon, TruckIcon } from '../components/Icons'
 import { ImageSlot } from '../components/ImageSlot'
 import { ProductGrid } from '../components/ProductGrid'
+import { StoreMark } from '../components/StoreMark'
 import { formatAttributeName, formatAttributeValue, formatPrice } from '../utils/format'
 import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
-import { storeInitials } from '../utils/store'
 import { NotFoundPage } from './NotFoundPage'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -40,7 +40,13 @@ export function ProductPage() {
   const state = result.key === key ? result : { status: 'loading' }
   useDocumentTitle(state.status === 'ready' ? state.product.name : undefined)
 
-  if (state.status === 'missing') return <NotFoundPage />
+  if (state.status === 'missing')
+    return (
+      <NotFoundPage
+        title="Ürün bulunamadı"
+        message="Bu ürün satıştan kaldırılmış ya da adresi değişmiş olabilir. Benzer ürünleri arayabilirsiniz."
+      />
+    )
   if (state.status === 'error') return <ErrorState message={state.error} onRetry={() => setAttempt((n) => n + 1)} />
   if (state.status === 'loading') return <ProductSkeleton />
 
@@ -66,15 +72,19 @@ function cheapestVariant(variants) {
 
 function ProductDetail({ product }) {
   const { pathOf } = useCategories()
-  const [selectedId, setSelectedId] = useState(() => cheapestVariant(product.variants)?.id)
+  // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
+  const availability = useResource(`/products/${product.id}/availability`)
+  const stockOf = (variantId) =>
+    availability.status === 'ready' ? availability.data.find((a) => a.variantId === variantId) : undefined
+  // Kullanıcı seçmediyse stokta olan en ucuz seçenek seçili gelir; hepsi tükendiyse en ucuzu.
+  const [chosenId, setChosenId] = useState(null)
+  const inStock = product.variants.filter((v) => stockOf(v.id)?.status !== 'OUT_OF_STOCK')
+  const selectedId = chosenId ?? cheapestVariant(inStock.length > 0 ? inStock : product.variants)?.id
   const variant = product.variants.find((v) => v.id === selectedId)
+  const stock = stockOf(selectedId)
   const path = pathOf(product.categoryId)
   // Bütün seçeneklerin fiyatı aynıysa fiyat her kutuda tekrar edilmez.
   const samePrice = new Set(product.variants.map((v) => Number(v.price))).size === 1
-  // Stok durumu ayrı istekle gelir; gelmezse (hata ya da yükleniyor) sayfa stok bilgisi olmadan çalışır.
-  const availability = useResource(`/products/${product.id}/availability`)
-  const stock =
-    availability.status === 'ready' ? availability.data.find((a) => a.variantId === selectedId) : undefined
 
   // Kitapta yazar ve yayınevi başlığın altında yazılır; özellik tablosunda tekrar edilmez.
   const { yazar: author, yayinevi: publisher } = product.attributes ?? {}
@@ -116,19 +126,28 @@ function ProductDetail({ product }) {
                 <fieldset className="variant-picker">
                   <legend>{variantLabel(product.variants)}</legend>
                   <div className="variant-options">
-                    {product.variants.map((v) => (
-                      <label key={v.id} className="variant-option">
-                        <input
-                          type="radio"
-                          name="variant"
-                          value={v.id}
-                          checked={v.id === selectedId}
-                          onChange={() => setSelectedId(v.id)}
-                        />
-                        <span className="variant-name">{v.name}</span>
-                        {!samePrice && <span className="variant-price">{formatPrice(v.price)}</span>}
-                      </label>
-                    ))}
+                    {product.variants.map((v) => {
+                      const optionStock = stockOf(v.id)
+                      const soldOut = optionStock?.status === 'OUT_OF_STOCK'
+                      return (
+                        // Tükenen seçenek seçilebilir kalır; seçilince neden alınamadığı yazılır.
+                        <label key={v.id} className={soldOut ? 'variant-option is-sold-out' : 'variant-option'}>
+                          <input
+                            type="radio"
+                            name="variant"
+                            value={v.id}
+                            checked={v.id === selectedId}
+                            onChange={() => setChosenId(v.id)}
+                          />
+                          <span className="variant-name">{v.name}</span>
+                          {!samePrice && <span className="variant-price">{formatPrice(v.price)}</span>}
+                          {soldOut && <span className="variant-stock">Tükendi</span>}
+                          {optionStock?.status === 'LOW' && (
+                            <span className="variant-stock is-low">Son {optionStock.remaining}</span>
+                          )}
+                        </label>
+                      )
+                    })}
                   </div>
                 </fieldset>
               )}
@@ -260,14 +279,12 @@ function RelatedProducts({ title, query, excludeId, moreLink, moreLabel }) {
   )
 }
 
-// Ürünü satan mağaza: harf rozeti, ad, resmî mağaza işareti ve mağaza sayfasına bağlantı.
+// Ürünü satan mağaza: logo ya da harf rozeti, ad, resmî mağaza işareti ve mağaza sayfasına bağlantı.
 function SellerBox({ product }) {
   const storeUrl = `/magaza/${product.storeSlug}`
   return (
     <section className="seller-box" aria-labelledby="seller-box-title">
-      <span className="store-mark store-mark-sm" aria-hidden="true">
-        {storeInitials(product.storeName)}
-      </span>
+      <StoreMark name={product.storeName} logoUrl={product.storeLogoUrl} small />
       <div className="seller-box-text">
         <h2 id="seller-box-title" className="seller-box-label">
           Satıcı

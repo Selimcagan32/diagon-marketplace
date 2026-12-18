@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorState } from '../components/ErrorState'
 import { ImageSlot } from '../components/ImageSlot'
 import { Pagination } from '../components/Pagination'
+import { TableSkeleton } from '../components/Skeletons'
 import { formatPrice } from '../utils/format'
 import { pageFromParams } from '../utils/page'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -73,7 +74,7 @@ export function AdminProductsPage() {
         </button>
       </form>
 
-      {loadStatus === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {loadStatus === 'loading' && <TableSkeleton rows={8} columns={5} />}
       {loadStatus === 'error' && <ErrorState message={error} onRetry={retry} />}
       {loadStatus === 'ready' && data.content.length === 0 && (
         <div className="state-box">

@@ -2,6 +2,7 @@ package com.selimcagan.diagon.catalog;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.Map;
@@ -23,7 +24,11 @@ public record ProductUpdateRequest(
         String description,
 
         @Size(max = 30, message = "En fazla 30 ürün özelliği girilebilir")
-        Map<String, Object> attributes,
+        Map<@Pattern(regexp = ProductCreateRequest.ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String, Object> attributes,
+
+        @Size(max = 300, message = "Görsel adresi en fazla 300 karakter olabilir")
+        @Pattern(regexp = ProductCreateRequest.IMAGE_URL, message = "Görsel adresi https:// ya da / ile başlamalı")
+        String imageUrl,
 
         @NotNull(message = "Aktiflik durumu girilmeli")
         Boolean active

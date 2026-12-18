@@ -1,6 +1,7 @@
 package com.selimcagan.diagon.stock;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +14,9 @@ public interface StockApi {
 
     /** Varyantın stok durumu. Stok kaydı yoksa her şey 0 döner. */
     StockLevel getLevel(UUID variantId);
+
+    /** Birden çok varyantın stok durumu tek sorguda (varyant kimliği → durum); kaydı olmayan varyant 0 döner. */
+    Map<UUID, StockLevel> getLevels(Collection<UUID> variantIds);
 
     /**
      * Depodaki toplam adedi ayarlar; kayıt yoksa oluşturur.

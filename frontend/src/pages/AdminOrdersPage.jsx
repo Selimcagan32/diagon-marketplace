@@ -3,6 +3,7 @@ import { useResource } from '../api/useResource'
 import { ErrorState } from '../components/ErrorState'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { Pagination } from '../components/Pagination'
+import { TableSkeleton } from '../components/Skeletons'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { pageFromParams } from '../utils/page'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -50,7 +51,7 @@ export function AdminOrdersPage() {
         </label>
       </header>
 
-      {loadStatus === 'loading' && <p className="notice">Yükleniyor…</p>}
+      {loadStatus === 'loading' && <TableSkeleton rows={8} columns={5} />}
       {loadStatus === 'error' && <ErrorState message={error} onRetry={retry} />}
       {loadStatus === 'ready' && data.content.length === 0 && (
         <div className="state-box">

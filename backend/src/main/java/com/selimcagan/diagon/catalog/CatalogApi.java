@@ -37,9 +37,18 @@ public interface CatalogApi {
      */
     Set<UUID> findCategoryWithDescendants(UUID categoryId);
 
+    /** Kategorilerin ve üst kategorilerinin adları, tekrarsız (arama indeksi için). */
+    List<String> findCategoryNamesWithAncestors(Collection<UUID> categoryIds);
+
     /** Satışta olan (aktif) ürün sayısı; yönetim panelindeki genel bakış için. */
     long countActiveProducts();
 
     /** Satıcı başına satıştaki ürün sayısı; ürünü olmayan satıcı sonuçta yer almaz. */
     Map<UUID, Long> countActiveProductsBySeller();
+
+    /**
+     * Satıcının satıştaki ürünlerinden stoğu azalan ya da tükenen varyantlar, en az kalandan başlayarak;
+     * satıcı panelindeki genel bakış için. "Azalan" ürün sayfasındaki "Son n ürün" sınırıyla aynıdır.
+     */
+    List<LowStockVariant> findLowStockVariants(UUID sellerId, int limit);
 }

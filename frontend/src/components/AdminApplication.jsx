@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import { ConfirmDialog } from './ConfirmDialog'
-import { formatDateTime } from '../utils/format'
+import { formatDateTime, formatPhone } from '../utils/format'
 
 const STATUS_LABELS = { PENDING: 'Bekliyor', APPROVED: 'Onaylandı', REJECTED: 'Reddedildi' }
 
@@ -25,7 +25,7 @@ export function ApplicationDetails({ application }) {
         )}
       </dd>
       <dt>Telefon</dt>
-      <dd>{application.phone}</dd>
+      <dd>{formatPhone(application.phone)}</dd>
       <dt>Başvuru</dt>
       <dd>{formatDateTime(application.createdAt)}</dd>
       <dt>Açıklama</dt>

@@ -96,7 +96,7 @@ export const INFO_PAGES = {
         paragraphs: ['Her satışta alt sipariş tutarının yüzde 10’u komisyon olarak kesilir; kalan tutar satıcı payıdır.'],
       },
     ],
-    action: { label: 'Başvuru yap', to: '/hesabim' },
+    action: { label: 'Başvuru yap', to: '/hesabim/satici-basvurusu' },
   },
   kvkk: {
     title: 'Kişisel verilerin korunması',

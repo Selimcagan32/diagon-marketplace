@@ -64,11 +64,20 @@ public class SellerService implements SellerApi {
                 .toList();
     }
 
+    /** Herkese açık mağaza listesi; official true ise yalnız resmî mağazalar. */
+    @Transactional(readOnly = true)
+    public List<StoreResponse> listStores(boolean officialOnly) {
+        return findApprovedStores().stream()
+                .filter(store -> !officialOnly || store.official())
+                .toList();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Optional<StoreSummary> findStore(UUID sellerId) {
         return sellerRepository.findById(sellerId)
-                .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial()));
+                .map(seller -> new StoreSummary(seller.getStoreName(), seller.getSlug(), seller.isOfficial(),
+                        seller.getLogoUrl()));
     }
 
     /**
@@ -106,6 +115,25 @@ public class SellerService implements SellerApi {
     public StoreResponse getStore(String slug) {
         return sellerRepository.findBySlugAndStatus(slug, SellerStatus.APPROVED)
                 .map(StoreResponse::from)
+                .orElseThrow(() -> new NotFoundException("Mağaza bulunamadı"));
+    }
+
+    /** Satıcının kendi mağazası; satıcı rolü onaylı satıcıya verildiği için kayıt hep vardır. */
+    @Transactional(readOnly = true)
+    public StoreResponse getOwnStore(UUID sellerId) {
+        return StoreResponse.from(findApproved(sellerId));
+    }
+
+    @Transactional
+    public StoreResponse updateOwnStore(UUID sellerId, StoreSettingsRequest request) {
+        Seller seller = findApproved(sellerId);
+        seller.updateStore(request.description(), request.city(), request.logoUrl());
+        return StoreResponse.from(seller);
+    }
+
+    private Seller findApproved(UUID sellerId) {
+        return sellerRepository.findById(sellerId)
+                .filter(seller -> seller.getStatus() == SellerStatus.APPROVED)
                 .orElseThrow(() -> new NotFoundException("Mağaza bulunamadı"));
     }
 

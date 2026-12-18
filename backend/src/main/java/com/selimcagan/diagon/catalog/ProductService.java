@@ -18,7 +18,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -89,10 +91,14 @@ public class ProductService {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort.toSort());
         Set<UUID> categoryIds = categoryIds(filters.categoryId());
         List<String> brands = filters.brands();
+        List<String> authors = filters.authors();
+        List<String> publishers = filters.publishers();
         // "in" boş listeyle yazılamaz; süzgeç kapalıyken yer tutucu bir değer gider, bayrak onu devre dışı bırakır.
         PageResponse<ProductSummaryResponse> result = PageResponse.from(productRepository.findActiveSummaries(
                 categoryIds.isEmpty(), categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds,
                 brands.isEmpty(), brands.isEmpty() ? List.of("") : brands,
+                authors.isEmpty(), authors.isEmpty() ? List.of("") : authors,
+                publishers.isEmpty(), publishers.isEmpty() ? List.of("") : publishers,
                 filters.minPrice(), filters.maxPrice(),
                 filters.sellerId() == null, filters.sellerId() == null ? NO_ID : filters.sellerId(), pageable));
         return new PageResponse<>(storeNames.fill(result.content()), result.page(), result.size(),
@@ -107,6 +113,19 @@ public class ProductService {
                 categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds, PageRequest.of(0, MAX_BRANDS));
     }
 
+    /** Kategorideki (alt kategoriler dahil) aktif ürünlerin verilen özellikteki değerleri, ürün sayılarıyla. */
+    @Transactional(readOnly = true)
+    public List<BrandCountResponse> listFacet(FacetAttribute attribute, UUID categoryId) {
+        if (attribute == FacetAttribute.MARKA) {
+            return listBrands(categoryId);
+        }
+        Set<UUID> categoryIds = categoryIds(categoryId);
+        return productRepository.countActiveByAttribute(attribute.key(), categoryIds.isEmpty(),
+                        categoryIds.isEmpty() ? Set.of(NO_ID) : categoryIds, MAX_BRANDS).stream()
+                .map(row -> new BrandCountResponse((String) row[0], ((Number) row[1]).longValue()))
+                .toList();
+    }
+
     private StoreSummary store(UUID sellerId) {
         return sellerApi.findStore(sellerId).orElse(null);
     }
@@ -116,11 +135,32 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> listOwn(UUID sellerId) {
-        StoreSummary store = store(sellerId);
-        return productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId).stream()
-                .map(product -> ProductResponse.from(product, store))
-                .toList();
+    public List<SellerProductRow> listOwn(UUID sellerId) {
+        List<Product> products = productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId);
+        // Bütün varyantların stoğu tek sorguda okunur; ürün başına ayrı sorgu atılmaz.
+        Map<UUID, StockLevel> levels = stockApi.getLevels(products.stream()
+                .flatMap(product -> product.getVariants().stream())
+                .map(ProductVariant::getId)
+                .toList());
+        return products.stream().map(product -> toRow(product, levels)).toList();
+    }
+
+    private static SellerProductRow toRow(Product product, Map<UUID, StockLevel> levels) {
+        List<ProductVariant> variants = product.getVariants();
+        List<Integer> available = variants.stream().map(variant -> levels.get(variant.getId()).available()).toList();
+        return new SellerProductRow(
+                product.getId(),
+                product.getName(),
+                product.getImageUrl(),
+                product.getCategoryId(),
+                variants.stream().map(ProductVariant::getSku).toList(),
+                variants.stream().map(ProductVariant::getPrice).min(Comparator.naturalOrder()).orElse(null),
+                variants.stream().map(ProductVariant::getPrice).max(Comparator.naturalOrder()).orElse(null),
+                variants.size(),
+                available.stream().mapToInt(Integer::intValue).sum(),
+                (int) available.stream().filter(count -> count == 0).count(),
+                product.isActive(),
+                product.getCreatedAt());
     }
 
     @Transactional(readOnly = true)
@@ -131,9 +171,9 @@ public class ProductService {
     /** Ürün ve varyantları tek seferde kaydedilir (cascade); biri hata verirse hiçbiri yazılmaz. */
     @Transactional
     public ProductResponse create(UUID sellerId, ProductCreateRequest request) {
-        categoryService.requireExists(request.categoryId());
+        categoryService.requireLeaf(request.categoryId());
         Product product = new Product(sellerId, request.categoryId(), request.name(),
-                request.description(), request.attributes());
+                request.description(), request.attributes(), request.imageUrl());
         for (VariantRequest variant : request.variants()) {
             product.addVariant(variant.sku(), variant.name(), variant.price(), variant.attributes());
         }
@@ -147,9 +187,9 @@ public class ProductService {
     @Transactional
     public ProductResponse update(UUID sellerId, UUID productId, ProductUpdateRequest request) {
         Product product = findOwned(sellerId, productId);
-        categoryService.requireExists(request.categoryId());
+        categoryService.requireLeaf(request.categoryId());
         product.update(request.categoryId(), request.name(), request.description(),
-                request.attributes(), request.active());
+                request.attributes(), request.imageUrl(), request.active());
         flush();
         appendChanged(product);
         return ProductResponse.from(product, store(sellerId));

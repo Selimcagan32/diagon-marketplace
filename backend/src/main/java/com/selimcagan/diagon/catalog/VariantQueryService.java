@@ -1,9 +1,12 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.stock.StockApi;
+import com.selimcagan.diagon.stock.StockLevel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,13 +25,37 @@ public class VariantQueryService implements CatalogApi {
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
     private final StoreNames storeNames;
+    private final StockApi stockApi;
 
     public VariantQueryService(ProductVariantRepository variantRepository, ProductRepository productRepository,
-                               CategoryService categoryService, StoreNames storeNames) {
+                               CategoryService categoryService, StoreNames storeNames, StockApi stockApi) {
         this.variantRepository = variantRepository;
         this.productRepository = productRepository;
         this.categoryService = categoryService;
         this.storeNames = storeNames;
+        this.stockApi = stockApi;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LowStockVariant> findLowStockVariants(UUID sellerId, int limit) {
+        List<Product> products = productRepository.findAllBySellerIdOrderByCreatedAtDesc(sellerId).stream()
+                .filter(Product::isActive)
+                .toList();
+        // Stok ayrı modülde; bütün varyantların stoğu tek sorguda okunur.
+        Map<UUID, StockLevel> levels = stockApi.getLevels(products.stream()
+                .flatMap(p -> p.getVariants().stream())
+                .map(ProductVariant::getId)
+                .toList());
+        return products.stream()
+                .flatMap(p -> p.getVariants().stream().map(v -> new LowStockVariant(p.getId(), v.getId(),
+                        p.getName(), v.getName(), p.getImageUrl(), levels.get(v.getId()).available())))
+                .filter(v -> v.available() <= VariantAvailability.LOW_STOCK_LIMIT)
+                .sorted(Comparator.comparingInt(LowStockVariant::available)
+                        .thenComparing(LowStockVariant::productName)
+                        .thenComparing(LowStockVariant::variantName))
+                .limit(limit)
+                .toList();
     }
 
     @Override
@@ -48,6 +75,11 @@ public class VariantQueryService implements CatalogApi {
     @Override
     public Set<UUID> findCategoryWithDescendants(UUID categoryId) {
         return categoryService.withDescendants(categoryId);
+    }
+
+    @Override
+    public List<String> findCategoryNamesWithAncestors(Collection<UUID> categoryIds) {
+        return categoryService.namesWithAncestors(categoryIds);
     }
 
     @Override
