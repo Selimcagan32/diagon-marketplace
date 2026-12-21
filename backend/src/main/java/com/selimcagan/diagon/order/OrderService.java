@@ -137,18 +137,18 @@ public class OrderService implements OrderApi {
     }
 
     /**
-     * Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir ve stoğu
+     * Ödeme modülü için: siparişi kilitler ve ödemenin sürdüğünü işaretler. Aynı siparişe aynı anda
+     * iki ödeme gelirse ikincisi kilidi bekler, işareti görür ve 409 alır; para iki kez çekilmez.
+     * Sadece müşterinin kendi CREATED siparişi ödenebilir ve stoğu
      * en az MIN_TIME_LEFT_TO_PAY daha ayrılmış kalmalıdır. Süresi dolmuş ya da dolmak üzere olan
      * sipariş için para çekilmez (409 RESERVATION_EXPIRED); zaman aşımı görevi onu iptal eder.
      */
     @Override
-    @Transactional(readOnly = true)
-    public PayableOrder getPayableOrder(UUID customerId, UUID orderId) {
-        Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
+    @Transactional
+    public PayableOrder startPayment(UUID customerId, UUID orderId) {
+        Order order = orderRepository.findOwnedForUpdate(orderId, customerId)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
-        if (order.getStatus() != OrderStatus.CREATED) {
-            throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + order.getStatus());
-        }
+        order.startPayment();
         if (!stockApi.isReservedUntil(order.getId(), Instant.now().plus(MIN_TIME_LEFT_TO_PAY))) {
             throw new BusinessException("RESERVATION_EXPIRED",
                     "Siparişin ödeme süresi doldu, ürünleri sepete ekleyip yeniden sipariş verin");
@@ -174,15 +174,25 @@ public class OrderService implements OrderApi {
     public void cancelUnpaid(UUID orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.endPayment();
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
         appendCancelled(order, OrderCancelledEvent.Reason.PAYMENT_DECLINED);
     }
 
+    /** Ödeme modülü için: ödeme sonuçsuz bitti, sipariş ödenmeyi beklemeye devam ediyor. */
+    @Override
+    @Transactional
+    public void endPayment(UUID orderId) {
+        orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"))
+                .endPayment();
+    }
+
     /**
      * Zaman aşımı görevi için: ödeme süresi dolmuş siparişi iptal eder, ayrılan stok satışa döner.
-     * Sipariş bu arada ödendiyse ya da iptal edildiyse dokunulmaz ve false döner.
+     * Sipariş bu arada ödendiyse, iptal edildiyse ya da ödemesi sürüyorsa dokunulmaz ve false döner.
      * Ödeme aynı anda siparişi değiştirirse @Version çakışması 409 fırlatır; değişiklik geri alınır.
      */
     @Transactional
@@ -191,6 +201,10 @@ public class OrderService implements OrderApi {
         if (order == null || order.getStatus() != OrderStatus.CREATED) {
             log.warn("Süresi dolan rezervasyonun siparişi iptal edilemedi: sipariş {}, durum {}",
                     orderId, order == null ? "yok" : order.getStatus());
+            return false;
+        }
+        if (order.isPaymentInProgress()) {
+            log.info("Süresi dolan siparişin ödemesi sürüyor, sonuç bekleniyor: {}", orderId);
             return false;
         }
         order.cancel();
@@ -202,7 +216,8 @@ public class OrderService implements OrderApi {
 
     /**
      * Müşteri ödenmemiş siparişini iptal eder; ayrılan stok satışa döner.
-     * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş sipariş iptal edilemez (409).
+     * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş ya da ödemesi süren sipariş
+     * iptal edilemez (409).
      */
     @Transactional
     public OrderResponse cancelMine(UUID customerId, UUID orderId) {

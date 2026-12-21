@@ -170,6 +170,10 @@ class PaymentServiceTest {
         // Sonuç belirsiz: sipariş bekliyor, stok ayrılmış duruyor.
         assertThat(orderStatus()).isEqualTo(OrderStatus.CREATED);
         assertThat(stockApi.getLevel(BOOK)).isEqualTo(stockAfterOrder);
+
+        // Deneme bitti: sipariş artık iptal edilebilir.
+        orderService.cancelMine(customerId, orderId);
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CANCELLED);
     }
 
     @Test

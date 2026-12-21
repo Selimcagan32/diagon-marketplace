@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.order;
 
+import com.selimcagan.diagon.common.exception.BusinessException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -60,6 +61,10 @@ public class Order {
     @BatchSize(size = 50)
     private List<SubOrder> subOrders = new ArrayList<>();
 
+    /** Sağlayıcının cevabı bekleniyor; bu sırada sipariş iptal edilemez ve ikinci ödeme başlamaz. */
+    @Column(name = "payment_in_progress", nullable = false)
+    private boolean paymentInProgress;
+
     /** Ödeme ve iptal aynı anda gelirse ikincisi hata alır (iyimser kilit). */
     @Version
     @Column(name = "version", nullable = false)
@@ -93,16 +98,42 @@ public class Order {
         return subOrder;
     }
 
+    /** Ödeme başladı. Sadece CREATED siparişte ve süren başka ödeme yokken geçerlidir. */
+    public void startPayment() {
+        if (status != OrderStatus.CREATED) {
+            throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + status);
+        }
+        requireNoPaymentInProgress();
+        paymentInProgress = true;
+    }
+
+    /** Süren ödeme sonuçlandı; sipariş tekrar ödenebilir ya da iptal edilebilir. */
+    public void endPayment() {
+        paymentInProgress = false;
+    }
+
     /** Ödeme geldi: sipariş ve bütün alt siparişler PAID olur. Sadece CREATED siparişte geçerlidir. */
     public void markPaid() {
         status = status.transitionTo(OrderStatus.PAID);
+        endPayment();
         subOrders.forEach(s -> s.transitionTo(OrderStatus.PAID));
     }
 
-    /** İptal ya da süre doldu: sipariş ve bütün alt siparişler CANCELLED olur. Sadece CREATED siparişte geçerlidir. */
+    /**
+     * İptal ya da süre doldu: sipariş ve bütün alt siparişler CANCELLED olur. Sadece CREATED siparişte geçerlidir.
+     * Ödeme sürerken iptal edilemez: para çekilmiş olabilir.
+     */
     public void cancel() {
+        requireNoPaymentInProgress();
         status = status.transitionTo(OrderStatus.CANCELLED);
         subOrders.forEach(s -> s.transitionTo(OrderStatus.CANCELLED));
+    }
+
+    private void requireNoPaymentInProgress() {
+        if (paymentInProgress) {
+            throw new BusinessException("PAYMENT_IN_PROGRESS",
+                    "Bu siparişin ödemesi sürüyor, sonucu bekleyip tekrar deneyin");
+        }
     }
 
     /**
@@ -167,6 +198,10 @@ public class Order {
 
     public OrderStatus getStatus() {
         return status;
+    }
+
+    public boolean isPaymentInProgress() {
+        return paymentInProgress;
     }
 
     public BigDecimal getTotalAmount() {

@@ -3,6 +3,7 @@ package com.selimcagan.diagon.payment;
 import com.selimcagan.diagon.cart.CartOwner;
 import com.selimcagan.diagon.cart.CartService;
 import com.selimcagan.diagon.cart.CartStore;
+import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.identity.AddressRequest;
 import com.selimcagan.diagon.identity.AddressService;
 import com.selimcagan.diagon.order.OrderCreateRequest;
@@ -21,19 +22,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Kullanıcı ödeme butonuna aynı anda birkaç kez basarsa ne olur?
+ * Kullanıcı ödeme butonuna aynı anda birkaç kez basarsa, iki sekmeden öderse ya da
+ * ödeme sürerken siparişi iptal etmeye çalışırsa ne olur?
  * Test kasıtlı olarak @Transactional değildir: her istek kendi transaction'ını açar ve commit eder,
  * gerçek eşzamanlı istekler gibi. Kendi açtığı kayıtları sonunda siler.
  */
@@ -109,6 +114,63 @@ class PaymentIdempotencyConcurrencyTest {
         });
         String key = UUID.randomUUID().toString();
 
+        List<UUID> paymentIds = new ArrayList<>();
+        for (Future<PaymentResponse> result : payConcurrently(() -> key)) {
+            paymentIds.add(result.get(10, TimeUnit.SECONDS).id());
+        }
+
+        // Bütün istekler aynı ödemeyi aldı, sağlayıcı bir kez çağrıldı, veritabanında tek kayıt var.
+        assertThat(paymentIds).hasSize(REQUESTS).containsOnly(paymentIds.getFirst());
+        verify(paymentProvider, times(1)).charge(any());
+        assertThat(paymentCount()).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentRequestsWithDifferentKeysChargeOnlyOnce() throws Exception {
+        // İki sekmeden ödeme: anahtarlar farklı, sipariş aynı.
+        when(paymentProvider.charge(any())).thenAnswer(invocation -> {
+            Thread.sleep(300);
+            return ChargeResult.approved("sim-1");
+        });
+
+        int succeeded = 0;
+        for (Future<PaymentResponse> result : payConcurrently(() -> UUID.randomUUID().toString())) {
+            try {
+                assertThat(result.get(10, TimeUnit.SECONDS).status()).isEqualTo(PaymentStatus.SUCCEEDED);
+                succeeded++;
+            } catch (ExecutionException ex) {
+                // Ödeme sürerken gelen PAYMENT_IN_PROGRESS, bittikten sonra gelen ORDER_NOT_PAYABLE alır.
+                assertThat(ex.getCause()).isInstanceOf(BusinessException.class)
+                        .extracting("code").isIn("PAYMENT_IN_PROGRESS", "ORDER_NOT_PAYABLE");
+            }
+        }
+
+        assertThat(succeeded).isEqualTo(1);
+        verify(paymentProvider, times(1)).charge(any());
+        assertThat(paymentCount()).isEqualTo(1);
+        assertThat(orderService.getMine(customerId, orderId).status()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void orderCannotBeCancelledOrExpiredWhilePaymentIsInProgress() {
+        // Müşteri, sağlayıcı cevap vermeden siparişi iptal etmeye çalışır.
+        when(paymentProvider.charge(any())).thenAnswer(invocation -> {
+            assertThatThrownBy(() -> orderService.cancelMine(customerId, orderId))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("code").isEqualTo("PAYMENT_IN_PROGRESS");
+            assertThat(orderService.expireUnpaid(orderId)).isFalse();
+            return ChargeResult.approved("sim-1");
+        });
+
+        PaymentResponse payment = paymentService.pay(customerId, orderId, UUID.randomUUID().toString(),
+                new PaymentRequest(CARD));
+
+        assertThat(payment.status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(orderService.getMine(customerId, orderId).status()).isEqualTo(OrderStatus.PAID);
+    }
+
+    /** REQUESTS kadar ödeme isteğini aynı anda gönderir ve hepsi bitene kadar bekler. */
+    private List<Future<PaymentResponse>> payConcurrently(Supplier<String> keys) throws InterruptedException {
         ExecutorService pool = Executors.newFixedThreadPool(REQUESTS);
         CountDownLatch ready = new CountDownLatch(REQUESTS);
         CountDownLatch start = new CountDownLatch(1);
@@ -118,23 +180,18 @@ class PaymentIdempotencyConcurrencyTest {
             results.add(pool.submit(() -> {
                 ready.countDown();
                 start.await();          // Bütün iş parçacıkları hazır olunca aynı anda başlar.
-                return paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
+                return paymentService.pay(customerId, orderId, keys.get(), new PaymentRequest(CARD));
             }));
         }
         ready.await();
         start.countDown();
-
-        List<UUID> paymentIds = new ArrayList<>();
-        for (Future<PaymentResponse> result : results) {
-            paymentIds.add(result.get(10, TimeUnit.SECONDS).id());
-        }
         pool.shutdown();
+        assertThat(pool.awaitTermination(20, TimeUnit.SECONDS)).isTrue();
+        return results;
+    }
 
-        // Bütün istekler aynı ödemeyi aldı, sağlayıcı bir kez çağrıldı, veritabanında tek kayıt var.
-        assertThat(paymentIds).hasSize(REQUESTS).containsOnly(paymentIds.getFirst());
-        verify(paymentProvider, times(1)).charge(any());
-        Integer rows = jdbcTemplate.queryForObject(
+    private Integer paymentCount() {
+        return jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM payment.payments WHERE order_id = ?", Integer.class, orderId);
-        assertThat(rows).isEqualTo(1);
     }
 }

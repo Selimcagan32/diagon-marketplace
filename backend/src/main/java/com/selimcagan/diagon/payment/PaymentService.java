@@ -19,14 +19,18 @@ import java.util.UUID;
  * Sağlayıcı çağrısı transaction dışındadır: dış servis yavaşlasa da veritabanı bağlantısı
  * ve satır kilitleri o süre boyunca tutulmaz.
  *
- * Çift ödeme koruması: istemci her deneme için benzersiz bir idempotency anahtarı gönderir.
- * Aynı anahtar ikinci kez gelirse (çift tıklama, ağ hatasında tekrar) yeni ödeme açılmaz,
- * ilk ödeme döner. İki istek aynı anda gelirse veritabanındaki benzersizlik kısıtı ikincisini reddeder.
+ * Çift ödeme koruması iki katmandır:
+ * - Aynı deneme tekrar gelirse (çift tıklama, ağ hatasında tekrar): istemci her deneme için benzersiz bir
+ *   idempotency anahtarı gönderir; aynı anahtar yeni ödeme açmaz, ilk ödeme döner.
+ * - Aynı sipariş farklı anahtarlarla ödenirse (iki sekme): ödeme başlarken sipariş kilitlenir ve
+ *   "ödeme sürüyor" işaretlenir; ikinci istek 409 alır, sağlayıcı çağrılmaz. İşaret varken sipariş
+ *   iptal de edilemez. Veritabanındaki kısmi benzersiz indeks aynı kuralı ayrıca korur.
  *
  * Sonucun siparişe yansıması (ödeme kaydıyla aynı transaction'da):
  * - Onay: sipariş PAID olur, ayrılan stok depodan düşer.
  * - Kart reddi: kesin sonuç; sipariş iptal edilir, stok satışa döner.
- * - Sağlayıcı hatası: para çekilip çekilmediği belli değil; sipariş CREATED kalır, stok ayrılmış durur.
+ * - Sağlayıcı hatası: para çekilip çekilmediği belli değil; sipariş CREATED kalır, stok ayrılmış durur,
+ *   "ödeme sürüyor" işareti kalkar.
  *   Müşteri yeni anahtarla tekrar deneyebilir.
  */
 @Service
@@ -73,16 +77,16 @@ public class PaymentService {
             return replay(existing.get(), orderId, request);
         }
 
-        PayableOrder order = orderApi.getPayableOrder(customerId, orderId);
-
-        // 1. Kayıt PENDING açılır; sağlayıcı cevap vermese de denemenin izi kalır.
+        // 1. Sipariş işaretlenir ve kayıt PENDING açılır; sağlayıcı cevap vermese de denemenin izi kalır.
         Payment payment;
         try {
-            payment = transactionTemplate.execute(status -> paymentRepository.saveAndFlush(
-                    new Payment(order.orderId(), customerId, idempotencyKey, order.totalAmount(), CURRENCY,
-                            request.cardLast4())));
-        } catch (DataIntegrityViolationException ex) {
-            // Aynı anahtarla eşzamanlı başka bir istek kaydı bizden önce açtı.
+            payment = transactionTemplate.execute(status -> {
+                PayableOrder order = orderApi.startPayment(customerId, orderId);
+                return paymentRepository.saveAndFlush(new Payment(order.orderId(), customerId, idempotencyKey,
+                        order.totalAmount(), CURRENCY, request.cardLast4()));
+            });
+        } catch (BusinessException | DataIntegrityViolationException ex) {
+            // Aynı anahtarla eşzamanlı başka bir istek ödemeyi bizden önce başlattıysa onun ödemesi döner.
             Payment winner = paymentRepository.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey)
                     .orElseThrow(() -> ex);
             return replay(winner, orderId, request);
@@ -96,6 +100,7 @@ public class PaymentService {
             Payment saved = paymentRepository.findById(payment.getId()).orElseThrow();
             if (result == null) {
                 saved.markFailed(PROVIDER_ERROR);
+                orderApi.endPayment(saved.getOrderId());
             } else if (result.approved()) {
                 saved.markSucceeded(result.providerPaymentId());
                 orderApi.markPaid(saved.getOrderId());
