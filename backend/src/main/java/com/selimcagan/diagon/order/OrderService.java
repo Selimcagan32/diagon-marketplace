@@ -96,7 +96,8 @@ public class OrderService implements OrderApi {
 
     /**
      * Kullanıcının sepetinden sipariş oluşturur.
-     * Sepet boşsa, sepette satıştan kalkmış ürün varsa ya da stok yetmezse sipariş oluşmaz (409).
+     * Sepet boşsa, sepette satıştan kalkmış ürün varsa, stok yetmezse ya da müşterinin ödenmemiş
+     * sipariş sayısı sınırdaysa sipariş oluşmaz (409).
      * Anahtar daha önce kullanılmışsa o anahtarla verilen sipariş döner.
      */
     public OrderResponse create(UUID customerId, String idempotencyKey, OrderCreateRequest request) {
@@ -121,6 +122,7 @@ public class OrderService implements OrderApi {
 
     /** Çağıranın transaction'ında çalışır: sipariş, stok rezervasyonu ve olay birlikte yazılır. */
     private OrderResponse createFromCart(UUID customerId, String idempotencyKey, OrderCreateRequest request) {
+        requireOpenOrderSlot(customerId);
         Map<UUID, Integer> cartItems = cartApi.getUserCartItems(customerId);
         if (cartItems.isEmpty()) {
             throw new BusinessException("CART_EMPTY", "Sepetiniz boş");
@@ -148,6 +150,18 @@ public class OrderService implements OrderApi {
         clearCartAfterCommit(customerId);
         metrics.countCreatedAfterCommit();
         return OrderResponse.from(order);
+    }
+
+    /**
+     * Ödenmemiş her sipariş stoğu 15 dakika tutar; sınır, tek hesabın bütün stoğu kilitlemesini önler.
+     * Kilit olmadan aynı anda gelen istekler aynı sayıyı görür ve sınırı birlikte aşardı.
+     */
+    private void requireOpenOrderSlot(UUID customerId) {
+        orderRepository.lockCustomer(customerId);
+        if (orderRepository.countByCustomerIdAndStatus(customerId, OrderStatus.CREATED) >= properties.maxOpenOrders()) {
+            throw new BusinessException("TOO_MANY_OPEN_ORDERS", "En fazla " + properties.maxOpenOrders()
+                    + " ödenmemiş siparişiniz olabilir; önce birini ödeyin ya da iptal edin");
+        }
     }
 
     /** Müşterinin siparişleri, en yeniden eskiye. */

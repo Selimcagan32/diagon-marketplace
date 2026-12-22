@@ -30,6 +30,18 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     /** Müşterinin bu anahtarla daha önce verdiği sipariş. */
     Optional<Order> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 
+    /** Müşterinin verilen durumdaki sipariş sayısı. */
+    long countByCustomerIdAndStatus(UUID customerId, OrderStatus status);
+
+    /**
+     * Müşterinin sipariş oluşturmasını sıraya sokar: aynı müşterinin ikinci isteği, ilkinin transaction'ı
+     * bitene kadar bekler. Kilitlenecek bir satır henüz olmadığı için PostgreSQL'in isimli kilidi
+     * (advisory lock) kullanılır; transaction bitince kendiliğinden açılır.
+     */
+    @Query(value = "select 1 from pg_advisory_xact_lock(hashtextextended(cast(:customerId as text), 0))",
+            nativeQuery = true)
+    int lockCustomer(@Param("customerId") UUID customerId);
+
     /**
      * Müşterinin siparişini satır kilidiyle okur (SELECT ... FOR UPDATE): aynı sipariş için
      * aynı anda gelen ödeme istekleri sıraya girer.

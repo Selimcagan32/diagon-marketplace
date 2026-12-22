@@ -83,6 +83,8 @@ diagon:
   order:
     # Platformun her alt siparişten aldığı pay (yüzde 10).
     commission-rate: 0.10
+    # Bir müşterinin aynı anda en fazla kaç ödenmemiş siparişi olabilir.
+    max-open-orders: 5
     # Ödeme süresi dolan siparişleri iptal eden görevin çalışma aralığı (ReservationExpiryJob).
     expiry-check-interval: PT1M
   outbox:
