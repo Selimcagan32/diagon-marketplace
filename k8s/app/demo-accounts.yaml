@@ -1,0 +1,51 @@
+# Şifresi herkese açık demo hesaplarını (musteri@, satici@) 15 dakikada bir ilk haline döndürür.
+# Admin hesabına dokunmaz; onun şifresi Secret'tadır.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: demo-account-reset
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app: demo-account-reset
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: reset
+              # Keycloak'ın yönetim aracı (kcadm) bu imajın içindedir.
+              image: quay.io/keycloak/keycloak:26.8
+              command: ["bash", "/scripts/reset-demo-accounts.sh"]
+              env:
+                - name: KEYCLOAK_URL
+                  value: http://keycloak:8080/auth
+                - name: LC_ALL
+                  value: C.UTF-8
+                - name: DIAGON_BACKEND_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: diagon-secrets
+                      key: DIAGON_BACKEND_CLIENT_SECRET
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 256Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: demo-account-reset
