@@ -134,7 +134,7 @@ function ProductRow({ product }) {
       </td>
       <td>
         <span className={`admin-state ${product.active ? 'is-on' : 'is-off'}`}>
-          {product.active ? 'Satışta' : 'Satışta değil'}
+          {product.active ? 'Satışta' : product.blockedByAdmin ? 'Kaldırıldı' : 'Satışta değil'}
         </span>
       </td>
     </tr>

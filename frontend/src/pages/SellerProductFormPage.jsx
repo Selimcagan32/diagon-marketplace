@@ -232,10 +232,17 @@ function ProductEditor({ product, onSaved }) {
           <input
             type="checkbox"
             checked={details.active}
+            disabled={product.blockedByAdmin}
+            aria-describedby={product.blockedByAdmin ? 'product-blocked-hint' : undefined}
             onChange={(e) => setDetails((d) => ({ ...d, active: e.target.checked }))}
           />
           Satışta (müşteriler görebilir ve satın alabilir)
         </label>
+        {product.blockedByAdmin && (
+          <p id="product-blocked-hint" className="form-hint">
+            Bu ürünü yönetici satıştan kaldırdı. Bilgilerini düzenleyebilirsiniz, yeniden satışa sadece yönetici açabilir.
+          </p>
+        )}
         <div className="form-actions">
           <button type="submit" className="button button-secondary" disabled={form.busy}>
             {form.busy ? 'Kaydediliyor…' : 'Bilgileri kaydet'}
