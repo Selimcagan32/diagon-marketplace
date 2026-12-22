@@ -29,9 +29,10 @@ import java.util.UUID;
  * Sonucun siparişe yansıması (ödeme kaydıyla aynı transaction'da):
  * - Onay: sipariş PAID olur, ayrılan stok depodan düşer.
  * - Kart reddi: kesin sonuç; sipariş iptal edilir, stok satışa döner.
- * - Sağlayıcı hatası: para çekilip çekilmediği belli değil; sipariş CREATED kalır, stok ayrılmış durur,
- *   "ödeme sürüyor" işareti kalkar.
- *   Müşteri yeni anahtarla tekrar deneyebilir.
+ * - Sağlayıcıya ulaşılamadı: para kesin olarak çekilmedi; ödeme FAILED olur, sipariş CREATED kalır ve
+ *   müşteri yeni anahtarla tekrar deneyebilir.
+ * - Zaman aşımı gibi belirsiz sonuç: para çekilmiş olabilir; ödeme PENDING, sipariş "ödeme sürüyor" kalır.
+ *   PaymentReconciliationJob sonucu sağlayıcıya sorar. O zamana kadar ikinci çekim yapılamaz.
  */
 @Service
 public class PaymentService {
@@ -66,8 +67,9 @@ public class PaymentService {
     }
 
     /**
-     * Müşterinin siparişini öder. Kart reddi ya da sağlayıcı hatası istisna fırlatmaz;
-     * ödeme FAILED olarak kaydedilir ve nedeniyle döner.
+     * Müşterinin siparişini öder. Kart reddi ya da sağlayıcı hatası istisna fırlatmaz: ödeme FAILED ve
+     * nedeniyle, sonuç belirsizse PENDING döner. İstemci PENDING ödemenin sonucunu aynı anahtarla
+     * tekrar istek göndererek öğrenir.
      * Anahtar daha önce kullanılmışsa sağlayıcı çağrılmaz, ilk ödeme olduğu gibi döner.
      */
     public PaymentResponse pay(UUID customerId, UUID orderId, String idempotencyKey, PaymentRequest request) {
@@ -93,24 +95,58 @@ public class PaymentService {
         }
 
         // 2. Sağlayıcı transaction dışında çağrılır.
-        ChargeResult result = charge(payment, request);
+        ChargeResult result;
+        try {
+            result = paymentProvider.charge(new ChargeCommand(payment.getId(), payment.getOrderId().toString(),
+                    payment.getAmount(), payment.getCurrency(), request.cardNumber()));
+        } catch (PaymentNotSentException ex) {
+            log.warn("Ödeme sağlayıcıya gönderilemedi: ödeme={}", payment.getId(), ex);
+            return settle(payment.getId(), null);
+        } catch (PaymentProviderException ex) {
+            // Para çekilmiş olabilir: ödeme PENDING kalır, sonucu PaymentReconciliationJob öğrenir.
+            log.warn("Ödemenin sonucu belirsiz, sağlayıcıya sorulacak: ödeme={}", payment.getId(), ex);
+            return PaymentResponse.from(payment);
+        }
 
-        // 3. Sonuç kayda ve siparişe aynı transaction'da yazılır: ya hepsi ya hiçbiri.
+        // 3. Sonuç kayda ve siparişe yazılır.
+        return settle(payment.getId(), result);
+    }
+
+    /**
+     * Sonucu belirsiz kalmış ödemeyi sağlayıcıya sorar ve sonuçlandırır. Sağlayıcı ödemeyi hiç almadıysa
+     * para çekilmemiştir; ödeme FAILED olur ve müşteri tekrar deneyebilir.
+     *
+     * @throws PaymentProviderException sağlayıcıdan kesin cevap alınamazsa; ödeme PENDING kalır
+     */
+    public PaymentResponse reconcile(UUID paymentId) {
+        return settle(paymentId, paymentProvider.findCharge(paymentId).orElse(null));
+    }
+
+    /**
+     * Ödeme, sipariş ve stok aynı transaction'da değişir: ya hepsi ya hiçbiri. Ödeme satırı kilitlenir;
+     * ödeme bu arada başka bir istekle sonuçlandıysa değişiklik yapılmaz, o sonuç döner.
+     *
+     * @param result sağlayıcının cevabı; ödeme sağlayıcıya hiç ulaşmadıysa null
+     */
+    private PaymentResponse settle(UUID paymentId, ChargeResult result) {
         return transactionTemplate.execute(status -> {
-            Payment saved = paymentRepository.findById(payment.getId()).orElseThrow();
-            if (result == null) {
-                saved.markFailed(PROVIDER_ERROR);
-                orderApi.endPayment(saved.getOrderId());
-            } else if (result.approved()) {
-                saved.markSucceeded(result.providerPaymentId());
-                orderApi.markPaid(saved.getOrderId());
-            } else {
-                saved.markFailed(result.declineReason());
-                orderApi.cancelUnpaid(saved.getOrderId());
+            Payment payment = paymentRepository.findForUpdate(paymentId).orElseThrow();
+            if (payment.getStatus() != PaymentStatus.PENDING) {
+                return PaymentResponse.from(payment);
             }
-            log.info("Ödeme sonuçlandı: ödeme={}, sipariş={}, durum={}", saved.getId(), saved.getOrderId(),
-                    saved.getStatus());
-            return PaymentResponse.from(paymentRepository.saveAndFlush(saved));
+            if (result == null) {
+                payment.markFailed(PROVIDER_ERROR);
+                orderApi.endPayment(payment.getOrderId());
+            } else if (result.approved()) {
+                payment.markSucceeded(result.providerPaymentId());
+                orderApi.markPaid(payment.getOrderId());
+            } else {
+                payment.markFailed(result.declineReason());
+                orderApi.cancelUnpaid(payment.getOrderId());
+            }
+            log.info("Ödeme sonuçlandı: ödeme={}, sipariş={}, durum={}", payment.getId(), payment.getOrderId(),
+                    payment.getStatus());
+            return PaymentResponse.from(paymentRepository.saveAndFlush(payment));
         });
     }
 
@@ -125,16 +161,5 @@ public class PaymentService {
         }
         log.info("Tekrar ödeme isteği: ödeme={}, ilk sonuç dönüyor", existing.getId());
         return PaymentResponse.from(existing);
-    }
-
-    /** Sağlayıcıdan kesin cevap alınamazsa null döner. */
-    private ChargeResult charge(Payment payment, PaymentRequest request) {
-        try {
-            return paymentProvider.charge(new ChargeCommand(payment.getId(), payment.getOrderId().toString(),
-                    payment.getAmount(), payment.getCurrency(), request.cardNumber()));
-        } catch (PaymentProviderException ex) {
-            log.warn("Ödeme sağlayıcısına ulaşılamadı: ödeme={}", payment.getId(), ex);
-            return null;
-        }
     }
 }

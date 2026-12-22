@@ -93,6 +93,8 @@ diagon:
     connect-timeout: 2s
     # Sağlayıcı 3 saniyede cevap vermezse istek kesilir.
     read-timeout: 3s
+    # Sonucu belirsiz ödemeleri sağlayıcıya soran görevin çalışma aralığı (PaymentReconciliationJob).
+    reconcile-interval: PT10S
   search:
     url: ${OPENSEARCH_URL:http://localhost:9200}
     product-index: products
