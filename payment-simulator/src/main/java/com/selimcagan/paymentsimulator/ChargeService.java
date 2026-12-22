@@ -50,6 +50,18 @@ public class ChargeService {
         }
     }
 
+    /** Anahtarla gelen isteğin şu anki durumu; yeni çekim yapmaz ve sonucu beklemez. */
+    public ChargeLookup find(String idempotencyKey) {
+        StoredCharge stored = charges.get(idempotencyKey);
+        if (stored == null) {
+            return new ChargeLookup(LookupState.NOT_FOUND, null);
+        }
+        ChargeResponse response = stored.response().getNow(null);
+        return response == null
+                ? new ChargeLookup(LookupState.PROCESSING, null)
+                : new ChargeLookup(LookupState.COMPLETED, response);
+    }
+
     private ChargeResponse process(ChargeRequest request) {
         TestCard card = TestCard.find(request.cardNumber());
         if (card != null && card.slow()) {
@@ -86,5 +98,15 @@ public class ChargeService {
     }
 
     public record ChargeResult(ChargeResponse response, boolean replayed) {
+    }
+
+    public enum LookupState {
+        COMPLETED,
+        PROCESSING,
+        NOT_FOUND
+    }
+
+    /** response sadece COMPLETED durumunda doludur. */
+    public record ChargeLookup(LookupState state, ChargeResponse response) {
     }
 }

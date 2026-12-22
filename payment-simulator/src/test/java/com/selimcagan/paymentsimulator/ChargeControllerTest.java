@@ -1,12 +1,16 @@
 package com.selimcagan.paymentsimulator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,6 +97,49 @@ class ChargeControllerTest {
 
         charge(key, body("ORD-6", "20.00", APPROVED_CARD))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void completedChargeIsFoundByKey() throws Exception {
+        String key = newKey();
+        MvcResult charged = charge(key, body("ORD-9", "45.00", APPROVED_CARD)).andReturn();
+
+        MvcResult found = mockMvc.perform(get("/api/v1/charges/{key}", key))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(found.getResponse().getContentAsString())
+                .isEqualTo(charged.getResponse().getContentAsString());
+    }
+
+    @Test
+    void unknownKeyIsNotFound() throws Exception {
+        mockMvc.perform(get("/api/v1/charges/{key}", newKey())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void chargeStillProcessingIsAccepted() throws Exception {
+        String key = newKey();
+        CompletableFuture<Void> slowCharge = CompletableFuture.runAsync(() -> {
+            try {
+                charge(key, body("ORD-10", "20.00", SLOW_CARD));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        // İstek simülatöre ulaşana kadar 404, işlenirken 202, bitince 200 döner.
+        List<Integer> statuses = new ArrayList<>();
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        int last = 0;
+        while (last != 200 && System.nanoTime() < deadline) {
+            last = mockMvc.perform(get("/api/v1/charges/{key}", key)).andReturn().getResponse().getStatus();
+            statuses.add(last);
+            Thread.sleep(20);
+        }
+        slowCharge.join();
+
+        assertThat(statuses).contains(202).endsWith(200);
     }
 
     @Test
