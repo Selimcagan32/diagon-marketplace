@@ -2,8 +2,10 @@ package com.selimcagan.diagon.common.exception;
 
 import com.selimcagan.diagon.common.api.ApiError;
 import com.selimcagan.diagon.common.api.ApiResponse;
+import com.selimcagan.diagon.common.ratelimit.TooManyRequestsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +45,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleUnavailable(ServiceUnavailableException ex) {
         log.warn("Bağlı servis kullanılamıyor: {}", ex.getCode(), ex);
         return build(HttpStatus.SERVICE_UNAVAILABLE, ApiError.of(ex.getCode(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.retryAfterSeconds()))
+                .body(ApiResponse.fail(ApiError.of("TOO_MANY_REQUESTS", ex.getMessage())));
     }
 
     /** Sorgu ya da adres parametresindeki doğrulama hatası (örneğin @NotBlank bir @RequestParam). */

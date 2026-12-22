@@ -39,6 +39,11 @@ spring:
     hibernate:
       ddl-auto: validate
 
+server:
+  # Ingress arkasında istemcinin gerçek IP'si X-Forwarded-For'dan okunur (istek sınırı için).
+  # Başlığa sadece iç ağdan gelen bağlantıda güvenilir.
+  forward-headers-strategy: native
+
 management:
   tracing:
     sampling:

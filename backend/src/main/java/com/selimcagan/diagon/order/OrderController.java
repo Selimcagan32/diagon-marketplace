@@ -2,6 +2,7 @@ package com.selimcagan.diagon.order;
 
 import com.selimcagan.diagon.common.api.ApiResponse;
 import com.selimcagan.diagon.common.api.PageResponse;
+import com.selimcagan.diagon.common.ratelimit.RateLimit;
 import com.selimcagan.diagon.common.security.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -41,6 +42,7 @@ public class OrderController {
      * İstemci her sipariş denemesi için yeni bir Idempotency-Key üretir; aynı anahtarla tekrar gelen
      * istek yeni sipariş açmaz, ilk siparişi alır.
      */
+    @RateLimit(name = "order-create", perMinute = 10)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<OrderResponse> create(@AuthenticationPrincipal Jwt jwt,

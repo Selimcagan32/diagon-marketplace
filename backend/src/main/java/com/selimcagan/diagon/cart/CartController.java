@@ -1,6 +1,7 @@
 package com.selimcagan.diagon.cart;
 
 import com.selimcagan.diagon.common.api.ApiResponse;
+import com.selimcagan.diagon.common.ratelimit.RateLimit;
 import com.selimcagan.diagon.common.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -45,6 +46,8 @@ public class CartController {
         return ApiResponse.ok(cartService.get(owner(jwt, cartId)));
     }
 
+    /** Her misafir yeni bir sepet açabilir; sınır, Redis'in boş sepetlerle doldurulmasını önler. */
+    @RateLimit(name = "cart-add", perMinute = 60)
     @PostMapping("/items")
     public ApiResponse<CartResponse> addItem(@AuthenticationPrincipal Jwt jwt,
                                              @RequestHeader(name = CART_ID_HEADER, required = false) UUID cartId,
