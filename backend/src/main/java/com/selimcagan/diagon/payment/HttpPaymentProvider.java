@@ -6,7 +6,9 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.retry.Retry;
 import io.micrometer.observation.ObservationRegistry;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -14,7 +16,12 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
+import java.net.ConnectException;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
@@ -56,15 +63,65 @@ public class HttpPaymentProvider implements PaymentProvider {
 
     @Override
     public ChargeResult charge(ChargeCommand command) {
-        Supplier<ChargeResult> call = () -> send(command);
+        // Denemelerden biri bile sağlayıcıya ulaşmış olabilirse sonuç belirsizdir.
+        AtomicBoolean maybeReceived = new AtomicBoolean();
+        Supplier<ChargeResult> call = () -> {
+            try {
+                return send(command);
+            } catch (PaymentNotSentException ex) {
+                throw ex;
+            } catch (PaymentProviderException ex) {
+                maybeReceived.set(true);
+                throw ex;
+            }
+        };
         Supplier<ChargeResult> protectedCall =
                 Retry.decorateSupplier(retry, CircuitBreaker.decorateSupplier(circuitBreaker, call));
         try {
             return protectedCall.get();
         } catch (CallNotPermittedException ex) {
             // Devre açık: sağlayıcı son çağrılarda çok hata verdi, bir süre istek gönderilmiyor.
+            throw notCompleted("Ödeme sağlayıcısı geçici olarak kapalı (devre açık)", false, ex, maybeReceived.get());
+        } catch (PaymentNotSentException ex) {
+            throw notCompleted(ex.getMessage(), ex.isRetryable(), ex, maybeReceived.get());
+        }
+    }
+
+    private static PaymentProviderException notCompleted(String message, boolean retryable, Throwable cause,
+                                                         boolean maybeReceived) {
+        return maybeReceived
+                ? new PaymentProviderException(message, retryable, cause)
+                : new PaymentNotSentException(message, retryable, cause);
+    }
+
+    /** Retry yoktur: sorgu zaten düzenli aralıklarla tekrarlanır (PaymentReconciliationJob). */
+    @Override
+    public Optional<ChargeResult> findCharge(UUID paymentId) {
+        try {
+            return circuitBreaker.executeSupplier(() -> query(paymentId));
+        } catch (CallNotPermittedException ex) {
             throw new PaymentProviderException("Ödeme sağlayıcısı geçici olarak kapalı (devre açık)", false, ex);
         }
+    }
+
+    private Optional<ChargeResult> query(UUID paymentId) {
+        ResponseEntity<ProviderChargeResponse> response;
+        try {
+            response = restClient.get()
+                    .uri("/api/v1/charges/{key}", paymentId)
+                    .retrieve()
+                    .toEntity(ProviderChargeResponse.class);
+        } catch (HttpClientErrorException.NotFound ex) {
+            return Optional.empty();
+        } catch (HttpClientErrorException ex) {
+            throw new PaymentProviderException("Ödeme sağlayıcısı sorguyu reddetti: " + ex.getStatusCode(), false, ex);
+        } catch (RestClientException ex) {
+            throw new PaymentProviderException("Ödeme sağlayıcısından cevap alınamadı: " + paymentId, true, ex);
+        }
+        if (response.getStatusCode().isSameCodeAs(HttpStatus.ACCEPTED)) {
+            throw new PaymentProviderException("Ödeme sağlayıcıda hâlâ işleniyor: " + paymentId, false);
+        }
+        return Optional.of(toResult(response.getBody(), paymentId));
     }
 
     /** Tek bir HTTP isteği. */
@@ -84,12 +141,30 @@ public class HttpPaymentProvider implements PaymentProvider {
             throw new PaymentProviderException("Ödeme sağlayıcısı isteği reddetti: " + ex.getStatusCode(), false, ex);
         } catch (RestClientException ex) {
             // Zaman aşımı, bağlantı hatası ya da 5xx: geçici olabilir, tekrar denenir.
+            if (isConnectFailure(ex)) {
+                throw new PaymentNotSentException("Ödeme sağlayıcısına bağlanılamadı: " + command.paymentId(),
+                        true, ex);
+            }
             throw new PaymentProviderException("Ödeme sağlayıcısından cevap alınamadı: " + command.paymentId(),
                     true, ex);
         }
 
+        return toResult(response, command.paymentId());
+    }
+
+    /** Bağlantı hiç kurulamadıysa istek gönderilmemiştir. */
+    private static boolean isConnectFailure(Throwable ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ChargeResult toResult(ProviderChargeResponse response, UUID paymentId) {
         if (response == null || response.status() == null) {
-            throw new PaymentProviderException("Ödeme sağlayıcısı boş cevap döndü: " + command.paymentId(), false);
+            throw new PaymentProviderException("Ödeme sağlayıcısı boş cevap döndü: " + paymentId, false);
         }
         return switch (response.status()) {
             case "APPROVED" -> ChargeResult.approved(response.paymentId());
