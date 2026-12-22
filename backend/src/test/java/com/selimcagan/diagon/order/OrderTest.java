@@ -14,7 +14,7 @@ class OrderTest {
 
     private static final BigDecimal RATE = new BigDecimal("0.10");
 
-    private final Order order = new Order(UUID.randomUUID(),
+    private final Order order = new Order(UUID.randomUUID(), "anahtar",
             new ShippingAddress("Ayşe Yılmaz", "05550000000", "Ankara", "Çankaya", "Atatürk Bulvarı 1", "06000"));
 
     @Test

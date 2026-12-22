@@ -65,7 +65,7 @@ class OrderEventsTest {
                 "Ankara", "Çankaya", "Atatürk Bulvarı 1", "06000")).id();
         cartService.addItem(cart, BOOK, 2);
         cartService.addItem(cart, TSHIRT, 1);
-        orderId = orderService.create(customerId, new OrderCreateRequest(addressId)).id();
+        orderId = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId)).id();
     }
 
     @AfterEach

@@ -84,7 +84,7 @@ class PaymentIdempotencyConcurrencyTest {
         UUID addressId = addressService.create(customerId, new AddressRequest("Ev", "Ayşe Yılmaz", "05550000000",
                 "Ankara", "Çankaya", "Atatürk Bulvarı 1", null)).id();
         cartService.addItem(CartOwner.user(customerId), BOOK, 1);
-        orderId = orderService.create(customerId, new OrderCreateRequest(addressId)).id();
+        orderId = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId)).id();
     }
 
     @AfterEach

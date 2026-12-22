@@ -132,7 +132,7 @@ class ReservationExpiryJobTest {
 
     private UUID placeOrder(int quantity) {
         cartService.addItem(cart, BOOK, quantity);
-        return orderService.create(customerId, new OrderCreateRequest(addressId)).id();
+        return orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId)).id();
     }
 
     /** Rezervasyonun 15 dakikası dolmuş gibi süresini geçmişe çeker. */

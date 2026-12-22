@@ -27,6 +27,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @EntityGraph(attributePaths = "subOrders")
     Optional<Order> findByIdAndCustomerId(UUID id, UUID customerId);
 
+    /** Müşterinin bu anahtarla daha önce verdiği sipariş. */
+    Optional<Order> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
+
     /**
      * Müşterinin siparişini satır kilidiyle okur (SELECT ... FOR UPDATE): aynı sipariş için
      * aynı anda gelen ödeme istekleri sıraya girer.

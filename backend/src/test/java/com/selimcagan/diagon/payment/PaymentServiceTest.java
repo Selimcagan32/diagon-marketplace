@@ -93,7 +93,7 @@ class PaymentServiceTest {
         UUID addressId = addressService.create(customerId, new AddressRequest("Ev", "Ayşe Yılmaz", "05550000000",
                 "Ankara", "Çankaya", "Atatürk Bulvarı 1", "06000")).id();
         cartService.addItem(cart, BOOK, 2);
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
         orderId = order.id();
         stockAfterOrder = stockApi.getLevel(BOOK);
     }

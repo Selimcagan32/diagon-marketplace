@@ -44,6 +44,10 @@ public class Order {
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
 
+    /** İstemcinin gönderdiği anahtar; müşteri başına benzersiz, aynı anahtar ikinci sipariş açmaz. */
+    @Column(name = "idempotency_key", updatable = false, length = 100)
+    private String idempotencyKey;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private OrderStatus status;
@@ -81,8 +85,9 @@ public class Order {
     }
 
     /** Yeni sipariş her zaman CREATED başlar. */
-    public Order(UUID customerId, ShippingAddress shippingAddress) {
+    public Order(UUID customerId, String idempotencyKey, ShippingAddress shippingAddress) {
         this.customerId = customerId;
+        this.idempotencyKey = idempotencyKey;
         this.shippingAddress = shippingAddress;
         this.status = OrderStatus.CREATED;
     }

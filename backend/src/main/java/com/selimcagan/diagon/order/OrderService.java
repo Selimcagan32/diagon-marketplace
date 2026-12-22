@@ -15,6 +15,7 @@ import com.selimcagan.diagon.stock.StockApi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -30,6 +32,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -39,6 +42,9 @@ import java.util.stream.Collectors;
  * Sipariş kullanıcının sepetinden oluşur: kalemler satıcılara göre alt siparişlere bölünür,
  * sipariş kaydı ve stok rezervasyonu tek transaction'da yazılır. Stok yetmezse rezervasyon
  * hata fırlatır ve sipariş de geri alınır; yarım kalmış sipariş oluşmaz.
+ *
+ * Çift sipariş koruması: istemci her deneme için benzersiz bir idempotency anahtarı gönderir. Aynı anahtar
+ * ikinci kez gelirse (çift tıklama, ağ hatasında tekrar) yeni sipariş açılmaz, ilk sipariş döner.
  */
 @Service
 @EnableConfigurationProperties(OrderProperties.class)
@@ -69,10 +75,12 @@ public class OrderService implements OrderApi {
     private final OrderProperties properties;
     private final OutboxWriter outboxWriter;
     private final OrderMetrics metrics;
+    private final TransactionTemplate transactionTemplate;
 
     public OrderService(OrderRepository orderRepository, SubOrderRepository subOrderRepository, CartApi cartApi,
                         CatalogApi catalogApi, StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
-                        OrderProperties properties, OutboxWriter outboxWriter, OrderMetrics metrics) {
+                        OrderProperties properties, OutboxWriter outboxWriter, OrderMetrics metrics,
+                        TransactionTemplate transactionTemplate) {
         this.orderRepository = orderRepository;
         this.subOrderRepository = subOrderRepository;
         this.cartApi = cartApi;
@@ -83,14 +91,36 @@ public class OrderService implements OrderApi {
         this.properties = properties;
         this.outboxWriter = outboxWriter;
         this.metrics = metrics;
+        this.transactionTemplate = transactionTemplate;
     }
 
     /**
      * Kullanıcının sepetinden sipariş oluşturur.
      * Sepet boşsa, sepette satıştan kalkmış ürün varsa ya da stok yetmezse sipariş oluşmaz (409).
+     * Anahtar daha önce kullanılmışsa o anahtarla verilen sipariş döner.
      */
-    @Transactional
-    public OrderResponse create(UUID customerId, OrderCreateRequest request) {
+    public OrderResponse create(UUID customerId, String idempotencyKey, OrderCreateRequest request) {
+        // Önce anahtara bakılır: ilk istek sepeti boşaltmış olsa da tekrar istek siparişi almalı.
+        Optional<OrderResponse> existing = findByIdempotencyKey(customerId, idempotencyKey);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        try {
+            return transactionTemplate.execute(status -> createFromCart(customerId, idempotencyKey, request));
+        } catch (BusinessException | DataIntegrityViolationException ex) {
+            // Aynı anahtarla eşzamanlı başka bir istek siparişi bizden önce oluşturduysa o sipariş döner.
+            return findByIdempotencyKey(customerId, idempotencyKey).orElseThrow(() -> ex);
+        }
+    }
+
+    private Optional<OrderResponse> findByIdempotencyKey(UUID customerId, String idempotencyKey) {
+        return transactionTemplate.execute(status ->
+                orderRepository.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey)
+                        .map(OrderResponse::from));
+    }
+
+    /** Çağıranın transaction'ında çalışır: sipariş, stok rezervasyonu ve olay birlikte yazılır. */
+    private OrderResponse createFromCart(UUID customerId, String idempotencyKey, OrderCreateRequest request) {
         Map<UUID, Integer> cartItems = cartApi.getUserCartItems(customerId);
         if (cartItems.isEmpty()) {
             throw new BusinessException("CART_EMPTY", "Sepetiniz boş");
@@ -103,10 +133,11 @@ public class OrderService implements OrderApi {
                     "Sepetinizdeki bazı ürünler artık satışta değil, sepetinizi kontrol edin");
         }
 
-        Order order = new Order(customerId, new ShippingAddress(address.recipientName(), address.phone(),
+        Order order = new Order(customerId, idempotencyKey, new ShippingAddress(address.recipientName(), address.phone(),
                 address.city(), address.district(), address.addressLine(), address.postalCode()));
         splitBySeller(order, variants.values(), cartItems);
-        orderRepository.save(order);
+        // Hemen yazılır: aynı anahtarlı ikinci istek stok ayırmadan önce benzersizlik kısıtına takılır.
+        orderRepository.saveAndFlush(order);
 
         // Aynı transaction: stok yetmezse BusinessException fırlar, yukarıdaki sipariş kaydı da geri alınır.
         stockApi.reserve(order.getId(), cartItems);

@@ -85,7 +85,8 @@ class OrderRollbackTest {
         stockApi.setQuantity(BOOK, bookReserved + 1);
         double ordersCountedBefore = ordersCounted();
 
-        assertThatThrownBy(() -> orderService.create(customerId, new OrderCreateRequest(addressId)))
+        assertThatThrownBy(() -> orderService.create(customerId, UUID.randomUUID().toString(),
+                new OrderCreateRequest(addressId)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("code").isEqualTo("INSUFFICIENT_STOCK");
 
