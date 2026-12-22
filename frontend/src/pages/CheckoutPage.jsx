@@ -159,6 +159,7 @@ function SummaryStep({ cart, address, onBack }) {
             {['INSUFFICIENT_STOCK', 'CART_ITEM_UNAVAILABLE', 'CART_EMPTY'].includes(error.code) && (
               <Link to="/sepet">Sepete dön</Link>
             )}
+            {error.code === 'TOO_MANY_OPEN_ORDERS' && <Link to="/hesabim/siparisler">Siparişlerime git</Link>}
           </div>
         )}
 
