@@ -79,6 +79,7 @@ export function AddressForm({ address, onSaved, onCancel }) {
           {error}
         </p>
       )}
+      <p className="form-hint">Bu bir demo site; gerçek ad, telefon ve adres girmeyin.</p>
       <div className="form-grid">
         {FIELDS.map((field) => {
           const fieldError = fieldErrors[field.name]
