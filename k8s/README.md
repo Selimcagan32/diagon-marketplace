@@ -36,6 +36,27 @@ Sunucu Oracle Cloud'da Ampere A1 (arm64), Ubuntu 24.04; Always Free sınırı 4 
 
 Şifreler repoda durmaz. Uygulamadan önce sunucuda `base/secrets.env.example` dosyası `base/secrets.env` adıyla kopyalanır ve değerleri değiştirilir (`secrets.env` Git dışındadır). Kustomize bu dosyadan `diagon-secrets` Secret'ını üretir; dosya yoksa derleme hata verir. Bir şifre değişince Secret'ın adı da değişir ve onu kullanan pod'lar yeniden başlar.
 
+## Demo hesaplar
+
+`musteri@diagon.dev` ve `satici@diagon.dev` hesaplarının şifreleri herkese açıktır. `demo-account-reset` CronJob'u bu iki hesabın şifresini, adını ve 2FA kayıtlarını 15 dakikada bir ilk haline döndürür. Hemen çalıştırmak için:
+
+```sh
+kubectl -n diagon create job demo-account-reset-now --from=cronjob/demo-account-reset
+```
+
+## Grafana panelini paylaşma
+
+Grafana'ya giriş yönetici şifresiyle yapılır. Ziyaretçiler sadece "Diagon" panelini görür; panelin dışında sorgu çalıştıramaz, log ve iz göremez. Paylaşım Grafana'nın kendi diskinde durur, kurulumdan sonra bir kez açılır:
+
+```sh
+kubectl -n diagon exec grafana-0 -- sh -c 'curl -fsS -u "admin:$GF_SECURITY_ADMIN_PASSWORD" \
+  -H "Content-Type: application/json" \
+  -d "{\"uid\":\"diagon-public\",\"accessToken\":\"d1a90000000040008000000000000001\",\"isEnabled\":true,\"timeSelectionEnabled\":true,\"share\":\"public\"}" \
+  http://localhost:3000/grafana/api/dashboards/uid/diagon-overview/public-dashboards'
+```
+
+Panelin adresi: `https://diagon.selimcagan.com/grafana/public-dashboards/d1a90000000040008000000000000001`
+
 ## Kopyalar, kaynaklar ve sağlık kontrolleri
 
 - Backend 2 kopya çalışır. Güncellemede önce yeni pod hazır olur, sonra eskisi kapanır.
