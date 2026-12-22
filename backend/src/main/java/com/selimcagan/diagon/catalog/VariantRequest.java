@@ -30,6 +30,7 @@ public record VariantRequest(
         BigDecimal price,
 
         @Size(max = 20, message = "En fazla 20 varyant özelliği girilebilir")
-        Map<String, Object> attributes
+        Map<@Pattern(regexp = ProductCreateRequest.ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String,
+                @AttributeValue Object> attributes
 ) {
 }

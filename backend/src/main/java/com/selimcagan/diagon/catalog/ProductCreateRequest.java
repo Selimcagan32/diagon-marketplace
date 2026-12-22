@@ -26,7 +26,8 @@ public record ProductCreateRequest(
         String description,
 
         @Size(max = 30, message = "En fazla 30 ürün özelliği girilebilir")
-        Map<@Pattern(regexp = ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String, Object> attributes,
+        Map<@Pattern(regexp = ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String,
+                @AttributeValue Object> attributes,
 
         @Size(max = 300, message = "Görsel adresi en fazla 300 karakter olabilir")
         @Pattern(regexp = IMAGE_URL, message = "Görsel adresi https:// ya da / ile başlamalı")
