@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -101,6 +102,12 @@ public class Order {
         SubOrder subOrder = new SubOrder(this, sellerId, sellerName, commissionRate);
         subOrders.add(subOrder);
         return subOrder;
+    }
+
+    public Optional<SubOrder> findSubOrder(UUID subOrderId) {
+        return subOrders.stream()
+                .filter(subOrder -> subOrder.getId().equals(subOrderId))
+                .findFirst();
     }
 
     /** Ödeme başladı. Sadece CREATED siparişte ve süren başka ödeme yokken geçerlidir. */

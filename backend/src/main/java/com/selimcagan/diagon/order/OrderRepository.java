@@ -50,6 +50,17 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("select o from Order o where o.id = :id and o.customerId = :customerId")
     Optional<Order> findOwnedForUpdate(@Param("id") UUID id, @Param("customerId") UUID customerId);
 
+    /**
+     * Satıcının alt siparişinin bağlı olduğu ana siparişi satır kilidiyle okur: aynı siparişteki
+     * satıcıların durum değişiklikleri sıraya girer. Başka satıcının alt siparişi bulunmaz (404).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select o from Order o where o.id =
+                (select s.order.id from SubOrder s where s.id = :subOrderId and s.sellerId = :sellerId)
+            """)
+    Optional<Order> findBySubOrderForUpdate(@Param("subOrderId") UUID subOrderId, @Param("sellerId") UUID sellerId);
+
     /** Verilen durumlardaki siparişlerin sayısı ve toplam tutarı (ciro). */
     @Query("select count(o) as count, coalesce(sum(o.totalAmount), 0) as total from Order o where o.status in :statuses")
     OrderTotals sumByStatusIn(@Param("statuses") Collection<OrderStatus> statuses);

@@ -292,10 +292,17 @@ public class OrderService implements OrderApi {
                 .map(SellerSubOrderResponse::from));
     }
 
-    /** Satıcı kendi alt siparişinin durumunu ilerletir; başka satıcının alt siparişi 404 döner. */
+    /**
+     * Satıcı kendi alt siparişinin durumunu ilerletir; başka satıcının alt siparişi 404 döner.
+     *
+     * Ana siparişin durumu diğer satıcıların alt siparişlerine de bağlıdır. Önce ana sipariş kilitlenir,
+     * alt siparişler kilitten sonra okunur. Kilit olmasaydı aynı anda teslim eden iki satıcı birbirinin
+     * değişikliğini göremezdi: ikisi de teslim edilir ama ana sipariş SHIPPED'de kalırdı.
+     */
     @Transactional
     public SubOrderResponse advanceSubOrder(UUID sellerId, UUID subOrderId, OrderStatus next) {
-        SubOrder subOrder = subOrderRepository.findByIdAndSellerId(subOrderId, sellerId)
+        SubOrder subOrder = orderRepository.findBySubOrderForUpdate(subOrderId, sellerId)
+                .flatMap(order -> order.findSubOrder(subOrderId))
                 .orElseThrow(() -> new NotFoundException("Alt sipariş bulunamadı"));
         subOrder.advanceBySeller(next);
         flushOrConflict();

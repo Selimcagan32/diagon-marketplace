@@ -11,13 +11,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface SubOrderRepository extends JpaRepository<SubOrder, UUID> {
-
-    /** Satıcının kendi alt siparişi; başka satıcınınki bulunmaz (404). */
-    Optional<SubOrder> findByIdAndSellerId(UUID id, UUID sellerId);
 
     /**
      * Satıcının verilen durumlardaki alt siparişleri; sıralama Pageable ile verilir.
