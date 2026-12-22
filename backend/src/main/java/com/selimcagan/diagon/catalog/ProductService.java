@@ -160,6 +160,7 @@ public class ProductService {
                 available.stream().mapToInt(Integer::intValue).sum(),
                 (int) available.stream().filter(count -> count == 0).count(),
                 product.isActive(),
+                product.isBlockedByAdmin(),
                 product.getCreatedAt());
     }
 

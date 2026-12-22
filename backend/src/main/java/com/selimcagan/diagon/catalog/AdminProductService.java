@@ -21,8 +21,8 @@ import java.util.stream.Collectors;
 
 /**
  * Admin'in ürün yönetimi: bütün satıcıların ürünleri (satışta olmayanlar dahil) ve ürünü satıştan
- * kaldırma. Kaldırılan ürün satıcının ürünü gibi pasife alınır: önbellekten silinir, arama
- * indeksi için olay yazılır.
+ * kaldırma. Kaldırılan ürün engellenir: satıcı yeniden satışa açamaz, sadece admin açabilir.
+ * Ürün önbellekten silinir, arama indeksi için olay yazılır.
  */
 @Service
 public class AdminProductService {
@@ -68,11 +68,15 @@ public class AdminProductService {
     public void setActive(UUID productId, boolean active) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new NotFoundException("Ürün bulunamadı"));
-        if (product.isActive() == active) {
+        // Satıcının kendi kapattığı ürün de engellenebilir; sadece durumu hiç değişmeyen istek atlanır.
+        if (active ? product.isActive() : product.isBlockedByAdmin()) {
             return;
         }
-        product.update(product.getCategoryId(), product.getName(), product.getDescription(),
-                product.getAttributes(), product.getImageUrl(), active);
+        if (active) {
+            product.unblock();
+        } else {
+            product.block();
+        }
         productRepository.flush();
         outboxWriter.append(Topics.PRODUCT_CHANGED, product.getId().toString(), ProductChangedEvent.from(product));
     }

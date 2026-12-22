@@ -14,6 +14,7 @@ import java.util.UUID;
  * @param storeSlug     mağaza sayfasının adresi (/magaza/<slug>); satıcı bulunamazsa null
  * @param storeOfficial markanın kendi mağazası mı
  * @param storeLogoUrl  mağaza logosu; yoksa null
+ * @param blockedByAdmin admin satıştan kaldırdı mı; true ise satıcı yeniden satışa açamaz
  */
 public record ProductResponse(
         UUID id,
@@ -28,6 +29,7 @@ public record ProductResponse(
         String imageUrl,
         Map<String, Object> attributes,
         boolean active,
+        boolean blockedByAdmin,
         List<VariantResponse> variants,
         Instant createdAt
 ) {
@@ -46,6 +48,7 @@ public record ProductResponse(
                 product.getImageUrl(),
                 product.getAttributes(),
                 product.isActive(),
+                product.isBlockedByAdmin(),
                 product.getVariants().stream().map(VariantResponse::from).toList(),
                 product.getCreatedAt());
     }

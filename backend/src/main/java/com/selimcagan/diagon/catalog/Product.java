@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.common.exception.BusinessException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -72,6 +73,10 @@ public class Product {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    /** Admin satıştan kaldırdıysa true; bu üründe satışa açma yetkisi sadece admindedir. */
+    @Column(name = "blocked_by_admin", nullable = false)
+    private boolean blockedByAdmin;
+
     /** Ürün görselinin yolu (ör. /images/products/nova-x5.webp); görseli olmayan üründe null. */
     @Column(name = "image_url", length = 300)
     private String imageUrl;
@@ -97,14 +102,31 @@ public class Product {
         update(categoryId, name, description, attributes, imageUrl, true);
     }
 
+    /** Satıcının düzenlemesi. Admin'in kaldırdığı ürün düzenlenebilir ama satışa açılamaz (409). */
     public void update(UUID categoryId, String name, String description,
                        Map<String, Object> attributes, String imageUrl, boolean active) {
+        if (active && blockedByAdmin) {
+            throw new BusinessException("PRODUCT_BLOCKED",
+                    "Bu ürünü yönetici satıştan kaldırdı, yeniden satışa açamazsınız");
+        }
         this.categoryId = categoryId;
         this.name = name;
         this.description = description;
         this.attributes = attributes == null ? new HashMap<>() : new HashMap<>(attributes);
         this.imageUrl = imageUrl == null || imageUrl.isBlank() ? null : imageUrl.strip();
         this.active = active;
+    }
+
+    /** Admin ürünü satıştan kaldırır; satıcı geri açamaz. */
+    public void block() {
+        this.blockedByAdmin = true;
+        this.active = false;
+    }
+
+    /** Admin ürünü yeniden satışa açar, engel kalkar. */
+    public void unblock() {
+        this.blockedByAdmin = false;
+        this.active = true;
     }
 
     public ProductVariant addVariant(String sku, String name, BigDecimal price, Map<String, Object> attributes) {
@@ -161,6 +183,10 @@ public class Product {
 
     public boolean isActive() {
         return active;
+    }
+
+    public boolean isBlockedByAdmin() {
+        return blockedByAdmin;
     }
 
     public String getImageUrl() {
