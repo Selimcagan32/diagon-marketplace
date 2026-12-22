@@ -13,7 +13,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Kafka'ya gönderilmeyi bekleyen bir olay. publishedAt boşsa henüz gönderilmemiştir.
+ * Kafka'ya gönderilmeyi bekleyen bir olay. publishedAt boşsa henüz gönderilmemiştir;
+ * failedAt doluysa gönderilemediği için kenara ayrılmıştır ve artık denenmez.
  */
 @Entity
 @Table(name = "events", schema = "outbox")
@@ -44,6 +45,9 @@ public class OutboxEvent {
 
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    @Column(name = "failed_at")
+    private Instant failedAt;
 
     @Column(name = "attempts", nullable = false)
     private int attempts;
@@ -92,6 +96,10 @@ public class OutboxEvent {
 
     public Instant getPublishedAt() {
         return publishedAt;
+    }
+
+    public Instant getFailedAt() {
+        return failedAt;
     }
 
     public int getAttempts() {

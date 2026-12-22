@@ -3,6 +3,8 @@ package com.selimcagan.diagon.common.outbox;
 import jakarta.persistence.EntityManager;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.KafkaException;
+import org.apache.kafka.common.errors.RecordTooLargeException;
+import org.apache.kafka.common.errors.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -112,11 +114,58 @@ class OutboxPublisherTest {
         assertThat(rows()).allSatisfy(row -> assertThat(row.get("published_at")).isNotNull());
     }
 
+    @Test
+    void rejectedEventIsParkedAndTheNextOneIsSent() {
+        when(kafkaTemplate.send(any(ProducerRecord.class))).thenAnswer(call -> {
+            ProducerRecord<String, String> record = call.getArgument(0);
+            return record.value().contains("1")
+                    ? CompletableFuture.failedFuture(new KafkaException("gönderilemedi",
+                            new RecordTooLargeException("mesaj çok büyük")))
+                    : CompletableFuture.completedFuture(null);
+        });
+
+        for (int i = 1; i < OutboxPublisher.MAX_ATTEMPTS; i++) {
+            assertThat(publisher.publishPending()).isZero();
+            entityManager.clear();
+        }
+        assertThat(rows()).allSatisfy(row -> {
+            assertThat(row.get("failed_at")).isNull();
+            assertThat(row.get("published_at")).isNull();
+        });
+
+        // Son denemede bozuk olay kenara ayrılır ve aynı turda sıradaki olay gönderilir.
+        assertThat(publisher.publishPending()).isEqualTo(1);
+        List<Map<String, Object>> rows = rows();
+        assertThat(rows.get(0).get("failed_at")).isNotNull();
+        assertThat(rows.get(0).get("published_at")).isNull();
+        assertThat(rows.get(0).get("attempts")).isEqualTo(OutboxPublisher.MAX_ATTEMPTS);
+        assertThat(rows.get(1).get("published_at")).isNotNull();
+
+        // Kenara ayrılan olay bir daha denenmez.
+        assertThat(publisher.publishPending()).isZero();
+        assertThat(rows().get(0).get("attempts")).isEqualTo(OutboxPublisher.MAX_ATTEMPTS);
+    }
+
+    @Test
+    void longKafkaOutageParksNothing() {
+        when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.failedFuture(
+                new KafkaException("gönderilemedi", new TimeoutException("broker yok"))));
+
+        for (int i = 0; i < OutboxPublisher.MAX_ATTEMPTS * 3; i++) {
+            assertThat(publisher.publishPending()).isZero();
+            entityManager.clear();
+        }
+
+        assertThat(rows()).allSatisfy(row -> assertThat(row.get("failed_at")).isNull());
+        when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        assertThat(publisher.publishPending()).isEqualTo(2);
+    }
+
     private List<Map<String, Object>> rows() {
         entityManager.flush();
         entityManager.clear();
         return jdbcTemplate.queryForList(
-                "SELECT id, published_at, attempts, last_error FROM outbox.events WHERE message_key = ? ORDER BY position",
+                "SELECT id, published_at, failed_at, attempts, last_error FROM outbox.events WHERE message_key = ? ORDER BY position",
                 key);
     }
 }
