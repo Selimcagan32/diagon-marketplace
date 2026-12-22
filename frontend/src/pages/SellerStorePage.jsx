@@ -6,6 +6,7 @@ import { ErrorState } from '../components/ErrorState'
 import { PanelSkeleton } from '../components/Skeletons'
 import { StoreMark } from '../components/StoreMark'
 import { DISTRICTS_BY_CITY } from '../utils/cities'
+import { IMAGE_URL_HINT } from '../utils/imageUrl'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const DESCRIPTION_MAX = 500
@@ -95,10 +96,12 @@ function StoreSettingsForm({ store }) {
             value={values.logoUrl}
             onChange={change}
             maxLength={300}
-            placeholder="https://… ya da /images/…"
+            placeholder="https://images.unsplash.com/…"
             {...errorProps('logoUrl')}
           />
-          <span className="field-hint">Kare bir görsel en iyi sonucu verir. Boş bırakılırsa mağaza adının baş harfleri görünür.</span>
+          <span className="field-hint">
+            {IMAGE_URL_HINT} Kare bir görsel en iyi sonucu verir. Boş bırakılırsa mağaza adının baş harfleri görünür.
+          </span>
           {errorText('logoUrl')}
         </div>
 

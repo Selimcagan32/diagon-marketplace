@@ -7,6 +7,7 @@ import { ErrorState } from '../components/ErrorState'
 import { ProductAttributeFields } from '../components/ProductAttributeFields'
 import { PanelSkeleton } from '../components/Skeletons'
 import { NotFoundPage } from './NotFoundPage'
+import { IMAGE_URL_HINT, isAllowedImageUrl } from '../utils/imageUrl'
 import { attributesToForm, formToAttributes } from '../utils/productAttributes'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
 
@@ -326,14 +327,14 @@ function ProductFields({ values, onChange, fieldErrors }) {
             value={values.imageUrl}
             onChange={set('imageUrl')}
             maxLength={300}
-            placeholder="https://… ya da /images/…"
+            placeholder="https://images.unsplash.com/…"
             aria-invalid={fieldErrors.imageUrl ? true : undefined}
             aria-describedby="product-image-hint"
           />
           <ImagePreview url={values.imageUrl.trim()} />
         </div>
         <span id="product-image-hint" className="field-hint">
-          Beyaz zeminli, kare bir görsel en iyi sonucu verir.
+          {IMAGE_URL_HINT} Beyaz zeminli, kare bir görsel en iyi sonucu verir.
         </span>
         <FieldError message={fieldErrors.imageUrl} />
       </div>
@@ -341,10 +342,10 @@ function ProductFields({ values, onChange, fieldErrors }) {
   )
 }
 
-// Girilen adresin küçük önizlemesi; görsel yüklenemezse gizlenir.
+// Girilen adresin küçük önizlemesi; adres kabul edilmiyorsa ya da görsel yüklenemezse gizlenir.
 function ImagePreview({ url }) {
   const [failedUrl, setFailedUrl] = useState(null)
-  if (!/^(https:\/\/|\/)\S+$/.test(url) || url === failedUrl) return null
+  if (!isAllowedImageUrl(url) || url === failedUrl) return null
   return <img className="product-image-preview" src={url} alt="" onError={() => setFailedUrl(url)} />
 }
 
