@@ -7,6 +7,7 @@ import com.selimcagan.diagon.common.outbox.OutboxWriter;
 import com.selimcagan.diagon.common.outbox.Topics;
 import com.selimcagan.diagon.seller.SellerApi;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -77,7 +78,11 @@ public class AdminProductService {
         } else {
             product.block();
         }
-        productRepository.flush();
+        try {
+            productRepository.flush();
+        } catch (OptimisticLockingFailureException ex) {
+            throw ProductService.concurrentUpdate();
+        }
         outboxWriter.append(Topics.PRODUCT_CHANGED, product.getId().toString(), ProductChangedEvent.from(product));
     }
 }

@@ -13,6 +13,7 @@ import com.selimcagan.diagon.stock.StockLevel;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -249,13 +250,20 @@ public class ProductService {
 
     /**
      * Değişiklikler hemen veritabanına gönderilir. Tablolardaki tek benzersizlik kuralı SKU'dur;
-     * ihlal 500 yerine anlamlı bir hataya çevrilir.
+     * ihlal 500 yerine anlamlı bir hataya çevrilir. Ürünü bu arada başka bir istek değiştirdiyse 409 döner.
      */
     private void flush() {
         try {
             productRepository.flush();
         } catch (DataIntegrityViolationException ex) {
             throw new BusinessException("SKU_TAKEN", "Bu SKU başka bir varyantta kullanılıyor");
+        } catch (OptimisticLockingFailureException ex) {
+            throw concurrentUpdate();
         }
+    }
+
+    static BusinessException concurrentUpdate() {
+        return new BusinessException("PRODUCT_CONCURRENT_UPDATE",
+                "Ürün aynı anda değiştirildi, sayfayı yenileyip tekrar deneyin");
     }
 }
