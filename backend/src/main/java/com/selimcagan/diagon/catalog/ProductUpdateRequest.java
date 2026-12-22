@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.common.validation.ImageUrl;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -27,8 +28,7 @@ public record ProductUpdateRequest(
         Map<@Pattern(regexp = ProductCreateRequest.ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String,
                 @AttributeValue Object> attributes,
 
-        @Size(max = 300, message = "Görsel adresi en fazla 300 karakter olabilir")
-        @Pattern(regexp = ProductCreateRequest.IMAGE_URL, message = "Görsel adresi https:// ya da / ile başlamalı")
+        @ImageUrl
         String imageUrl,
 
         @NotNull(message = "Aktiflik durumu girilmeli")

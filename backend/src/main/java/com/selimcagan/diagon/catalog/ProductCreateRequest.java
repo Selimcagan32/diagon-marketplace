@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.common.validation.ImageUrl;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -29,8 +30,7 @@ public record ProductCreateRequest(
         Map<@Pattern(regexp = ATTRIBUTE_KEY, message = "Özellik adı geçersiz") String,
                 @AttributeValue Object> attributes,
 
-        @Size(max = 300, message = "Görsel adresi en fazla 300 karakter olabilir")
-        @Pattern(regexp = IMAGE_URL, message = "Görsel adresi https:// ya da / ile başlamalı")
+        @ImageUrl
         String imageUrl,
 
         @NotEmpty(message = "En az bir varyant girilmeli")
@@ -40,7 +40,4 @@ public record ProductCreateRequest(
 
     /** Özellik anahtarları ASCII ve camelCase tutulur (ör. "marka", "kullanimAlani"); süzgeçler bu anahtarlarla çalışır. */
     static final String ATTRIBUTE_KEY = "^[a-z][a-zA-Z0-9]{0,39}$";
-
-    /** Sitedeki bir görselin yolu (/images/...) ya da https adresi. */
-    static final String IMAGE_URL = "^(https://|/)\\S+$";
 }

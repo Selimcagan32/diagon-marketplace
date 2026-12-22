@@ -24,10 +24,9 @@ class ProductRequestValidationTest {
     }
 
     @Test
-    void camelCaseKeysAndSiteOrHttpsImagesAreAccepted() {
+    void camelCaseKeysAndSiteImagesAreAccepted() {
         assertThat(validator.validate(request(Map.of("marka", "Nova", "kullanimAlani", "Mutfak"),
                 "/images/products/kupa.webp"))).isEmpty();
-        assertThat(validator.validate(request(Map.of(), "https://cdn.example.com/kupa.png"))).isEmpty();
         assertThat(validator.validate(request(Map.of(), null))).isEmpty();
     }
 
@@ -65,8 +64,9 @@ class ProductRequestValidationTest {
     }
 
     @Test
-    void imageMustBeSitePathOrHttpsAddress() {
-        assertThat(validator.validate(request(Map.of(), "http://example.com/kupa.png"))).hasSize(1);
-        assertThat(validator.validate(request(Map.of(), "javascript:alert(1)"))).hasSize(1);
+    void imageFromAnotherSiteIsRejected() {
+        assertThat(validator.validate(request(Map.of(), "https://example.com/kupa.png"))).hasSize(1);
+        assertThat(validator.validate(new ProductUpdateRequest(UUID.randomUUID(), "Kupa", null, Map.of(),
+                "https://example.com/kupa.png", true))).hasSize(1);
     }
 }
