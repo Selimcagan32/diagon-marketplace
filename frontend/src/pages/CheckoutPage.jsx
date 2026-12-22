@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
@@ -127,12 +127,16 @@ function SummaryStep({ cart, address, onBack }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [agreed, setAgreed] = useState(false)
+  // Sipariş denemesinin anahtarı. Cevap alınamazsa aynı anahtarla tekrar denenir;
+  // sunucu ilk siparişi tanır ve ikinci bir sipariş açmaz.
+  const idempotencyKey = useRef(null)
 
   const placeOrder = () => {
+    idempotencyKey.current ??= crypto.randomUUID()
     setBusy(true)
     setError(null)
     api
-      .post('/orders', { addressId: address.id })
+      .post('/orders', { addressId: address.id }, { headers: { 'Idempotency-Key': idempotencyKey.current } })
       .then((order) => {
         // Sunucu sepeti boşalttı; üst bardaki sayı da güncellensin.
         navigate(`/odeme/${order.id}`, { replace: true })
