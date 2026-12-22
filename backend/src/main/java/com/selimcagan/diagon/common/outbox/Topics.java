@@ -19,4 +19,9 @@ public final class Topics {
 
     private Topics() {
     }
+
+    /** Konunun işlenemeyen mesajlarının taşındığı konu (dead letter topic). */
+    public static String deadLetter(String topic) {
+        return topic + ".dlt";
+    }
 }

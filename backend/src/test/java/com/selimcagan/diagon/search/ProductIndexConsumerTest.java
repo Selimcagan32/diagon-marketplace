@@ -1,6 +1,7 @@
 package com.selimcagan.diagon.search;
 
 import com.selimcagan.diagon.catalog.ProductChangedEvent;
+import com.selimcagan.diagon.common.exception.UnprocessableEventException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tüketici gerçek OpenSearch'te, test indeksinde denenir. Olaylar Kafka'dan değil doğrudan verilir;
@@ -125,6 +127,14 @@ class ProductIndexConsumerTest {
         consumer.onProductChanged(jsonMapper.writeValueAsString(json));
 
         assertThat(find().source().extraCategoryIds()).isEmpty();
+    }
+
+    @Test
+    void documentRejectedByOpenSearchIsNotRetryable() {
+        // 1970'ten önceki an eksi sürüm numarası verir; OpenSearch bunu 400 ile reddeder.
+        ProductChangedEvent invalid = event("Sony WH-1000XM6 Kulaklık", true, Instant.parse("1960-01-01T00:00:00Z"));
+
+        assertThatThrownBy(() -> consumer.apply(invalid)).isInstanceOf(UnprocessableEventException.class);
     }
 
     private ProductChangedEvent event(String name, boolean active, Instant occurredAt) {
