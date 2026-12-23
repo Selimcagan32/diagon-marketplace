@@ -50,15 +50,12 @@ spec:
             - name: KC_DB_URL
               value: jdbc:postgresql://postgres:5432/keycloak
             - name: KC_DB_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: diagon-secrets
-                  key: POSTGRES_USER
+              value: keycloak
             - name: KC_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: diagon-secrets
-                  key: POSTGRES_PASSWORD
+                  key: KEYCLOAK_DB_PASSWORD
             - name: KC_HTTP_ENABLED
               value: "true"
             - name: KC_HTTP_RELATIVE_PATH

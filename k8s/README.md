@@ -36,6 +36,12 @@ Sunucu Oracle Cloud'da Ampere A1 (arm64), Ubuntu 24.04; Always Free sınırı 4 
 
 Şifreler repoda durmaz. Uygulamadan önce sunucuda `base/secrets.env.example` dosyası `base/secrets.env` adıyla kopyalanır ve değerleri değiştirilir (`secrets.env` Git dışındadır). Kustomize bu dosyadan `diagon-secrets` Secret'ını üretir; dosya yoksa derleme hata verir. Bir şifre değişince Secret'ın adı da değişir ve onu kullanan pod'lar yeniden başlar.
 
+Backend ve Keycloak veritabanına kendi kullanıcısıyla (`diagon`, `keycloak`) bağlanır; her biri sadece kendi veritabanına erişir. Bu kullanıcılar PostgreSQL'in ilk açılışında `secrets.env`'deki şifrelerle oluşur. Veritabanı şifresini sonradan değiştirmek için önce PostgreSQL'de de değiştirilir:
+
+```sh
+kubectl -n diagon exec -it postgres-0 -- psql -U postgres -c '\password diagon'
+```
+
 ## Demo hesaplar
 
 `musteri@diagon.dev` ve `satici@diagon.dev` hesaplarının şifreleri herkese açıktır. `demo-account-reset` CronJob'u bu iki hesabın şifresini, adını ve 2FA kayıtlarını 15 dakikada bir ilk haline döndürür. Hemen çalıştırmak için:

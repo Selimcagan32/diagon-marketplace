@@ -5,9 +5,19 @@ kind: ConfigMap
 metadata:
   name: postgres-init
 data:
-  # Sadece veri klasörü boşken, ilk açılışta çalışır.
-  01-keycloak-database.sql: |
-    CREATE DATABASE keycloak;
+  # Sadece veri klasörü boşken, ilk açılışta çalışır. Backend ve Keycloak süper kullanıcıyla (postgres) değil
+  # kendi kullanıcısıyla bağlanır: sadece kendi veritabanının sahibidir, diğerine bağlanamaz.
+  01-databases.sql: |
+    \getenv backend_password BACKEND_DB_PASSWORD
+    \getenv keycloak_password KEYCLOAK_DB_PASSWORD
+
+    CREATE ROLE diagon LOGIN PASSWORD :'backend_password';
+    CREATE DATABASE diagon OWNER diagon;
+    REVOKE ALL ON DATABASE diagon FROM PUBLIC;
+
+    CREATE ROLE keycloak LOGIN PASSWORD :'keycloak_password';
+    CREATE DATABASE keycloak OWNER keycloak;
+    REVOKE ALL ON DATABASE keycloak FROM PUBLIC;
 ---
 apiVersion: v1
 kind: Service
@@ -48,18 +58,22 @@ spec:
             - name: postgres
               containerPort: 5432
           env:
-            - name: POSTGRES_DB
-              value: diagon
-            - name: POSTGRES_USER
-              valueFrom:
-                secretKeyRef:
-                  name: diagon-secrets
-                  key: POSTGRES_USER
+            # Süper kullanıcının (postgres) şifresi; uygulamalar bunu kullanmaz.
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: diagon-secrets
                   key: POSTGRES_PASSWORD
+            - name: BACKEND_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: BACKEND_DB_PASSWORD
+            - name: KEYCLOAK_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: diagon-secrets
+                  key: KEYCLOAK_DB_PASSWORD
             # Veri, diskin kök klasörü yerine alt klasörde durur (kökte başka dosya olabilir).
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
@@ -72,12 +86,12 @@ spec:
           # pg_isready bağlantı kabul edilip edilmediğine bakar (Docker Compose'daki kontrolle aynı).
           livenessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d diagon"]
+              command: ["sh", "-c", "pg_isready -U postgres -d diagon"]
             periodSeconds: 10
             failureThreshold: 6
           readinessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d diagon"]
+              command: ["sh", "-c", "pg_isready -U postgres -d diagon"]
             periodSeconds: 5
             failureThreshold: 3
           volumeMounts:
