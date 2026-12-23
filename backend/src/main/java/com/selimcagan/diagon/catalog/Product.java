@@ -17,6 +17,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -53,8 +54,10 @@ public class Product {
     /**
      * Ana kategori dışında listelendiği kategoriler (ör. unisex ürün iki cinsiyetin altında).
      * Az sayıda olduğu için ürünle birlikte yüklenir; satıcı formu bunları değiştirmez.
+     * Listelerde 50 ürününki tek sorguda okunur.
      */
     @ElementCollection(fetch = FetchType.EAGER)
+    @BatchSize(size = 50)
     @CollectionTable(name = "product_extra_categories", schema = "catalog",
             joinColumns = @JoinColumn(name = "product_id"))
     @Column(name = "category_id")
