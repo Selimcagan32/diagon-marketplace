@@ -15,6 +15,7 @@ import com.selimcagan.diagon.stock.StockApi;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -30,6 +32,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -39,6 +42,9 @@ import java.util.stream.Collectors;
  * Sipariş kullanıcının sepetinden oluşur: kalemler satıcılara göre alt siparişlere bölünür,
  * sipariş kaydı ve stok rezervasyonu tek transaction'da yazılır. Stok yetmezse rezervasyon
  * hata fırlatır ve sipariş de geri alınır; yarım kalmış sipariş oluşmaz.
+ *
+ * Çift sipariş koruması: istemci her deneme için benzersiz bir idempotency anahtarı gönderir. Aynı anahtar
+ * ikinci kez gelirse (çift tıklama, ağ hatasında tekrar) yeni sipariş açılmaz, ilk sipariş döner.
  */
 @Service
 @EnableConfigurationProperties(OrderProperties.class)
@@ -69,10 +75,12 @@ public class OrderService implements OrderApi {
     private final OrderProperties properties;
     private final OutboxWriter outboxWriter;
     private final OrderMetrics metrics;
+    private final TransactionTemplate transactionTemplate;
 
     public OrderService(OrderRepository orderRepository, SubOrderRepository subOrderRepository, CartApi cartApi,
                         CatalogApi catalogApi, StockApi stockApi, AddressApi addressApi, SellerApi sellerApi,
-                        OrderProperties properties, OutboxWriter outboxWriter, OrderMetrics metrics) {
+                        OrderProperties properties, OutboxWriter outboxWriter, OrderMetrics metrics,
+                        TransactionTemplate transactionTemplate) {
         this.orderRepository = orderRepository;
         this.subOrderRepository = subOrderRepository;
         this.cartApi = cartApi;
@@ -83,14 +91,38 @@ public class OrderService implements OrderApi {
         this.properties = properties;
         this.outboxWriter = outboxWriter;
         this.metrics = metrics;
+        this.transactionTemplate = transactionTemplate;
     }
 
     /**
      * Kullanıcının sepetinden sipariş oluşturur.
-     * Sepet boşsa, sepette satıştan kalkmış ürün varsa ya da stok yetmezse sipariş oluşmaz (409).
+     * Sepet boşsa, sepette satıştan kalkmış ürün varsa, stok yetmezse ya da müşterinin ödenmemiş
+     * sipariş sayısı sınırdaysa sipariş oluşmaz (409).
+     * Anahtar daha önce kullanılmışsa o anahtarla verilen sipariş döner.
      */
-    @Transactional
-    public OrderResponse create(UUID customerId, OrderCreateRequest request) {
+    public OrderResponse create(UUID customerId, String idempotencyKey, OrderCreateRequest request) {
+        // Önce anahtara bakılır: ilk istek sepeti boşaltmış olsa da tekrar istek siparişi almalı.
+        Optional<OrderResponse> existing = findByIdempotencyKey(customerId, idempotencyKey);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        try {
+            return transactionTemplate.execute(status -> createFromCart(customerId, idempotencyKey, request));
+        } catch (BusinessException | DataIntegrityViolationException ex) {
+            // Aynı anahtarla eşzamanlı başka bir istek siparişi bizden önce oluşturduysa o sipariş döner.
+            return findByIdempotencyKey(customerId, idempotencyKey).orElseThrow(() -> ex);
+        }
+    }
+
+    private Optional<OrderResponse> findByIdempotencyKey(UUID customerId, String idempotencyKey) {
+        return transactionTemplate.execute(status ->
+                orderRepository.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey)
+                        .map(OrderResponse::from));
+    }
+
+    /** Çağıranın transaction'ında çalışır: sipariş, stok rezervasyonu ve olay birlikte yazılır. */
+    private OrderResponse createFromCart(UUID customerId, String idempotencyKey, OrderCreateRequest request) {
+        requireOpenOrderSlot(customerId);
         Map<UUID, Integer> cartItems = cartApi.getUserCartItems(customerId);
         if (cartItems.isEmpty()) {
             throw new BusinessException("CART_EMPTY", "Sepetiniz boş");
@@ -103,10 +135,11 @@ public class OrderService implements OrderApi {
                     "Sepetinizdeki bazı ürünler artık satışta değil, sepetinizi kontrol edin");
         }
 
-        Order order = new Order(customerId, new ShippingAddress(address.recipientName(), address.phone(),
+        Order order = new Order(customerId, idempotencyKey, new ShippingAddress(address.recipientName(), address.phone(),
                 address.city(), address.district(), address.addressLine(), address.postalCode()));
         splitBySeller(order, variants.values(), cartItems);
-        orderRepository.save(order);
+        // Hemen yazılır: aynı anahtarlı ikinci istek stok ayırmadan önce benzersizlik kısıtına takılır.
+        orderRepository.saveAndFlush(order);
 
         // Aynı transaction: stok yetmezse BusinessException fırlar, yukarıdaki sipariş kaydı da geri alınır.
         stockApi.reserve(order.getId(), cartItems);
@@ -117,6 +150,18 @@ public class OrderService implements OrderApi {
         clearCartAfterCommit(customerId);
         metrics.countCreatedAfterCommit();
         return OrderResponse.from(order);
+    }
+
+    /**
+     * Ödenmemiş her sipariş stoğu 15 dakika tutar; sınır, tek hesabın bütün stoğu kilitlemesini önler.
+     * Kilit olmadan aynı anda gelen istekler aynı sayıyı görür ve sınırı birlikte aşardı.
+     */
+    private void requireOpenOrderSlot(UUID customerId) {
+        orderRepository.lockCustomer(customerId);
+        if (orderRepository.countByCustomerIdAndStatus(customerId, OrderStatus.CREATED) >= properties.maxOpenOrders()) {
+            throw new BusinessException("TOO_MANY_OPEN_ORDERS", "En fazla " + properties.maxOpenOrders()
+                    + " ödenmemiş siparişiniz olabilir; önce birini ödeyin ya da iptal edin");
+        }
     }
 
     /** Müşterinin siparişleri, en yeniden eskiye. */
@@ -137,18 +182,18 @@ public class OrderService implements OrderApi {
     }
 
     /**
-     * Ödeme modülü için: sadece müşterinin kendi CREATED siparişi ödenebilir ve stoğu
+     * Ödeme modülü için: siparişi kilitler ve ödemenin sürdüğünü işaretler. Aynı siparişe aynı anda
+     * iki ödeme gelirse ikincisi kilidi bekler, işareti görür ve 409 alır; para iki kez çekilmez.
+     * Sadece müşterinin kendi CREATED siparişi ödenebilir ve stoğu
      * en az MIN_TIME_LEFT_TO_PAY daha ayrılmış kalmalıdır. Süresi dolmuş ya da dolmak üzere olan
      * sipariş için para çekilmez (409 RESERVATION_EXPIRED); zaman aşımı görevi onu iptal eder.
      */
     @Override
-    @Transactional(readOnly = true)
-    public PayableOrder getPayableOrder(UUID customerId, UUID orderId) {
-        Order order = orderRepository.findByIdAndCustomerId(orderId, customerId)
+    @Transactional
+    public PayableOrder startPayment(UUID customerId, UUID orderId) {
+        Order order = orderRepository.findOwnedForUpdate(orderId, customerId)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
-        if (order.getStatus() != OrderStatus.CREATED) {
-            throw new BusinessException("ORDER_NOT_PAYABLE", "Bu sipariş ödenemez, durumu: " + order.getStatus());
-        }
+        order.startPayment();
         if (!stockApi.isReservedUntil(order.getId(), Instant.now().plus(MIN_TIME_LEFT_TO_PAY))) {
             throw new BusinessException("RESERVATION_EXPIRED",
                     "Siparişin ödeme süresi doldu, ürünleri sepete ekleyip yeniden sipariş verin");
@@ -174,15 +219,25 @@ public class OrderService implements OrderApi {
     public void cancelUnpaid(UUID orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"));
+        order.endPayment();
         order.cancel();
         stockApi.release(order.getId());
         flushOrConflict();
         appendCancelled(order, OrderCancelledEvent.Reason.PAYMENT_DECLINED);
     }
 
+    /** Ödeme modülü için: ödeme sonuçsuz bitti, sipariş ödenmeyi beklemeye devam ediyor. */
+    @Override
+    @Transactional
+    public void endPayment(UUID orderId) {
+        orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Sipariş bulunamadı"))
+                .endPayment();
+    }
+
     /**
      * Zaman aşımı görevi için: ödeme süresi dolmuş siparişi iptal eder, ayrılan stok satışa döner.
-     * Sipariş bu arada ödendiyse ya da iptal edildiyse dokunulmaz ve false döner.
+     * Sipariş bu arada ödendiyse, iptal edildiyse ya da ödemesi sürüyorsa dokunulmaz ve false döner.
      * Ödeme aynı anda siparişi değiştirirse @Version çakışması 409 fırlatır; değişiklik geri alınır.
      */
     @Transactional
@@ -191,6 +246,10 @@ public class OrderService implements OrderApi {
         if (order == null || order.getStatus() != OrderStatus.CREATED) {
             log.warn("Süresi dolan rezervasyonun siparişi iptal edilemedi: sipariş {}, durum {}",
                     orderId, order == null ? "yok" : order.getStatus());
+            return false;
+        }
+        if (order.isPaymentInProgress()) {
+            log.info("Süresi dolan siparişin ödemesi sürüyor, sonuç bekleniyor: {}", orderId);
             return false;
         }
         order.cancel();
@@ -202,7 +261,8 @@ public class OrderService implements OrderApi {
 
     /**
      * Müşteri ödenmemiş siparişini iptal eder; ayrılan stok satışa döner.
-     * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş sipariş iptal edilemez (409).
+     * Sipariş durumu ve stok aynı transaction'da değişir. Ödenmiş ya da ödemesi süren sipariş
+     * iptal edilemez (409).
      */
     @Transactional
     public OrderResponse cancelMine(UUID customerId, UUID orderId) {
@@ -232,10 +292,17 @@ public class OrderService implements OrderApi {
                 .map(SellerSubOrderResponse::from));
     }
 
-    /** Satıcı kendi alt siparişinin durumunu ilerletir; başka satıcının alt siparişi 404 döner. */
+    /**
+     * Satıcı kendi alt siparişinin durumunu ilerletir; başka satıcının alt siparişi 404 döner.
+     *
+     * Ana siparişin durumu diğer satıcıların alt siparişlerine de bağlıdır. Önce ana sipariş kilitlenir,
+     * alt siparişler kilitten sonra okunur. Kilit olmasaydı aynı anda teslim eden iki satıcı birbirinin
+     * değişikliğini göremezdi: ikisi de teslim edilir ama ana sipariş SHIPPED'de kalırdı.
+     */
     @Transactional
     public SubOrderResponse advanceSubOrder(UUID sellerId, UUID subOrderId, OrderStatus next) {
-        SubOrder subOrder = subOrderRepository.findByIdAndSellerId(subOrderId, sellerId)
+        SubOrder subOrder = orderRepository.findBySubOrderForUpdate(subOrderId, sellerId)
+                .flatMap(order -> order.findSubOrder(subOrderId))
                 .orElseThrow(() -> new NotFoundException("Alt sipariş bulunamadı"));
         subOrder.advanceBySeller(next);
         flushOrConflict();

@@ -20,16 +20,20 @@ import java.util.UUID;
  */
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
-    /** Varyantlar ve ek kategoriler aynı sorguda gelir; her ürün için ayrı sorgu atılmaz. */
-    @EntityGraph(attributePaths = {"variants", "extraCategoryIds"})
+    /**
+     * Varyantlar aynı sorguda gelir; her ürün için ayrı sorgu atılmaz. Ek kategoriler bu sorguya eklenmez:
+     * iki liste birden birleştirilirse satırlar çarpılır, varyantlar birden çok kez gelir.
+     * LOAD: burada yazmayan alanlar varlıktaki ayarıyla yüklenir (ek kategoriler 50'şer ürünlük sorgularla).
+     */
+    @EntityGraph(attributePaths = "variants", type = EntityGraph.EntityGraphType.LOAD)
     List<Product> findAllBySellerIdOrderByCreatedAtDesc(UUID sellerId);
 
     Optional<Product> findByIdAndSellerId(UUID id, UUID sellerId);
 
     Optional<Product> findByIdAndActiveTrue(UUID id);
 
-    /** Bütün aktif ürünler, varyantları ve ek kategorileriyle tek sorguda (arama indeksini doldurmak için). */
-    @EntityGraph(attributePaths = {"variants", "extraCategoryIds"})
+    /** Bütün aktif ürünler, varyantlarıyla tek sorguda (arama indeksini doldurmak için). */
+    @EntityGraph(attributePaths = "variants", type = EntityGraph.EntityGraphType.LOAD)
     List<Product> findAllByActiveTrue();
 
     long countByActiveTrue();

@@ -85,7 +85,7 @@ class OrderServiceTest {
         cartService.addItem(cart, BOOK, 2);
         cartService.addItem(cart, TSHIRT, 1);
 
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
 
         assertThat(order.status()).isEqualTo(OrderStatus.CREATED);
         assertThat(order.subOrders())
@@ -114,7 +114,7 @@ class OrderServiceTest {
     @Test
     void oldOrderKeepsPriceAndNameWhenSellerChangesProduct() {
         cartService.addItem(cart, BOOK, 2);
-        OrderResponse created = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse created = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
         entityManager.flush();
 
         // Satıcı sipariş sonrası fiyatı ve adı değiştirir.
@@ -133,7 +133,7 @@ class OrderServiceTest {
 
     @Test
     void emptyCartCannotBeOrdered() {
-        assertThatThrownBy(() -> orderService.create(customerId, new OrderCreateRequest(addressId)))
+        assertThatThrownBy(() -> orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("code").isEqualTo("CART_EMPTY");
     }
@@ -144,7 +144,7 @@ class OrderServiceTest {
         UUID strangerAddress = addressService.create(UUID.randomUUID(), new AddressRequest("İş", "Başka Biri",
                 "05550000001", "İzmir", "Konak", "Cumhuriyet Bulvarı 2", null)).id();
 
-        assertThatThrownBy(() -> orderService.create(customerId, new OrderCreateRequest(strangerAddress)))
+        assertThatThrownBy(() -> orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(strangerAddress)))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -153,7 +153,7 @@ class OrderServiceTest {
         cartService.addItem(cart, BOOK, 1);
         jdbcTemplate.update("UPDATE catalog.products SET active = false WHERE id = ?", BOOK_PRODUCT);
 
-        assertThatThrownBy(() -> orderService.create(customerId, new OrderCreateRequest(addressId)))
+        assertThatThrownBy(() -> orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("code").isEqualTo("CART_ITEM_UNAVAILABLE");
     }
@@ -161,7 +161,7 @@ class OrderServiceTest {
     @Test
     void customerCannotSeeAnotherCustomersOrder() {
         cartService.addItem(cart, BOOK, 1);
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
 
         assertThatThrownBy(() -> orderService.getMine(UUID.randomUUID(), order.id()))
                 .isInstanceOf(NotFoundException.class);
@@ -174,7 +174,7 @@ class OrderServiceTest {
     void cancellingUnpaidOrderReleasesStock() {
         int reservedBefore = stockApi.getLevel(BOOK).reserved();
         cartService.addItem(cart, BOOK, 2);
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
         assertThat(stockApi.getLevel(BOOK).reserved()).isEqualTo(reservedBefore + 2);
 
         OrderResponse cancelled = orderService.cancelMine(customerId, order.id());
@@ -190,7 +190,7 @@ class OrderServiceTest {
     @Test
     void sellerCannotShipUnpaidSubOrderOrTouchAnotherSellersSubOrder() {
         cartService.addItem(cart, BOOK, 1);
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
         SubOrderResponse subOrder = order.subOrders().getFirst();
 
         assertThatThrownBy(() -> orderService.advanceSubOrder(subOrder.sellerId(), subOrder.id(), OrderStatus.SHIPPED))
@@ -204,7 +204,7 @@ class OrderServiceTest {
     void sellerListsOnlyOwnPaidSubOrdersWithShippingAddress() {
         cartService.addItem(cart, BOOK, 2);
         cartService.addItem(cart, TSHIRT, 1);
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
         SubOrderResponse bookSubOrder = order.subOrders().getFirst();
         UUID bookSeller = bookSubOrder.sellerId();
 

@@ -69,11 +69,9 @@ class StoreSettingsTest {
     }
 
     @Test
-    void logoMustBeSitePathOrHttpsAddress() {
+    void logoFromAnotherSiteIsRejected() {
         assertThat(validator.validate(new StoreSettingsRequest(null, null, "/images/stores/a.webp"))).isEmpty();
-        assertThat(validator.validate(new StoreSettingsRequest(null, null, "https://cdn.example.com/a.png"))).isEmpty();
-        assertThat(validator.validate(new StoreSettingsRequest(null, null, "http://example.com/a.png"))).hasSize(1);
-        assertThat(validator.validate(new StoreSettingsRequest(null, null, "javascript:alert(1)"))).hasSize(1);
+        assertThat(validator.validate(new StoreSettingsRequest(null, null, "https://example.com/a.png"))).hasSize(1);
     }
 
     @Test

@@ -9,12 +9,16 @@ import java.util.UUID;
 public interface OrderApi {
 
     /**
-     * Müşterinin ödenmeyi bekleyen siparişi. Başkasının siparişi NotFoundException (404),
-     * CREATED dışındaki sipariş BusinessException (409) fırlatır.
+     * Ödemeyi başlatır: sipariş "ödeme sürüyor" olarak işaretlenir. markPaid, cancelUnpaid ya da
+     * endPayment çağrılana kadar iptal edilemez, zaman aşımına uğramaz ve ikinci ödeme başlamaz.
+     * Çağıranın transaction'ına katılır; ödeme kaydıyla birlikte yazılır.
+     *
+     * Başkasının siparişi NotFoundException (404), CREATED dışındaki sipariş ORDER_NOT_PAYABLE (409),
+     * ödemesi süren sipariş PAYMENT_IN_PROGRESS (409) fırlatır.
      * Rezervasyonun süresi dolmuş ya da bir dakikadan az kalmışsa RESERVATION_EXPIRED (409) fırlatır;
      * böylece süresi dolmuş sipariş için para çekilmez.
      */
-    PayableOrder getPayableOrder(UUID customerId, UUID orderId);
+    PayableOrder startPayment(UUID customerId, UUID orderId);
 
     /**
      * Ödeme onaylandı: sipariş PAID olur, ayrılan stok depodan düşer.
@@ -27,4 +31,10 @@ public interface OrderApi {
      * Çağıranın transaction'ına katılır.
      */
     void cancelUnpaid(UUID orderId);
+
+    /**
+     * Ödeme sonuçsuz bitti: sipariş CREATED kalır, tekrar ödenebilir ya da iptal edilebilir.
+     * Çağıranın transaction'ına katılır.
+     */
+    void endPayment(UUID orderId);
 }

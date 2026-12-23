@@ -16,8 +16,8 @@ import java.util.UUID;
  */
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {
 
-    /** Gönderilmemiş olaylar, yazılma sırasıyla (position); kısmi indeksi kullanır. */
-    @Query("select e from OutboxEvent e where e.publishedAt is null order by e.position")
+    /** Gönderilmeyi bekleyen olaylar (kenara ayrılanlar hariç), yazılma sırasıyla (position); kısmi indeksi kullanır. */
+    @Query("select e from OutboxEvent e where e.publishedAt is null and e.failedAt is null order by e.position")
     List<OutboxEvent> findUnpublished(Pageable pageable);
 
     /** Olay Kafka'ya ulaştı. Kendi kısa transaction'ında çalışır. */
@@ -32,4 +32,11 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> 
     @Modifying
     @Query("update OutboxEvent e set e.attempts = e.attempts + 1, e.lastError = :error where e.id = :id")
     void markFailed(@Param("id") UUID id, @Param("error") String error);
+
+    /** Olay hiç gönderilemeyecek gibi; kenara ayrılır, arkasındaki olaylar beklemez. */
+    @Transactional
+    @Modifying
+    @Query("update OutboxEvent e set e.failedAt = :failedAt, e.attempts = e.attempts + 1, e.lastError = :error "
+            + "where e.id = :id")
+    void park(@Param("id") UUID id, @Param("failedAt") Instant failedAt, @Param("error") String error);
 }

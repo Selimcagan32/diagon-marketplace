@@ -1,0 +1,235 @@
+# Hangi pod hangi pod'a bağlanabilir? Redis, Kafka, OpenSearch, Prometheus ve ödeme simülatörü şifre sormaz;
+# onları koruyan bu kurallardır. Önce namespace'e gelen bütün bağlantılar kapanır, sonra sadece gerekenler açılır.
+# Yeni bir servis başka bir servise bağlanacaksa buraya da eklenir; yoksa bağlantı kurulamaz.
+#
+# Sadece gelen bağlantılar sınırlanır, giden sınırlanmaz (ör. Grafana ilk açılışta eklenti indirir).
+# Kubernetes'in sağlık kontrolleri düğümden geldiği için kurallardan etkilenmez.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# İnternetten gelen istekler: sadece Traefik (Ingress), sadece dışarı açılan dört servise.
+# Traefik'i k3s kube-system'e kurar.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [frontend, backend, keycloak, grafana]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, keycloak, postgres-backup]
+      ports:
+        - port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, ml-service]
+      ports:
+        - port: 6379
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka
+spec:
+  podSelector:
+    matchLabels:
+      app: kafka
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, log-consumer, ml-service]
+      ports:
+        - port: 9092
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opensearch
+spec:
+  podSelector:
+    matchLabels:
+      app: opensearch
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, log-consumer, grafana]
+      ports:
+        - port: 9200
+---
+# İmza anahtarları ve yönetim API'si; demo-account-reset demo hesaplarını sıfırlayan CronJob'dur.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app: keycloak
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, demo-account-reset]
+      ports:
+        - port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payment-simulator
+spec:
+  podSelector:
+    matchLabels:
+      app: payment-simulator
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend]
+      ports:
+        - port: 8082
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ml-service
+spec:
+  podSelector:
+    matchLabels:
+      app: ml-service
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend]
+      ports:
+        - port: 8084
+---
+# Backend iz ve metrik gönderir, Prometheus metrikleri çeker.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: otel-collector
+spec:
+  podSelector:
+    matchLabels:
+      app: otel-collector
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend]
+      ports:
+        - port: 4318
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [prometheus]
+      ports:
+        - port: 8889
+---
+# Collector izleri yazar, Grafana sorgular.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tempo
+spec:
+  podSelector:
+    matchLabels:
+      app: tempo
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [otel-collector]
+      ports:
+        - port: 4317
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [grafana]
+      ports:
+        - port: 3200
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus
+spec:
+  podSelector:
+    matchLabels:
+      app: prometheus
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [grafana]
+      ports:
+        - port: 9090

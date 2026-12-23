@@ -28,7 +28,6 @@ spec:
       containers:
         - name: ml-service
           image: diagon-ml-service
-          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8084

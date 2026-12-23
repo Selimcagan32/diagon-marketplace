@@ -11,6 +11,7 @@ import java.util.UUID;
  * @param skus             aramada stok koduyla bulunabilsin diye varyantların SKU'ları
  * @param available        bütün varyantlarda satılabilir toplam adet
  * @param soldOutVariants  satılabilir adedi 0 olan varyant sayısı
+ * @param blockedByAdmin   admin satıştan kaldırdı mı; true ise satıcı yeniden satışa açamaz
  */
 public record SellerProductRow(
         UUID id,
@@ -24,6 +25,7 @@ public record SellerProductRow(
         int available,
         int soldOutVariants,
         boolean active,
+        boolean blockedByAdmin,
         Instant createdAt
 ) {
 }

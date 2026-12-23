@@ -322,11 +322,13 @@ function Recommendations({ productId }) {
 // Mobilde adet, fiyat ve düğme ekranın altına sabitlenen bir çubuğa dönüşür; düğme her zaman elin altındadır.
 function AddToCart({ variantId, price, toastItem, soldOut, maxQuantity }) {
   const { addItem } = useCart()
-  const [quantity, setQuantity] = useState(1)
+  const [chosenQuantity, setChosenQuantity] = useState(1)
   const [state, setState] = useState({ status: 'idle', message: null })
   const [toast, setToast] = useState(null)
   const closeToast = useCallback(() => setToast(null), [])
   const max = Math.max(1, maxQuantity)
+  // Stok bilgisi adet seçildikten sonra gelip sınırı düşürebilir; ekranda görünen adet neyse sepete o gider.
+  const quantity = Math.min(chosenQuantity, max)
 
   const add = () => {
     setState({ status: 'saving', message: null })
@@ -348,16 +350,16 @@ function AddToCart({ variantId, price, toastItem, soldOut, maxQuantity }) {
               type="button"
               aria-label="Bir azalt"
               disabled={quantity <= 1}
-              onClick={() => setQuantity((n) => Math.max(1, n - 1))}
+              onClick={() => setChosenQuantity(quantity - 1)}
             >
               <MinusIcon />
             </button>
-            <output aria-live="polite">{Math.min(quantity, max)}</output>
+            <output aria-live="polite">{quantity}</output>
             <button
               type="button"
               aria-label="Bir artır"
               disabled={quantity >= max}
-              onClick={() => setQuantity((n) => Math.min(max, n + 1))}
+              onClick={() => setChosenQuantity(quantity + 1)}
             >
               <PlusIcon />
             </button>

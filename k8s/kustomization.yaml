@@ -1,4 +1,4 @@
-# Bütün sistem: kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl apply -f -
+# Bütün sistem. deploy.sh ile kurulur; doğrudan uygulanırsa uygulama imajlarının sürümü boş kalır.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -7,3 +7,35 @@ resources:
   - data
   - app
   - monitoring
+
+# Bütün pod'lar yetkisiz çalışır; bir servis ele geçirilse bile saldırgan root olamaz:
+#   runAsNonRoot: root ile başlayan konteyner hiç açılmaz.
+#   allowPrivilegeEscalation, capabilities: süreç sonradan yetki kazanamaz.
+#   seccompProfile: tehlikeli sistem çağrıları kapalıdır.
+# Yeni eklenen Deployment, StatefulSet ve CronJob'lara da kendiliğinden uygulanır. Yama ilk konteyneredir;
+# initContainer varsa kısıtları kendisi yazar (postgres-backup).
+patches:
+  - target:
+      kind: Deployment|StatefulSet
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
+  - target:
+      kind: CronJob
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/containers/0/securityContext
+        value:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault

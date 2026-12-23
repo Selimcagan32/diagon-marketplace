@@ -9,6 +9,7 @@ spec:
   ports:
     - name: http
       port: 80
+      targetPort: http
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -28,10 +29,9 @@ spec:
       containers:
         - name: frontend
           image: diagon-frontend
-          imagePullPolicy: Always
           ports:
             - name: http
-              containerPort: 80
+              containerPort: 8080
           resources:
             requests:
               cpu: 50m

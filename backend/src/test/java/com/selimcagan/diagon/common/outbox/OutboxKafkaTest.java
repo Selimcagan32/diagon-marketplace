@@ -101,6 +101,26 @@ class OutboxKafkaTest {
         assertThat(records).extracting(OutboxKafkaTest::eventId).containsExactlyElementsOf(eventIds);
     }
 
+    /** Kafka 1 MB'tan büyük mesajı reddeder; olay kenara ayrılır ve arkasındaki olay konuya ulaşır. */
+    @Test
+    void oversizedEventDoesNotBlockTheNextOne() {
+        transactionTemplate.executeWithoutResult(status -> {
+            outboxWriter.append(topic, key, Map.of("sira", 1, "dolgu", "x".repeat(2_000_000)));
+            outboxWriter.append(topic, key, Map.of("sira", 2));
+        });
+
+        Instant deadline = Instant.now().plusSeconds(20);
+        while (unpublishedCount() > 1 && Instant.now().isBefore(deadline)) {
+            publisher.publishPending();
+        }
+
+        assertThat(jdbcTemplate.queryForList("SELECT last_error FROM outbox.events "
+                + "WHERE message_key = ? AND failed_at IS NOT NULL", String.class, key))
+                .singleElement().asString().contains("RecordTooLarge");
+        assertThat(consumeDistinct(1)).extracting(r -> jsonMapper.readTree(r.value()).get("sira").asInt())
+                .containsExactly(2);
+    }
+
     /**
      * Konuyu baştan okur ve count farklı olay gelince onları geliş sırasıyla döner.
      * En az bir kez teslimde aynı olay iki kez gelebilir; tüketicinin yaptığı gibi eventId ile tekrarlar elenir.

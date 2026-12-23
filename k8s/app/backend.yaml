@@ -36,7 +36,6 @@ spec:
       containers:
         - name: backend
           image: diagon-backend
-          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080
@@ -49,15 +48,12 @@ spec:
             - name: SPRING_DATASOURCE_URL
               value: jdbc:postgresql://postgres:5432/diagon
             - name: POSTGRES_USER
-              valueFrom:
-                secretKeyRef:
-                  name: diagon-secrets
-                  key: POSTGRES_USER
+              value: diagon
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: diagon-secrets
-                  key: POSTGRES_PASSWORD
+                  key: BACKEND_DB_PASSWORD
             - name: REDIS_HOST
               value: redis
             - name: KAFKA_BOOTSTRAP_SERVERS

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client'
 import { cardBrand, validateCard } from '../utils/card'
@@ -14,6 +14,10 @@ const TEST_CARDS = [
 // Yavaş kartta sağlayıcı 5 sn bekler ve backend tekrar dener; varsayılan 10 sn yetmeyebilir.
 const PAYMENT_TIMEOUT_MS = 20_000
 
+// Sonuç belirsizse (PENDING) backend 30 saniye sonra sağlayıcıya sorar; bu süre boyunca sonuç beklenir.
+const RESULT_CHECK_INTERVAL_MS = 3_000
+const RESULT_WAIT_MS = 60_000
+
 const EMPTY = { name: '', number: '', expiry: '', cvc: '' }
 
 export function CardForm({ order }) {
@@ -21,10 +25,19 @@ export function CardForm({ order }) {
   const [card, setCard] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState(null)
   // Her ödeme denemesinin anahtarı. Cevap alınamazsa (ağ hatası, zaman aşımı) aynı anahtarla
   // tekrar denenir; sunucu ilk denemeyi tanır ve ikinci bir çekim yapmaz.
   const idempotencyKey = useRef(null)
+  // Sayfadan çıkan kullanıcı, sonuç geç gelince ödeme sayfasına geri çekilmez.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const brand = cardBrand(card.number)
 
   const update = (field, value) => {
@@ -42,7 +55,26 @@ export function CardForm({ order }) {
 
   const showResult = (payment) => navigate(`/odeme/${order.id}/sonuc`, { replace: true, state: { payment } })
 
-  const pay = (e) => {
+  const sendPayment = () =>
+    api.post(
+      `/orders/${order.id}/payments`,
+      { cardNumber: card.number },
+      { headers: { 'Idempotency-Key': idempotencyKey.current }, timeout: PAYMENT_TIMEOUT_MS },
+    )
+
+  // Aynı anahtarla tekrar istek yeni çekim yapmaz, ödemenin şu anki durumunu döner.
+  const waitForResult = async (first) => {
+    let payment = first
+    const deadline = Date.now() + RESULT_WAIT_MS
+    while (payment.status === 'PENDING' && mounted.current && Date.now() < deadline) {
+      setWaiting(true)
+      await new Promise((resolve) => setTimeout(resolve, RESULT_CHECK_INTERVAL_MS))
+      if (mounted.current) payment = await sendPayment()
+    }
+    return payment
+  }
+
+  const pay = async (e) => {
     e.preventDefault()
     const found = validateCard(card)
     setErrors(found)
@@ -51,32 +83,31 @@ export function CardForm({ order }) {
     idempotencyKey.current ??= crypto.randomUUID()
     setBusy(true)
     setError(null)
-    api
-      .post(
-        `/orders/${order.id}/payments`,
-        { cardNumber: card.number },
-        { headers: { 'Idempotency-Key': idempotencyKey.current }, timeout: PAYMENT_TIMEOUT_MS },
-      )
-      .then((payment) => {
-        idempotencyKey.current = null
-        if (payment.status === 'FAILED' && payment.failureReason === 'PROVIDER_ERROR') {
-          // Sipariş hâlâ ödenebilir; kullanıcı yeni bir denemeyle tekrar dener.
-          setError('Ödeme servisine şu an ulaşılamıyor; kartınızdan çekim yapılmadı. Biraz sonra tekrar deneyin.')
-          setBusy(false)
-          return
-        }
-        showResult(payment)
-      })
-      .catch((err) => {
-        // Sunucu cevap verdiyse deneme sonuçlandı; cevap yoksa anahtar tekrar için saklanır.
-        if (err.status && err.status < 500) idempotencyKey.current = null
-        if (err.code === 'ORDER_NOT_PAYABLE') {
-          showResult(null)
-          return
-        }
-        setError(err.message)
-        setBusy(false)
-      })
+    try {
+      const payment = await waitForResult(await sendPayment())
+      if (!mounted.current) return
+      if (payment.status === 'PENDING') {
+        // Anahtar saklanır: tekrar basmak ikinci bir çekim yapmaz.
+        setError('Ödemenizin sonucu henüz netleşmedi. Sonuç gelince siparişinizin durumu güncellenir; Siparişlerim sayfasından takip edebilirsiniz.')
+        return
+      }
+      idempotencyKey.current = null
+      if (payment.status === 'FAILED' && payment.failureReason === 'PROVIDER_ERROR') {
+        // Sipariş hâlâ ödenebilir; kullanıcı yeni bir denemeyle tekrar dener.
+        setError('Ödeme servisine şu an ulaşılamıyor; kartınızdan çekim yapılmadı. Biraz sonra tekrar deneyin.')
+        return
+      }
+      showResult(payment)
+    } catch (err) {
+      if (!mounted.current) return
+      // Sunucu cevap verdiyse deneme sonuçlandı; cevap yoksa anahtar tekrar için saklanır.
+      if (err.status && err.status < 500) idempotencyKey.current = null
+      if (err.code === 'ORDER_NOT_PAYABLE') showResult(null)
+      else setError(err.message)
+    } finally {
+      setBusy(false)
+      setWaiting(false)
+    }
   }
 
   const field = (name, label, input) => (
@@ -175,7 +206,7 @@ export function CardForm({ order }) {
       </details>
 
       <button type="submit" className="button button-primary checkout-action" disabled={busy}>
-        {busy ? 'Ödeme yapılıyor…' : `${formatPrice(order.totalAmount)} öde`}
+        {busy ? (waiting ? 'Ödemenin sonucu bekleniyor…' : 'Ödeme yapılıyor…') : `${formatPrice(order.totalAmount)} öde`}
       </button>
     </form>
   )

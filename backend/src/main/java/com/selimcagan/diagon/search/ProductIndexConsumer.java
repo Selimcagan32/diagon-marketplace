@@ -2,6 +2,7 @@ package com.selimcagan.diagon.search;
 
 import com.selimcagan.diagon.catalog.CatalogApi;
 import com.selimcagan.diagon.catalog.ProductChangedEvent;
+import com.selimcagan.diagon.common.exception.UnprocessableEventException;
 import com.selimcagan.diagon.common.outbox.Topics;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.OpenSearchException;
@@ -32,7 +33,8 @@ import java.util.UUID;
  *
  * Ürün pasife alındıysa ya da satılacak varyantı yoksa belge silinir; aramada çıkmaz.
  * OpenSearch'e yazılamazsa hata fırlar ve olay tekrar denenir (KafkaConsumerConfig);
- * işlenmemiş olay atlanmaz, indeks geride kalsa da sonunda yetişir.
+ * işlenmemiş olay atlanmaz, indeks geride kalsa da sonunda yetişir. Belgenin kendisi geçersizse tekrar
+ * denemek işe yaramaz; olay ".dlt" konusuna taşınır.
  */
 @Component
 public class ProductIndexConsumer {
@@ -44,6 +46,8 @@ public class ProductIndexConsumer {
 
     private static final int CONFLICT = 409;
     private static final int NOT_FOUND = 404;
+    private static final int BAD_REQUEST = 400;
+    private static final int TOO_LARGE = 413;
 
     private final OpenSearchClient client;
     private final ProductIndex productIndex;
@@ -96,12 +100,24 @@ public class ProductIndexConsumer {
         } catch (OpenSearchException e) {
             // İstemci hata cevabını, gövdesine göre bu iki istisnadan biriyle fırlatır.
             if (!isExpected(e.status(), event)) {
+                requireRetryable(e.status(), event, e);
                 throw e;
             }
         } catch (ResponseException e) {
             if (!isExpected(e.status(), event)) {
+                requireRetryable(e.status(), event, e);
                 throw e;
             }
+        }
+    }
+
+    /**
+     * 400 ve 413 belgenin kendisiyle ilgilidir, tekrar denenince değişmez. Diğer hatalar (429 yoğunluk,
+     * 5xx) geçicidir.
+     */
+    private static void requireRetryable(int status, ProductChangedEvent event, Exception cause) {
+        if (status == BAD_REQUEST || status == TOO_LARGE) {
+            throw new UnprocessableEventException("OpenSearch ürün belgesini reddetti: " + event.productId(), cause);
         }
     }
 

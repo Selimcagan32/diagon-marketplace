@@ -9,5 +9,7 @@ RUN ./mvnw -B -q package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/diagon-*.jar app.jar
+# Uygulama root olarak çalışmaz; dosyalarını okuyabilir ama değiştiremez.
+USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

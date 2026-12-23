@@ -3,10 +3,13 @@ package com.selimcagan.diagon.common.config;
 import com.selimcagan.diagon.common.logging.KafkaLogAppender;
 import com.selimcagan.diagon.common.outbox.Topics;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
+
+import java.time.Duration;
 
 /**
  * Kafka konuları uygulama açılırken oluşturulur; konu zaten varsa dokunulmaz.
@@ -21,6 +24,9 @@ public class KafkaTopicConfig {
     private static final int PARTITIONS = 3;
     private static final int REPLICAS = 1;
 
+    /** İşlenemeyen mesajlar incelenene kadar dursun; Kafka'nın varsayılanı 7 gün. */
+    private static final Duration DEAD_LETTER_RETENTION = Duration.ofDays(30);
+
     @Bean
     public KafkaAdmin.NewTopics diagonTopics() {
         return new KafkaAdmin.NewTopics(
@@ -28,9 +34,16 @@ public class KafkaTopicConfig {
                 topic(Topics.ORDER_PAID),
                 topic(Topics.ORDER_CANCELLED),
                 topic(Topics.PRODUCT_CHANGED),
+                deadLetterTopic(Topics.PRODUCT_CHANGED),
                 // Backend logları (KafkaLogAppender). Appender ilk logda konuyu Kafka'ya açtırmış olabilir;
                 // o durumda bölüm sayısı burada 3'e çıkarılır.
                 topic(KafkaLogAppender.DEFAULT_TOPIC));
+    }
+
+    private static NewTopic deadLetterTopic(String name) {
+        return TopicBuilder.name(Topics.deadLetter(name)).partitions(1).replicas(REPLICAS)
+                .config(TopicConfig.RETENTION_MS_CONFIG, Long.toString(DEAD_LETTER_RETENTION.toMillis()))
+                .build();
     }
 
     private static NewTopic topic(String name) {

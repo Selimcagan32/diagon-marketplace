@@ -109,7 +109,9 @@ class HttpPaymentProviderTest {
 
         assertThatThrownBy(() -> provider(resilienceConfig.paymentProviderCircuitBreaker())
                 .charge(command(UUID.randomUUID())))
+                // Sağlayıcı isteği almış olabilir: "gönderilmedi" denemez.
                 .isInstanceOf(PaymentProviderException.class)
+                .isNotInstanceOf(PaymentNotSentException.class)
                 .extracting("retryable").isEqualTo(true);
         assertThat(receivedKeys).hasSize(3);
     }
@@ -142,6 +144,7 @@ class HttpPaymentProviderTest {
         // Devre açıkken istek hiç gönderilmez, tekrar da denenmez; cevap hemen gelir.
         assertThatThrownBy(() -> provider.charge(command(UUID.randomUUID())))
                 .isInstanceOf(PaymentProviderException.class)
+                .isInstanceOf(PaymentNotSentException.class)
                 .hasMessageContaining("devre açık");
         assertThat(receivedKeys).hasSize(sentBefore);
     }
@@ -175,13 +178,53 @@ class HttpPaymentProviderTest {
     }
 
     @Test
-    void unreachableProviderIsRetryableProviderException() {
+    void unreachableProviderMeansNotSent() {
         server.stop(0);
 
         assertThatThrownBy(() -> provider(resilienceConfig.paymentProviderCircuitBreaker())
                 .charge(command(UUID.randomUUID())))
-                .isInstanceOf(PaymentProviderException.class)
+                .isInstanceOf(PaymentNotSentException.class)
                 .extracting("retryable").isEqualTo(true);
+    }
+
+    @Test
+    void circuitOpeningAfterTimeoutIsStillUncertain() {
+        // İlk deneme zaman aşımına uğrar ve devreyi açar; ikinci deneme hiç gönderilmez.
+        CircuitBreaker circuitBreaker = CircuitBreaker.of("test", CircuitBreakerConfig.custom()
+                .slidingWindowSize(1)
+                .minimumNumberOfCalls(1)
+                .recordException(PaymentProviderException::isTransient)
+                .build());
+        defaultReply = new Reply(200, APPROVED, 1_000);
+
+        assertThatThrownBy(() -> provider(circuitBreaker).charge(command(UUID.randomUUID())))
+                .isInstanceOf(PaymentProviderException.class)
+                .isNotInstanceOf(PaymentNotSentException.class)
+                .hasMessageContaining("devre açık");
+        assertThat(receivedKeys).hasSize(1);
+    }
+
+    @Test
+    void findChargeReturnsResultOrEmpty() {
+        HttpPaymentProvider provider = provider(resilienceConfig.paymentProviderCircuitBreaker());
+
+        assertThat(provider.findCharge(UUID.randomUUID())).contains(ChargeResult.approved("sim-1"));
+
+        defaultReply = new Reply(404, "{}", 0);
+        assertThat(provider.findCharge(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void findChargeHasNoAnswerWhileProcessingOrOnServerError() {
+        HttpPaymentProvider provider = provider(resilienceConfig.paymentProviderCircuitBreaker());
+
+        defaultReply = new Reply(202, "{}", 0);
+        assertThatThrownBy(() -> provider.findCharge(UUID.randomUUID()))
+                .isInstanceOf(PaymentProviderException.class);
+
+        defaultReply = new Reply(503, "{}", 0);
+        assertThatThrownBy(() -> provider.findCharge(UUID.randomUUID()))
+                .isInstanceOf(PaymentProviderException.class);
     }
 
     private HttpPaymentProvider provider(CircuitBreaker circuitBreaker) {

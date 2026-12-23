@@ -1,4 +1,5 @@
-# Grafana: sitenin /grafana yolunda yayınlanır. Ziyaretçi girişsiz izleyicidir;
+# Grafana: sitenin /grafana yolunda yayınlanır. Girişsiz erişim kapalıdır: izleyici rolü bile API ile
+# logları ve izleri sorgulayabilir. Ziyaretçi sadece herkese açık paylaşılan paneli görür (k8s/README.md);
 # yönetici şifresi Secret'tan gelir (varsayılan admin/admin internete açık kalmaz).
 apiVersion: v1
 kind: Service
@@ -54,19 +55,16 @@ spec:
             - name: GF_PLUGINS_PREINSTALL_AUTO_UPDATE
               value: "false"
             - name: GF_AUTH_ANONYMOUS_ENABLED
-              value: "true"
-            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
-              value: Viewer
-            - name: GF_USERS_VIEWERS_CAN_EDIT
-              value: "true"
+              value: "false"
             - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
               value: /var/lib/grafana/dashboards/diagon.json
+          # 256 MB yetmez: Grafana açılırken bellek sınırına takılıp kapatılıyor (OOMKilled).
           resources:
             requests:
               cpu: 50m
-              memory: 256Mi
+              memory: 512Mi
             limits:
-              memory: 256Mi
+              memory: 512Mi
           # İlk açılışta OpenSearch eklentisi indirilir; 2 dakika beklenir.
           startupProbe:
             httpGet:

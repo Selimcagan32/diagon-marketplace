@@ -25,6 +25,10 @@ spec:
         app: redis
     spec:
       enableServiceLinks: false
+      # İmajdaki redis kullanıcısı; imaj normalde root başlayıp ona geçer.
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
       containers:
         - name: redis
           image: redis:8

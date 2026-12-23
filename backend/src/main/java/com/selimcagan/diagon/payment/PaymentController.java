@@ -1,6 +1,7 @@
 package com.selimcagan.diagon.payment;
 
 import com.selimcagan.diagon.common.api.ApiResponse;
+import com.selimcagan.diagon.common.ratelimit.RateLimit;
 import com.selimcagan.diagon.common.security.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -41,8 +42,9 @@ public class PaymentController {
     /**
      * Ödeme denemesi açar; kart reddedilse de deneme kaydedilir ve FAILED olarak döner.
      * İstemci her deneme için yeni bir Idempotency-Key üretir; aynı anahtarla tekrar gelen istek
-     * yeni ödeme açmaz, ilk ödemeyi alır.
+     * yeni ödeme açmaz, ilk ödemeyi alır. İstek sınırı, çalıntı kart numaralarının denenmesini yavaşlatır.
      */
+    @RateLimit(name = "payment", perMinute = 10)
     @PostMapping("/api/v1/orders/{orderId}/payments")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PaymentResponse> pay(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,

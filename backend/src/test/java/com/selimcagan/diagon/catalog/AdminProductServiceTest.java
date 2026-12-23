@@ -1,5 +1,6 @@
 package com.selimcagan.diagon.catalog;
 
+import com.selimcagan.diagon.common.exception.BusinessException;
 import com.selimcagan.diagon.common.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,9 @@ class AdminProductServiceTest {
 
     @Autowired
     private AdminProductService adminProductService;
+
+    @Autowired
+    private ProductService productService;
 
     @Autowired
     private ProductRepository productRepository;
@@ -53,6 +57,46 @@ class AdminProductServiceTest {
     }
 
     @Test
+    void sellerCannotReopenProductRemovedByAdmin() {
+        Product product = productRepository.findById(anyActiveProduct()).orElseThrow();
+        adminProductService.setActive(product.getId(), false);
+
+        assertThatThrownBy(() -> productService.update(product.getSellerId(), product.getId(), edit(product, "Ad", true)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("PRODUCT_BLOCKED"));
+
+        // Satışa açmadan düzenleyebilir; engel kalkmaz.
+        ProductResponse edited = productService.update(product.getSellerId(), product.getId(),
+                edit(product, "Düzeltilmiş ad", false));
+        assertThat(edited.name()).isEqualTo("Düzeltilmiş ad");
+        assertThat(edited.blockedByAdmin()).isTrue();
+    }
+
+    @Test
+    void adminReopeningLiftsTheBlock() {
+        Product product = productRepository.findById(anyActiveProduct()).orElseThrow();
+        adminProductService.setActive(product.getId(), false);
+
+        adminProductService.setActive(product.getId(), true);
+
+        assertThat(productRepository.findByIdAndActiveTrue(product.getId())).isPresent();
+        productService.update(product.getSellerId(), product.getId(), edit(product, product.getName(), false));
+        ProductResponse reopened = productService.update(product.getSellerId(), product.getId(),
+                edit(product, product.getName(), true));
+        assertThat(reopened.active()).isTrue();
+    }
+
+    @Test
+    void adminCanBlockProductTheSellerAlreadyClosed() {
+        Product product = productRepository.findById(anyActiveProduct()).orElseThrow();
+        productService.update(product.getSellerId(), product.getId(), edit(product, product.getName(), false));
+
+        adminProductService.setActive(product.getId(), false);
+
+        assertThat(productService.getOwn(product.getSellerId(), product.getId()).blockedByAdmin()).isTrue();
+    }
+
+    @Test
     void searchesByNameIgnoringCaseAndFillsStoreName() {
         List<AdminProductResponse> result = adminProductService.list("GALAXY", null, 0, 50).content();
 
@@ -67,6 +111,11 @@ class AdminProductServiceTest {
     void unknownProductIsNotFound() {
         assertThatThrownBy(() -> adminProductService.setActive(UUID.randomUUID(), false))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    private static ProductUpdateRequest edit(Product product, String name, boolean active) {
+        return new ProductUpdateRequest(product.getCategoryId(), name, product.getDescription(),
+                product.getAttributes(), product.getImageUrl(), active);
     }
 
     private UUID anyActiveProduct() {

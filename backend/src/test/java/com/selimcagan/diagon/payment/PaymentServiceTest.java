@@ -24,7 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,6 +54,12 @@ class PaymentServiceTest {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private PaymentReconciliationJob reconciliationJob;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
 
     @Autowired
     private OrderService orderService;
@@ -85,7 +93,7 @@ class PaymentServiceTest {
         UUID addressId = addressService.create(customerId, new AddressRequest("Ev", "Ayşe Yılmaz", "05550000000",
                 "Ankara", "Çankaya", "Atatürk Bulvarı 1", "06000")).id();
         cartService.addItem(cart, BOOK, 2);
-        OrderResponse order = orderService.create(customerId, new OrderCreateRequest(addressId));
+        OrderResponse order = orderService.create(customerId, UUID.randomUUID().toString(), new OrderCreateRequest(addressId));
         orderId = order.id();
         stockAfterOrder = stockApi.getLevel(BOOK);
     }
@@ -159,17 +167,100 @@ class PaymentServiceTest {
     }
 
     @Test
-    void providerErrorFailsWithProviderError() {
-        when(paymentProvider.charge(any())).thenThrow(new PaymentProviderException("zaman aşımı", true));
+    void unreachableProviderFailsAndOrderStaysPayable() {
+        when(paymentProvider.charge(any())).thenThrow(new PaymentNotSentException("bağlanılamadı", true, null));
 
         PaymentResponse payment = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
         assertThat(payment.status()).isEqualTo(PaymentStatus.FAILED);
         assertThat(payment.failureReason()).isEqualTo(PaymentService.PROVIDER_ERROR);
 
-        // Sonuç belirsiz: sipariş bekliyor, stok ayrılmış duruyor.
+        // Para çekilmedi: sipariş bekliyor, stok ayrılmış duruyor.
         assertThat(orderStatus()).isEqualTo(OrderStatus.CREATED);
         assertThat(stockApi.getLevel(BOOK)).isEqualTo(stockAfterOrder);
+
+        // Deneme bitti: sipariş artık iptal edilebilir.
+        orderService.cancelMine(customerId, orderId);
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void timeoutKeepsPaymentPendingAndBlocksSecondCharge() {
+        String key = newKey();
+        PaymentResponse payment = payWithTimeout(key);
+
+        assertThat(payment.status()).isEqualTo(PaymentStatus.PENDING);
+        assertThat(stockApi.getLevel(BOOK)).isEqualTo(stockAfterOrder);
+
+        // Aynı anahtar şu anki durumu döner; yeni anahtarla ikinci çekim ve iptal reddedilir.
+        assertThat(paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD)).status())
+                .isEqualTo(PaymentStatus.PENDING);
+        assertThatThrownBy(() -> paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("PAYMENT_IN_PROGRESS");
+        assertThatThrownBy(() -> orderService.cancelMine(customerId, orderId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo("PAYMENT_IN_PROGRESS");
+        verify(paymentProvider, times(1)).charge(any());
+    }
+
+    @Test
+    void reconcileCompletesPaymentThatWasCharged() {
+        String key = newKey();
+        PaymentResponse pending = payWithTimeout(key);
+        when(paymentProvider.findCharge(pending.id())).thenReturn(Optional.of(ChargeResult.approved("sim-1")));
+
+        paymentService.reconcile(pending.id());
+
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD)).status())
+                .isEqualTo(PaymentStatus.SUCCEEDED);
+        verify(paymentProvider, times(1)).charge(any());
+    }
+
+    @Test
+    void reconcileCancelsOrderWhenChargeWasDeclined() {
+        PaymentResponse pending = payWithTimeout(newKey());
+        when(paymentProvider.findCharge(pending.id()))
+                .thenReturn(Optional.of(ChargeResult.declined("sim-2", "CARD_DECLINED")));
+
+        assertThat(paymentService.reconcile(pending.id()).failureReason()).isEqualTo("CARD_DECLINED");
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void reconcileDoesNotChangeSettledPayment() {
+        when(paymentProvider.charge(any())).thenReturn(ChargeResult.approved("sim-1"));
+        PaymentResponse paid = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+        when(paymentProvider.findCharge(paid.id())).thenReturn(Optional.empty());
+
+        assertThat(paymentService.reconcile(paid.id()).status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void jobAsksOnlyForPaymentsOldEnough() {
+        PaymentResponse pending = payWithTimeout(newKey());
+        when(paymentProvider.findCharge(pending.id())).thenReturn(Optional.of(ChargeResult.approved("sim-1")));
+
+        // Yeni ödeme: asıl istek hâlâ sürüyor olabilir, sorulmaz.
+        reconciliationJob.reconcilePending(Instant.now());
+        verify(paymentProvider, never()).findCharge(pending.id());
+
+        reconciliationJob.reconcilePending(Instant.now().plus(PaymentReconciliationJob.MIN_AGE).plusSeconds(1));
+        assertThat(orderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void jobLeavesPaymentPendingWhenProviderDoesNotAnswer() {
+        PaymentResponse pending = payWithTimeout(newKey());
+        when(paymentProvider.findCharge(pending.id())).thenThrow(new PaymentProviderException("kapalı", true));
+
+        reconciliationJob.reconcilePending(Instant.now().plus(PaymentReconciliationJob.MIN_AGE).plusSeconds(1));
+
+        assertThat(paymentRepository.findById(pending.id()).orElseThrow().getStatus())
+                .isEqualTo(PaymentStatus.PENDING);
+        assertThat(orderStatus()).isEqualTo(OrderStatus.CREATED);
     }
 
     @Test
@@ -252,12 +343,14 @@ class PaymentServiceTest {
     }
 
     @Test
-    void newKeyOpensNewAttemptAfterProviderError() {
+    void newKeyOpensNewAttemptAfterProviderNeverReceivedFirst() {
         when(paymentProvider.charge(any()))
                 .thenThrow(new PaymentProviderException("zaman aşımı", true))
                 .thenReturn(ChargeResult.approved("sim-1"));
 
-        PaymentResponse first = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+        PaymentResponse pending = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
+        when(paymentProvider.findCharge(pending.id())).thenReturn(Optional.empty());
+        PaymentResponse first = paymentService.reconcile(pending.id());
         PaymentResponse second = paymentService.pay(customerId, orderId, newKey(), new PaymentRequest(CARD));
 
         assertThat(first.status()).isEqualTo(PaymentStatus.FAILED);
@@ -315,6 +408,12 @@ class PaymentServiceTest {
         // Başka müşteri aynı anahtarı kullansa da ilk ödemeyi göremez; siparişi de onun değil.
         assertThatThrownBy(() -> paymentService.pay(UUID.randomUUID(), orderId, key, new PaymentRequest(CARD)))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    /** Sağlayıcı zaman aşımına uğrar; para çekilip çekilmediği bilinmez. */
+    private PaymentResponse payWithTimeout(String key) {
+        when(paymentProvider.charge(any())).thenThrow(new PaymentProviderException("zaman aşımı", true));
+        return paymentService.pay(customerId, orderId, key, new PaymentRequest(CARD));
     }
 
     private OrderStatus orderStatus() {

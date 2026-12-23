@@ -19,7 +19,7 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "Musteri1234", "temporary": false }],
-      "realmRoles": ["default-roles-diagon"]
+      "realmRoles": ["customer"]
     },
     {
       "id": "caecfcf3-6eb0-5cbb-981e-182c4924c7da",
@@ -30,7 +30,7 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "Satici1234", "temporary": false }],
-      "realmRoles": ["default-roles-diagon", "seller"]
+      "realmRoles": ["customer", "seller"]
     },
     {
       "username": "service-account-diagon-backend",

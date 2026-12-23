@@ -39,6 +39,11 @@ spring:
     hibernate:
       ddl-auto: validate
 
+server:
+  # Ingress arkasında istemcinin gerçek IP'si X-Forwarded-For'dan okunur (istek sınırı için).
+  # Başlığa sadece iç ağdan gelen bağlantıda güvenilir.
+  forward-headers-strategy: native
+
 management:
   tracing:
     sampling:
@@ -83,6 +88,8 @@ diagon:
   order:
     # Platformun her alt siparişten aldığı pay (yüzde 10).
     commission-rate: 0.10
+    # Bir müşterinin aynı anda en fazla kaç ödenmemiş siparişi olabilir.
+    max-open-orders: 5
     # Ödeme süresi dolan siparişleri iptal eden görevin çalışma aralığı (ReservationExpiryJob).
     expiry-check-interval: PT1M
   outbox:
@@ -93,6 +100,8 @@ diagon:
     connect-timeout: 2s
     # Sağlayıcı 3 saniyede cevap vermezse istek kesilir.
     read-timeout: 3s
+    # Sonucu belirsiz ödemeleri sağlayıcıya soran görevin çalışma aralığı (PaymentReconciliationJob).
+    reconcile-interval: PT10S
   search:
     url: ${OPENSEARCH_URL:http://localhost:9200}
     product-index: products

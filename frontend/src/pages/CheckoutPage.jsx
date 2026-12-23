@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
@@ -38,6 +38,9 @@ export function CheckoutPage() {
   // Seçim yapılmadıysa ilk adres seçili gelir.
   const selectedId = chosenId ?? addresses[0]?.id ?? null
   const selected = addresses.find((a) => a.id === selectedId)
+
+  // Kayıtlı adres yokken özet adımı doğrudan açılırsa adres adımına dönülür.
+  if (!loading && step === 'ozet' && !selected) return <Navigate to="/odeme" replace />
 
   const addressSaved = (address) => {
     setAdded((list) => [...list, address])
@@ -127,12 +130,16 @@ function SummaryStep({ cart, address, onBack }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [agreed, setAgreed] = useState(false)
+  // Sipariş denemesinin anahtarı. Cevap alınamazsa aynı anahtarla tekrar denenir;
+  // sunucu ilk siparişi tanır ve ikinci bir sipariş açmaz.
+  const idempotencyKey = useRef(null)
 
   const placeOrder = () => {
+    idempotencyKey.current ??= crypto.randomUUID()
     setBusy(true)
     setError(null)
     api
-      .post('/orders', { addressId: address.id })
+      .post('/orders', { addressId: address.id }, { headers: { 'Idempotency-Key': idempotencyKey.current } })
       .then((order) => {
         // Sunucu sepeti boşalttı; üst bardaki sayı da güncellensin.
         navigate(`/odeme/${order.id}`, { replace: true })
@@ -155,6 +162,7 @@ function SummaryStep({ cart, address, onBack }) {
             {['INSUFFICIENT_STOCK', 'CART_ITEM_UNAVAILABLE', 'CART_EMPTY'].includes(error.code) && (
               <Link to="/sepet">Sepete dön</Link>
             )}
+            {error.code === 'TOO_MANY_OPEN_ORDERS' && <Link to="/hesabim/siparisler">Siparişlerime git</Link>}
           </div>
         )}
 
