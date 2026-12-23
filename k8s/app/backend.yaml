@@ -36,7 +36,6 @@ spec:
       containers:
         - name: backend
           image: diagon-backend
-          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080

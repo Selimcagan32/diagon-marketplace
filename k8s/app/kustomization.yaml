@@ -30,19 +30,20 @@ configMapGenerator:
       - reset-demo-accounts.sh
 
 # Uygulama imajları CI'ın GHCR'a yüklediği imajlardır.
+# surum-yok yer tutucudur; deploy.sh onu commit'in etiketiyle (sha-xxxxxxx) değiştirir.
 images:
   - name: diagon-backend
     newName: ghcr.io/selimcagan32/diagon-backend
-    newTag: latest
+    newTag: surum-yok
   - name: diagon-frontend
     newName: ghcr.io/selimcagan32/diagon-frontend
-    newTag: latest
+    newTag: surum-yok
   - name: diagon-payment-simulator
     newName: ghcr.io/selimcagan32/diagon-payment-simulator
-    newTag: latest
+    newTag: surum-yok
   - name: diagon-log-consumer
     newName: ghcr.io/selimcagan32/diagon-log-consumer
-    newTag: latest
+    newTag: surum-yok
   - name: diagon-ml-service
     newName: ghcr.io/selimcagan32/diagon-ml-service
-    newTag: latest
+    newTag: surum-yok

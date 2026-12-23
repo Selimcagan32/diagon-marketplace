@@ -11,11 +11,23 @@ Canlı ortam tek düğümlü bir k3s kümesidir. Her şey `diagon` namespace'ind
 
 Kalıcı veri tutan servisler (PostgreSQL, Kafka, OpenSearch, Tempo, Prometheus, Grafana) StatefulSet'tir ve k3s'in varsayılan `local-path` diskini kullanır.
 
-Realm dosyaları (`keycloak/`) ve gözlemlenebilirlik ayarları (`observability/`) Docker Compose ile ortaktır; kustomize bunları ConfigMap'e çevirir. Bu dosyalar `k8s/` dışında olduğu için `kubectl apply -k` yerine şu komut kullanılır:
+Realm dosyaları (`keycloak/`) ve gözlemlenebilirlik ayarları (`observability/`) Docker Compose ile ortaktır; kustomize bunları ConfigMap'e çevirir. Bu dosyalar `k8s/` dışında olduğu için `kubectl apply -k` çalışmaz; kurulum ve güncelleme `deploy.sh` ile yapılır.
+
+## Kurulum ve güncelleme
+
+CI, `main`'deki her commit'in imajlarını `sha-<commit>` etiketiyle GHCR'a yükler. Betik bulunulan commit'in imajlarını kurar; imajlar henüz yüklenmediyse hiçbir şeyi değiştirmeden durur. Önce [şifreler](#şifreler) hazırlanır, sonra repo klasöründe:
 
 ```sh
-kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl apply -f -
+git pull && bash k8s/deploy.sh
 ```
+
+Yeni sürümde sorun çıkarsa eski sürümün etiketi verilir. Veritabanı migration'ları geri alınmaz; yeni sürüm tabloları değiştirdiyse eski kodun yeni tablolarla çalıştığından emin olunur.
+
+```sh
+bash k8s/deploy.sh sha-<commit>
+```
+
+Çalışan sürüm: `kubectl -n diagon get deployments -o wide`
 
 ## Sunucu hazırlığı
 

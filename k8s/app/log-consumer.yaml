@@ -17,7 +17,6 @@ spec:
       containers:
         - name: log-consumer
           image: diagon-log-consumer
-          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8083

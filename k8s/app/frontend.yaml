@@ -29,7 +29,6 @@ spec:
       containers:
         - name: frontend
           image: diagon-frontend
-          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080

@@ -28,7 +28,6 @@ spec:
       containers:
         - name: payment-simulator
           image: diagon-payment-simulator
-          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8082
