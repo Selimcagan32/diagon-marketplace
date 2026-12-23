@@ -4,7 +4,7 @@ Canlı ortam tek düğümlü bir k3s kümesidir. Her şey `diagon` namespace'ind
 
 | Klasör | İçerik |
 | --- | --- |
-| `base` | Namespace ve ortak ayar (`diagon-config`: sitenin adresi) |
+| `base` | Namespace, ortak ayar (`diagon-config`: sitenin adresi) ve ağ kuralları |
 | `data` | PostgreSQL, Redis, Kafka, OpenSearch |
 | `app` | Keycloak, backend, frontend, payment-simulator, log-consumer, ml-service |
 | `monitoring` | OpenTelemetry Collector, Tempo, Prometheus, Grafana |
@@ -56,6 +56,10 @@ kubectl -n diagon exec grafana-0 -- sh -c 'curl -fsS -u "admin:$GF_SECURITY_ADMI
 ```
 
 Panelin adresi: `https://diagon.selimcagan.com/grafana/public-dashboards/d1a90000000040008000000000000001`
+
+## Ağ kuralları
+
+Namespace'e gelen bağlantılar varsayılan olarak kapalıdır; `base/network-policies.yaml` sadece gereken servis çiftlerini açar. Örneğin Redis'e yalnızca backend ve ml-service bağlanabilir. Dışarıdan gelen istekler sadece Traefik üzerinden frontend, backend, Keycloak ve Grafana'ya ulaşır.
 
 ## Kopyalar, kaynaklar ve sağlık kontrolleri
 

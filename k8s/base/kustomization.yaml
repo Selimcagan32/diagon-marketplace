@@ -6,6 +6,7 @@ namespace: diagon
 resources:
   - namespace.yaml
   - config.yaml
+  - network-policies.yaml
 
 # Şifreler sunucudaki secrets.env dosyasından (Git dışında) Secret'a çevrilir; örneği secrets.env.example.
 # Kustomize Secret'ın adına içeriğinden bir ek koyar (diagon-secrets-<ek>) ve onu kullanan her pod'daki
