@@ -58,12 +58,13 @@ spec:
               value: "false"
             - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
               value: /var/lib/grafana/dashboards/diagon.json
+          # 256 MB yetmez: Grafana açılırken bellek sınırına takılıp kapatılıyor (OOMKilled).
           resources:
             requests:
               cpu: 50m
-              memory: 256Mi
+              memory: 512Mi
             limits:
-              memory: 256Mi
+              memory: 512Mi
           # İlk açılışta OpenSearch eklentisi indirilir; 2 dakika beklenir.
           startupProbe:
             httpGet:
