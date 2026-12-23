@@ -30,6 +30,10 @@ spec:
       # Kubernetes her pod'a KAFKA_PORT gibi değişkenler ekler; Kafka imajı KAFKA_ ile başlayan
       # her değişkeni ayar sanar. Bu yüzden servis değişkenleri kapalı (bütün pod'larda aynı).
       enableServiceLinks: false
+      # İmajdaki appuser. Kubernetes root olmadığını ancak numarayla doğrulayabilir.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
       containers:
         - name: kafka
           image: apache/kafka:4.2.2

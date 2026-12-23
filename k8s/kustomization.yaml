@@ -7,3 +7,34 @@ resources:
   - data
   - app
   - monitoring
+
+# Bütün pod'lar yetkisiz çalışır; bir servis ele geçirilse bile saldırgan root olamaz:
+#   runAsNonRoot: root ile başlayan konteyner hiç açılmaz.
+#   allowPrivilegeEscalation, capabilities: süreç sonradan yetki kazanamaz.
+#   seccompProfile: tehlikeli sistem çağrıları kapalıdır.
+# Yeni eklenen Deployment, StatefulSet ve CronJob'lara da kendiliğinden uygulanır (her pod'da tek konteyner var).
+patches:
+  - target:
+      kind: Deployment|StatefulSet
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
+  - target:
+      kind: CronJob
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/containers/0/securityContext
+        value:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault

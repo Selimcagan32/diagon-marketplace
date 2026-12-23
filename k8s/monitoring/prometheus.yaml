@@ -27,6 +27,10 @@ spec:
         app: prometheus
     spec:
       enableServiceLinks: false
+      # İmajdaki nobody. Kubernetes root olmadığını ancak numarayla doğrulayabilir.
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
       containers:
         - name: prometheus
           image: prom/prometheus:v3.16.0

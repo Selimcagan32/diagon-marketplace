@@ -37,6 +37,10 @@ spec:
         app: postgres
     spec:
       enableServiceLinks: false
+      # İmajdaki postgres kullanıcısı; imaj normalde root başlayıp ona geçer.
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
       containers:
         - name: postgres
           image: postgres:17

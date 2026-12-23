@@ -61,6 +61,10 @@ Panelin adresi: `https://diagon.selimcagan.com/grafana/public-dashboards/d1a9000
 
 Namespace'e gelen bağlantılar varsayılan olarak kapalıdır; `base/network-policies.yaml` sadece gereken servis çiftlerini açar. Örneğin Redis'e yalnızca backend ve ml-service bağlanabilir. Dışarıdan gelen istekler sadece Traefik üzerinden frontend, backend, Keycloak ve Grafana'ya ulaşır.
 
+## Yetkiler
+
+Hiçbir konteyner root olarak çalışmaz ve sonradan yetki kazanamaz. Kısıtlar `kustomization.yaml` dosyasındaki yamayla bütün pod'lara uygulanır; root ile başlayan bir imaj açılmaz.
+
 ## Kopyalar, kaynaklar ve sağlık kontrolleri
 
 - Backend 2 kopya çalışır. Güncellemede önce yeni pod hazır olur, sonra eskisi kapanır.
