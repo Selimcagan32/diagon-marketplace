@@ -94,7 +94,7 @@
     {
       "clientId": "diagon-test",
       "name": "Diagon yerel test",
-      "enabled": true,
+      "enabled": "${DIAGON_TEST_CLIENT_ENABLED:true}",
       "publicClient": true,
       "protocol": "openid-connect",
       "standardFlowEnabled": false,

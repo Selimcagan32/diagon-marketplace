@@ -50,6 +50,20 @@ kubectl -n diagon exec -it postgres-0 -- psql -U postgres -c '\password diagon'
 kubectl -n diagon create job demo-account-reset-now --from=cronjob/demo-account-reset
 ```
 
+## Demo siparişler
+
+`scripts/demo-orders.py` "Çok satanlar" ve öneri bölümlerini doldurur. Betik şifreyle doğrudan token veren `diagon-test` client'ını kullanır; bu client canlıda kapalıdır. Betikten önce açılır, iş bitince aynı komut `enabled=false` ile çalıştırılıp kapatılır:
+
+```sh
+kubectl -n diagon exec deploy/keycloak -- bash -c '
+  kc() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+  kc config credentials --server http://localhost:8080/auth --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+  id=$(kc get clients -r diagon -q clientId=diagon-test --fields id --format csv --noquotes)
+  kc update "clients/$id" -r diagon -s enabled=true
+  rm /tmp/kcadm.config'
+```
+
 ## Grafana panelini paylaşma
 
 Grafana'ya giriş yönetici şifresiyle yapılır. Ziyaretçiler sadece "Diagon" panelini görür; panelin dışında sorgu çalıştıramaz, log ve iz göremez. Paylaşım Grafana'nın kendi diskinde durur, kurulumdan sonra bir kez açılır:

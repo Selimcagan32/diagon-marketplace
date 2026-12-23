@@ -77,6 +77,9 @@ spec:
             # Realm dosyalarındaki ${...} değişkenleri.
             - name: DIAGON_FRONTEND_URL
               value: $(PUBLIC_URL)
+            # diagon-test client'ı şifreyle doğrudan token verir (giriş sayfası ve PKCE olmadan); sadece yerelde açık.
+            - name: DIAGON_TEST_CLIENT_ENABLED
+              value: "false"
             - name: DIAGON_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
