@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useResource } from '../api/useResource'
 import { useCart } from '../cart/useCart'
@@ -38,6 +38,9 @@ export function CheckoutPage() {
   // Seçim yapılmadıysa ilk adres seçili gelir.
   const selectedId = chosenId ?? addresses[0]?.id ?? null
   const selected = addresses.find((a) => a.id === selectedId)
+
+  // Kayıtlı adres yokken özet adımı doğrudan açılırsa adres adımına dönülür.
+  if (!loading && step === 'ozet' && !selected) return <Navigate to="/odeme" replace />
 
   const addressSaved = (address) => {
     setAdded((list) => [...list, address])
