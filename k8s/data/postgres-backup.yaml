@@ -1,0 +1,100 @@
+# Veritabanlarının günlük yedeği. İki adım: pg_dump yedekleri geçici klasöre yazar, curl bunları
+# Object Storage'a yükler. Yedek sunucunun dışında durur; sunucunun diski bozulsa bile kaybolmaz.
+# Kurulum ve geri yükleme: k8s/README.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  # Her gün 03:00 UTC (Türkiye 06:00).
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          # İmajdaki postgres kullanıcısı; yükleme adımı da dosyaları okuyabilsin diye aynı kullanıcıyla çalışır.
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+          initContainers:
+            - name: dump
+              image: postgres:17
+              # Biri hata verirse adım durur; yarım yedek yüklenmez.
+              command:
+                - sh
+                - -ec
+                - |
+                  # Ağ kuralları yeni pod'u bir an sonra tanır; ilk bağlantı reddedilebilir. En fazla 30 saniye beklenir.
+                  for i in $(seq 30); do pg_isready -q -h postgres && break; sleep 1; done
+                  stamp=$(date -u +%Y-%m-%d-%H%M)
+                  PGPASSWORD="$BACKEND_DB_PASSWORD" pg_dump -h postgres -U diagon -d diagon -Fc -f "/backup/diagon-$stamp.dump"
+                  PGPASSWORD="$KEYCLOAK_DB_PASSWORD" pg_dump -h postgres -U keycloak -d keycloak -Fc -f "/backup/keycloak-$stamp.dump"
+              env:
+                - name: BACKEND_DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: diagon-secrets
+                      key: BACKEND_DB_PASSWORD
+                - name: KEYCLOAK_DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: diagon-secrets
+                      key: KEYCLOAK_DB_PASSWORD
+              # kustomization.yaml'daki yama sadece ana konteynere uygulanır; aynı kısıtlar burada yazılır.
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+                seccompProfile:
+                  type: RuntimeDefault
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: curlimages/curl:8.24.0
+              # Adres loga yazılmaz; sadece yüklenen dosyanın adı görünür.
+              command:
+                - sh
+                - -ec
+                - |
+                  for file in /backup/*.dump; do
+                    curl -fsS --retry 3 --max-time 300 -T "$file" "$BACKUP_UPLOAD_URL${file##*/}"
+                    echo "Yüklendi: ${file##*/}"
+                  done
+              env:
+                - name: BACKUP_UPLOAD_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: diagon-secrets
+                      key: BACKUP_UPLOAD_URL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+          volumes:
+            - name: backup
+              emptyDir: {}

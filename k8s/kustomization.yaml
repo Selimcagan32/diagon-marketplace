@@ -12,7 +12,8 @@ resources:
 #   runAsNonRoot: root ile başlayan konteyner hiç açılmaz.
 #   allowPrivilegeEscalation, capabilities: süreç sonradan yetki kazanamaz.
 #   seccompProfile: tehlikeli sistem çağrıları kapalıdır.
-# Yeni eklenen Deployment, StatefulSet ve CronJob'lara da kendiliğinden uygulanır (her pod'da tek konteyner var).
+# Yeni eklenen Deployment, StatefulSet ve CronJob'lara da kendiliğinden uygulanır. Yama ilk konteyneredir;
+# initContainer varsa kısıtları kendisi yazar (postgres-backup).
 patches:
   - target:
       kind: Deployment|StatefulSet

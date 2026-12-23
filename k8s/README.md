@@ -42,6 +42,31 @@ Backend ve Keycloak veritabanına kendi kullanıcısıyla (`diagon`, `keycloak`)
 kubectl -n diagon exec -it postgres-0 -- psql -U postgres -c '\password diagon'
 ```
 
+## Yedekler
+
+`postgres-backup` CronJob'u her gün 03:00'te (UTC) `diagon` ve `keycloak` veritabanlarını Oracle Object Storage'a yükler. Kurulumdan önce Oracle konsolunda bir kez:
+
+1. Storage → Buckets → Create Bucket: ad `diagon-backups`, görünürlük Private.
+2. Bucket'ta Lifecycle Policy Rules: 14 günden eski nesneler silinir.
+3. Bucket'ta Pre-Authenticated Requests: hedef Bucket, erişim "Permit object writes" (sadece yazma), bitiş tarihi bir yıl sonrası. Adres sadece bir kez gösterilir; `secrets.env`'deki `BACKUP_UPLOAD_URL`'e yazılır.
+
+Adresin süresi dolunca yedek görevi hata verir; yenisi alınıp aynı yere yazılır. Hemen yedek almak ve sonucu görmek için:
+
+```sh
+kubectl -n diagon create job postgres-backup-now --from=cronjob/postgres-backup
+kubectl -n diagon logs job/postgres-backup-now -c upload -f
+```
+
+Geri yükleme: dosya konsoldan indirilip sunucuya kopyalanır. Backend durdurulur, veritabanı yedekteki haline döner, backend yeniden açılır:
+
+```sh
+kubectl -n diagon scale deployment backend --replicas=0
+kubectl -n diagon exec -i postgres-0 -- pg_restore -U postgres -d diagon --clean --if-exists --single-transaction < diagon-<tarih>.dump
+kubectl -n diagon scale deployment backend --replicas=2
+```
+
+Keycloak için aynı komutlarda `diagon` veritabanı yerine `keycloak`, `backend` yerine `keycloak` (1 kopya) yazılır.
+
 ## Demo hesaplar
 
 `musteri@diagon.dev` ve `satici@diagon.dev` hesaplarının şifreleri herkese açıktır. `demo-account-reset` CronJob'u bu iki hesabın şifresini, adını ve 2FA kayıtlarını 15 dakikada bir ilk haline döndürür. Hemen çalıştırmak için:
