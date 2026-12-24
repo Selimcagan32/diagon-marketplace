@@ -20,11 +20,12 @@ const RESULT_WAIT_MS = 60_000
 
 const EMPTY = { name: '', number: '', expiry: '', cvc: '' }
 
-export function CardForm({ order }) {
+// busy üst bileşendedir: ödeme sürerken süre dolsa da sayfa formu kaldırmaz, sonuç kaybolmaz.
+// onPending: ödeme başladı ama sonucu burada öğrenilemedi; sayfa siparişi yeniden okuyup bekleme ekranını gösterir.
+export function CardForm({ order, busy, setBusy, onPending }) {
   const navigate = useNavigate()
   const [card, setCard] = useState(EMPTY)
   const [errors, setErrors] = useState({})
-  const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState(null)
   // Her ödeme denemesinin anahtarı. Cevap alınamazsa (ağ hatası, zaman aşımı) aynı anahtarla
@@ -80,6 +81,17 @@ export function CardForm({ order }) {
     return payment
   }
 
+  // Cevap gelmediyse (ağ hatası, zaman aşımı, 5xx) ödeme yine de başlamış, hatta sonuçlanmış olabilir.
+  const startedWithoutAnswer = async (err) => {
+    if (err.status && err.status < 500) return false
+    try {
+      const latest = await api.get(`/orders/${order.id}`)
+      return latest.paymentInProgress || latest.status !== 'CREATED'
+    } catch {
+      return false
+    }
+  }
+
   const pay = async (e) => {
     e.preventDefault()
     const found = validateCard(card)
@@ -93,8 +105,7 @@ export function CardForm({ order }) {
       const payment = await waitForResult(await sendPayment())
       if (!mounted.current) return
       if (payment.status === 'PENDING') {
-        // Anahtar saklanır: tekrar basmak ikinci bir çekim yapmaz.
-        setError('Ödemenizin sonucu henüz netleşmedi. Sonuç gelince siparişinizin durumu güncellenir; Siparişlerim sayfasından takip edebilirsiniz.')
+        onPending()
         return
       }
       idempotencyKey.current = null
@@ -110,6 +121,7 @@ export function CardForm({ order }) {
       // ya da istek sınırı dolduysa (429) aynı deneme tekrarlanabilsin diye anahtar saklanır.
       if (err.status && err.status < 500 && err.status !== 401 && err.status !== 429) idempotencyKey.current = null
       if (err.code === 'ORDER_NOT_PAYABLE') showResult(null)
+      else if (err.code === 'PAYMENT_IN_PROGRESS' || (await startedWithoutAnswer(err))) onPending()
       else setError(err.message)
     } finally {
       setBusy(false)

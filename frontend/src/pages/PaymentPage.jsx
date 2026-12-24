@@ -5,6 +5,7 @@ import { CardForm } from '../components/CardForm'
 import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
+import { PendingPayment } from '../components/PendingPayment'
 import { PanelSkeleton } from '../components/Skeletons'
 import { formatPrice, formatTime } from '../utils/format'
 import { useDocumentTitle } from '../utils/useDocumentTitle'
@@ -24,10 +25,20 @@ export function PaymentPage() {
   // Ödenmiş ya da iptal edilmiş sipariş tekrar ödenmez; sonucu gösterilir.
   if (order.status !== 'CREATED') return <Navigate to={`/odeme/${orderId}/sonuc`} replace />
 
-  return <PaymentContent order={order} />
+  // Ödeme sürerken kart formu gösterilmez (ör. sayfa yenilendi); ikinci deneme zaten reddedilir.
+  if (order.paymentInProgress)
+    return (
+      <>
+        <CheckoutSteps current="odeme" />
+        <PendingPayment orderId={order.id} onSettled={retry} />
+      </>
+    )
+
+  return <PaymentContent order={order} onPending={retry} />
 }
 
-function PaymentContent({ order }) {
+function PaymentContent({ order, onPending }) {
+  const [paying, setPaying] = useState(false)
   const deadline = new Date(order.createdAt).getTime() + RESERVATION_MINUTES * 60_000
   const now = useNow()
   const remaining = deadline - PAYMENT_MARGIN_MS - now
@@ -41,13 +52,13 @@ function PaymentContent({ order }) {
         <div className="checkout-main">
           <section className="checkout-panel" aria-labelledby="card-title">
             <h2 id="card-title">Kart bilgisi</h2>
-            {expired ? (
+            {expired && !paying ? (
               <div className="form-error" role="alert">
                 <p>Ödeme süresi doldu; sipariş birazdan iptal edilecek ve ürünler serbest kalacak.</p>
                 <Link to="/sepet">Sepete dön</Link>
               </div>
             ) : (
-              <CardForm order={order} />
+              <CardForm order={order} busy={paying} setBusy={setPaying} onPending={onPending} />
             )}
           </section>
 

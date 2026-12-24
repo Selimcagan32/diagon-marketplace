@@ -6,6 +6,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ErrorState } from '../components/ErrorState'
 import { AddressText, OrderLines } from '../components/OrderLines'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { PendingPayment } from '../components/PendingPayment'
 import { PanelSkeleton } from '../components/Skeletons'
 import { formatDateTime, formatOrderNumber, formatOrderStatus, formatPrice } from '../utils/format'
 import { NotFoundPage } from './NotFoundPage'
@@ -56,7 +57,11 @@ function OrderDetail({ order, onChanged }) {
 
       <div className="checkout">
         <div className="checkout-main">
-          {order.status === 'CREATED' && <UnpaidActions order={order} onChanged={onChanged} />}
+          {order.paymentInProgress ? (
+            <PendingPayment orderId={order.id} onSettled={onChanged} heading="h2" />
+          ) : (
+            order.status === 'CREATED' && <UnpaidActions order={order} onChanged={onChanged} />
+          )}
 
           {order.subOrders.map((subOrder) => (
             <section key={subOrder.id} className="checkout-panel" aria-label={`Satıcı: ${subOrder.sellerName}`}>
