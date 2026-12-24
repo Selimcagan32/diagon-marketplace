@@ -42,7 +42,7 @@ kubectl kustomize --load-restrictor LoadRestrictionsNone "$K8S_DIR" |
   kubectl apply -f -
 
 echo "==> Yeni sürümün hazır olması bekleniyor"
-for service in "${SERVICES[@]}"; do
+for service in keycloak "${SERVICES[@]}"; do
   kubectl -n diagon rollout status "deployment/$service" --timeout=300s
 done
 echo "==> Hazır: $TAG"
