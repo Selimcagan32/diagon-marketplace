@@ -215,7 +215,7 @@ public class ProductService {
         Product product = findOwned(sellerId, productId);
         ProductVariant variant = product.findVariant(variantId)
                 .orElseThrow(() -> new NotFoundException("Varyant bulunamadı"));
-        variant.update(request.sku(), request.name(), request.price(), request.attributes());
+        product.updateVariant(variant, request.sku(), request.name(), request.price(), request.attributes());
         flush();
         appendChanged(product);
         return VariantResponse.from(variant);

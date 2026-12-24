@@ -144,7 +144,23 @@ public class Product {
     public ProductVariant addVariant(String sku, String name, BigDecimal price, Map<String, Object> attributes) {
         ProductVariant variant = new ProductVariant(this, sku, name, price, attributes);
         variants.add(variant);
+        markChanged();
         return variant;
+    }
+
+    /** Varyant ürün üzerinden değiştirilir; böylece ürünün sürümü de artar. */
+    public void updateVariant(ProductVariant variant, String sku, String name, BigDecimal price,
+                              Map<String, Object> attributes) {
+        variant.update(sku, name, price, attributes);
+        markChanged();
+    }
+
+    /**
+     * Hibernate sadece varyantı değişen ürünün satırını güncellemez; sürüm artmaz ve aynı anda yapılan başka
+     * bir değişiklik fark edilmezdi. Ürünün kendi alanı da değişince sürüm kontrolü varyantları da kapsar.
+     */
+    private void markChanged() {
+        this.updatedAt = Instant.now();
     }
 
     public Optional<ProductVariant> findVariant(UUID variantId) {
