@@ -73,11 +73,13 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
      */
     @Query(value = """
             select new com.selimcagan.diagon.catalog.AdminProductResponse(
-                p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, min(v.price), p.active, p.createdAt)
+                p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, min(v.price), p.active,
+                p.blockedByAdmin, p.createdAt)
             from Product p left join p.variants v
             where (:anyName = true or lower(p.name) like :pattern)
               and (:anyStatus = true or p.active = :active)
-            group by p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, p.active, p.createdAt
+            group by p.id, p.name, p.imageUrl, p.categoryId, p.sellerId, p.active, p.blockedByAdmin,
+                p.createdAt
             """,
             countQuery = """
             select count(p) from Product p

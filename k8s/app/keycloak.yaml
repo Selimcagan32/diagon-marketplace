@@ -17,6 +17,10 @@ metadata:
   name: keycloak
 spec:
   replicas: 1
+  # Güncellemede önce eski pod kapanır, sonra yenisi açılır; giriş yaklaşık bir dakika kapalı kalır.
+  # Önbellek pod'lar arasında paylaşılmadığı için (KC_CACHE) iki pod birlikte çalıştırılmaz.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: keycloak
@@ -45,6 +49,10 @@ spec:
                 configMapKeyRef:
                   name: diagon-config
                   key: PUBLIC_URL
+            # Tek kopya: önbellek pod'un içindedir, küme kurulmaz. Varsayılan ayarda pod'lar 7800 portundan
+            # birbirine bağlanmak ister; ağ kuralları buna izin vermez.
+            - name: KC_CACHE
+              value: local
             - name: KC_DB
               value: postgres
             - name: KC_DB_URL

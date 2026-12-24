@@ -4,6 +4,7 @@ import { CheckoutSteps } from '../components/CheckoutSteps'
 import { ErrorState } from '../components/ErrorState'
 import { CheckCircleIcon, TruckIcon } from '../components/Icons'
 import { AddressText, OrderLines } from '../components/OrderLines'
+import { PendingPayment } from '../components/PendingPayment'
 import { PanelSkeleton } from '../components/Skeletons'
 import { deliveryRange, formatDeliveryRange } from '../utils/delivery'
 import { formatOrderNumber, formatPrice } from '../utils/format'
@@ -28,7 +29,9 @@ export function PaymentResultPage() {
   return (
     <>
       <CheckoutSteps current="sonuc" />
-      {order.status === 'CREATED' ? (
+      {order.paymentInProgress ? (
+        <PendingPayment orderId={order.id} onSettled={retry} />
+      ) : order.status === 'CREATED' ? (
         <div className="state-box">
           <h1>Ödeme bekleniyor</h1>
           <p>Bu siparişin ödemesi henüz yapılmadı.</p>

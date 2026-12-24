@@ -219,6 +219,23 @@ class PaymentServiceTest {
     }
 
     @Test
+    void pendingPaymentResultIsReadableOnlyByItsOwner() {
+        UUID paymentId = payWithTimeout(newKey()).id();
+        assertThat(paymentService.get(customerId, orderId, paymentId).status()).isEqualTo(PaymentStatus.PENDING);
+        assertThat(orderService.getMine(customerId, orderId).paymentInProgress()).isTrue();
+
+        when(paymentProvider.findCharge(paymentId)).thenReturn(Optional.of(ChargeResult.approved("sim-1")));
+        paymentService.reconcile(paymentId);
+
+        assertThat(paymentService.get(customerId, orderId, paymentId).status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(orderService.getMine(customerId, orderId).paymentInProgress()).isFalse();
+        assertThatThrownBy(() -> paymentService.get(UUID.randomUUID(), orderId, paymentId))
+                .isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> paymentService.get(customerId, UUID.randomUUID(), paymentId))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
     void reconcileCancelsOrderWhenChargeWasDeclined() {
         PaymentResponse pending = payWithTimeout(newKey());
         when(paymentProvider.findCharge(pending.id()))

@@ -91,6 +91,37 @@ class ProductConcurrencyTest {
     }
 
     @Test
+    void variantSaveDoesNotReviveProductBlockedByAdmin() {
+        UUID variantId = onlyVariantId();
+        assertConflict(() -> {
+            // Çakışma fark edilmeseydi elindeki eski ürünle "satışta" olayı yazılır, ürün aramaya geri dönerdi.
+            CompletableFuture.runAsync(() -> adminProductService.setActive(productId, false)).join();
+            productService.updateVariant(sellerId, productId, variantId, variant("20.00"));
+        });
+        assertThat(onlyVariantPrice()).isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void newVariantConflictsWithAdminBlock() {
+        assertConflict(() -> {
+            CompletableFuture.runAsync(() -> adminProductService.setActive(productId, false)).join();
+            productService.addVariant(sellerId, productId, variant("20.00"));
+        });
+        assertThat(productService.getOwn(sellerId, productId).variants()).hasSize(1);
+    }
+
+    @Test
+    void variantSavesAtTheSameTimeDoNotOverwriteEachOther() {
+        UUID variantId = onlyVariantId();
+        assertConflict(() -> {
+            CompletableFuture.runAsync(() ->
+                    productService.updateVariant(sellerId, productId, variantId, variant("20.00"))).join();
+            productService.updateVariant(sellerId, productId, variantId, variant("30.00"));
+        });
+        assertThat(onlyVariantPrice()).isEqualByComparingTo("20.00");
+    }
+
+    @Test
     void editsOneAfterAnotherAreAccepted() {
         productService.update(sellerId, productId, edit("İkinci ad"));
         productService.update(sellerId, productId, edit("Üçüncü ad"));
@@ -98,6 +129,27 @@ class ProductConcurrencyTest {
         assertThat(productService.getOwn(sellerId, productId).name()).isEqualTo("Üçüncü ad");
         assertThat(jdbcTemplate.queryForObject("SELECT version FROM catalog.products WHERE id = ?",
                 Long.class, productId)).isEqualTo(2);
+    }
+
+    /** Ürünü önce okur, sonra verilen adımları aynı transaction'da çalıştırır; 409 beklenir. */
+    private void assertConflict(Runnable steps) {
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            productRepository.findById(productId).orElseThrow().getVariants().size();
+            steps.run();
+        })).isInstanceOfSatisfying(BusinessException.class,
+                ex -> assertThat(ex.getCode()).isEqualTo("PRODUCT_CONCURRENT_UPDATE"));
+    }
+
+    private UUID onlyVariantId() {
+        return productService.getOwn(sellerId, productId).variants().getFirst().id();
+    }
+
+    private BigDecimal onlyVariantPrice() {
+        return productService.getOwn(sellerId, productId).variants().getFirst().price();
+    }
+
+    private static VariantRequest variant(String price) {
+        return new VariantRequest("TEST-" + UUID.randomUUID(), "Tek", new BigDecimal(price), Map.of());
     }
 
     private ProductUpdateRequest edit(String name) {

@@ -17,6 +17,9 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     /** Müşterinin bu anahtarla daha önce açtığı ödeme. */
     Optional<Payment> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 
+    /** Müşterinin bu siparişteki ödeme denemesi; başkasının ödemesi bulunmaz. */
+    Optional<Payment> findByIdAndOrderIdAndCustomerId(UUID id, UUID orderId, UUID customerId);
+
     /** Ödemeyi satır kilidiyle okur: aynı ödemeyi iki istek birlikte sonuçlandıramaz. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p where p.id = :id")
