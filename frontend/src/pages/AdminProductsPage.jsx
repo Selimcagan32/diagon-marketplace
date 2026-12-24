@@ -16,10 +16,10 @@ const PAGE_SIZE = 20
 const STATUSES = [
   { value: '', label: 'Hepsi', query: '' },
   { value: 'satista', label: 'Satışta', query: '&active=true' },
-  { value: 'kaldirildi', label: 'Kaldırılan', query: '&active=false' },
+  { value: 'satista-degil', label: 'Satışta olmayan', query: '&active=false' },
 ]
 
-// Bütün mağazaların ürünleri; ?q= ad araması, ?durum= satışta/kaldırılan, ?sayfa= sayfa.
+// Bütün mağazaların ürünleri; ?q= ad araması, ?durum= satışta/satışta olmayan, ?sayfa= sayfa.
 export function AdminProductsPage() {
   useDocumentTitle('Ürünler · Yönetim')
   const [params, setParams] = useSearchParams()
@@ -120,20 +120,22 @@ export function AdminProductsPage() {
   )
 }
 
-// Tek ürün satırı; satıştan kaldırma ya da yeniden açma sonucu satırda tutulur, liste yeniden yüklenmez.
+// Tek ürün satırı; işlemin sonucu satırda tutulur, liste yeniden yüklenmez.
+// Satışta olmayan ürünü ya yönetici kaldırmıştır (sadece yönetici açar) ya da satıcı kapatmıştır
+// (satıcı istediğinde açar; yönetici isterse bunu da engeller).
 function ProductRow({ product }) {
-  const [active, setActive] = useState(product.active)
+  const [{ active, blocked }, setState] = useState({ active: product.active, blocked: product.blockedByAdmin })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [confirming, setConfirming] = useState(false)
 
-  const toggle = () => {
+  const setActive = (next) => {
     setConfirming(false)
     setBusy(true)
     setError(null)
     api
-      .put(`/admin/products/${product.id}/active`, { active: !active })
-      .then(() => setActive(!active))
+      .put(`/admin/products/${product.id}/active`, { active: next })
+      .then(() => setState({ active: next, blocked: !next }))
       .catch((err) => setError(err.message))
       .finally(() => setBusy(false))
   }
@@ -155,11 +157,18 @@ function ProductRow({ product }) {
       <td>{product.storeName ?? '—'}</td>
       <td className="numeric">{product.minPrice == null ? '—' : formatPrice(product.minPrice)}</td>
       <td>
-        <span className={`admin-state ${active ? 'is-on' : 'is-off'}`}>{active ? 'Satışta' : 'Kaldırıldı'}</span>
+        <span className={`admin-state ${active ? 'is-on' : 'is-off'}`}>
+          {active ? 'Satışta' : blocked ? 'Kaldırıldı' : 'Satışta değil'}
+        </span>
       </td>
       <td className="actions">
-        <button type="button" className="button-link" onClick={active ? () => setConfirming(true) : toggle} disabled={busy}>
-          {active ? 'Satıştan kaldır' : 'Satışa aç'}
+        <button
+          type="button"
+          className="button-link"
+          onClick={() => (blocked ? setActive(true) : setConfirming(true))}
+          disabled={busy}
+        >
+          {active ? 'Satıştan kaldır' : blocked ? 'Satışa aç' : 'Engelle'}
         </button>
         {error && (
           <span className="field-error" role="alert">
@@ -168,15 +177,15 @@ function ProductRow({ product }) {
         )}
         <ConfirmDialog
           open={confirming}
-          title="Ürün satıştan kaldırılsın mı?"
-          confirmLabel="Satıştan kaldır"
+          title={active ? 'Ürün satıştan kaldırılsın mı?' : 'Ürün engellensin mi?'}
+          confirmLabel={active ? 'Satıştan kaldır' : 'Engelle'}
           danger
-          onConfirm={toggle}
+          onConfirm={() => setActive(false)}
           onCancel={() => setConfirming(false)}
         >
           <p>
-            <strong>{product.name}</strong> mağazada ve aramada görünmez, sepete eklenemez. İstediğinde yeniden satışa
-            açabilirsin.
+            <strong>{product.name}</strong> mağazada ve aramada görünmez, sepete eklenemez. Satıcı yeniden satışa
+            açamaz; istediğinde sen açabilirsin.
           </p>
         </ConfirmDialog>
       </td>
