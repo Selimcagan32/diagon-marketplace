@@ -90,9 +90,11 @@ class AdminProductServiceTest {
     void adminCanBlockProductTheSellerAlreadyClosed() {
         Product product = productRepository.findById(anyActiveProduct()).orElseThrow();
         productService.update(product.getSellerId(), product.getId(), edit(product, product.getName(), false));
+        assertThat(inAdminList(product.getId()).blockedByAdmin()).isFalse();
 
         adminProductService.setActive(product.getId(), false);
 
+        assertThat(inAdminList(product.getId()).blockedByAdmin()).isTrue();
         assertThat(productService.getOwn(product.getSellerId(), product.getId()).blockedByAdmin()).isTrue();
     }
 
@@ -111,6 +113,12 @@ class AdminProductServiceTest {
     void unknownProductIsNotFound() {
         assertThatThrownBy(() -> adminProductService.setActive(UUID.randomUUID(), false))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    private AdminProductResponse inAdminList(UUID productId) {
+        return adminProductService.list(null, false, 0, 50).content().stream()
+                .filter(product -> product.id().equals(productId))
+                .findFirst().orElseThrow();
     }
 
     private static ProductUpdateRequest edit(Product product, String name, boolean active) {

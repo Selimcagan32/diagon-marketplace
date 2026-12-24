@@ -44,7 +44,7 @@ public class AdminProductService {
      * En yeniden eskiye ürünler. Sayfa numarası negatifse 0, sayfa boyutu 1 ile 50 arasına çekilir.
      *
      * @param query  ad içinde geçen metin (büyük-küçük harf fark etmez); boşsa hepsi
-     * @param active true satıştakiler, false kaldırılanlar, null hepsi
+     * @param active true satıştakiler, false satışta olmayanlar (admin kaldırdı ya da satıcı kapattı), null hepsi
      */
     @Transactional(readOnly = true)
     public PageResponse<AdminProductResponse> list(String query, Boolean active, int page, int size) {
