@@ -66,10 +66,17 @@ public class PaymentService {
                 .orElseThrow(() -> new NotFoundException("Siparişin ödemesi bulunamadı"));
     }
 
+    /** Müşterinin tek bir ödeme denemesinin şu anki durumu; başkasının ödemesi 404 döner. */
+    public PaymentResponse get(UUID customerId, UUID orderId, UUID paymentId) {
+        return paymentRepository.findByIdAndOrderIdAndCustomerId(paymentId, orderId, customerId)
+                .map(PaymentResponse::from)
+                .orElseThrow(() -> new NotFoundException("Ödeme bulunamadı"));
+    }
+
     /**
      * Müşterinin siparişini öder. Kart reddi ya da sağlayıcı hatası istisna fırlatmaz: ödeme FAILED ve
-     * nedeniyle, sonuç belirsizse PENDING döner. İstemci PENDING ödemenin sonucunu aynı anahtarla
-     * tekrar istek göndererek öğrenir.
+     * nedeniyle, sonuç belirsizse PENDING döner. İstemci PENDING ödemenin sonucunu
+     * {@link #get} ile sorar.
      * Anahtar daha önce kullanılmışsa sağlayıcı çağrılmaz, ilk ödeme olduğu gibi döner.
      */
     public PaymentResponse pay(UUID customerId, UUID orderId, String idempotencyKey, PaymentRequest request) {

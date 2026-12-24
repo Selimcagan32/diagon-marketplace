@@ -40,6 +40,16 @@ public class PaymentController {
     }
 
     /**
+     * Ödeme denemesinin durumu. Sonucu belirsiz (PENDING) ödemede istemci sonucu buradan sorar;
+     * çekim yapmadığı için ödeme isteğinin sınırına sayılmaz.
+     */
+    @GetMapping("/api/v1/orders/{orderId}/payments/{paymentId}")
+    public ApiResponse<PaymentResponse> getAttempt(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
+                                                   @PathVariable UUID paymentId) {
+        return ApiResponse.ok(paymentService.get(CurrentUser.from(jwt).id(), orderId, paymentId));
+    }
+
+    /**
      * Ödeme denemesi açar; kart reddedilse de deneme kaydedilir ve FAILED olarak döner.
      * İstemci her deneme için yeni bir Idempotency-Key üretir; aynı anahtarla tekrar gelen istek
      * yeni ödeme açmaz, ilk ödemeyi alır. İstek sınırı, çalıntı kart numaralarının denenmesini yavaşlatır.
