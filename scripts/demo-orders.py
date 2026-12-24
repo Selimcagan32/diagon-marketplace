@@ -11,6 +11,7 @@ Sadece Python standart kütüphanesi kullanılır. Şifre ortam değişkeninden 
     python scripts/demo-orders.py
     python scripts/demo-orders.py --api-url https://<site> --keycloak-url https://<keycloak>
 
+Backend dakikada 10 sipariş kabul eder; betik sınıra takılınca bekler ve yaklaşık 3 dakikada biter.
 Betik bir kez çalıştırılır; ikinci kez çalıştırılırsa satış sayıları ikiye katlanır (sıra değişmez).
 """
 
@@ -89,6 +90,18 @@ class Api:
         self.token_expires_at = time.monotonic() + body["expires_in"] - 30
 
     def call(self, method, path, body=None, headers=None):
+        """İstek sınırına takılırsa (429) sunucunun istediği kadar bekler ve aynı isteği tekrarlar."""
+        while True:
+            try:
+                return self._send(method, path, body, headers)
+            except urllib.error.HTTPError as e:
+                if e.code != 429:
+                    raise SystemExit(f"{method} {path} -> {e.code}: {e.read().decode(errors='replace')}") from None
+                wait = int(e.headers.get("Retry-After", "60"))
+                print(f"    İstek sınırı doldu, {wait} sn bekleniyor")
+                time.sleep(wait)
+
+    def _send(self, method, path, body, headers):
         if time.monotonic() >= self.token_expires_at:
             self._login()
         request = urllib.request.Request(
@@ -98,11 +111,8 @@ class Api:
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json",
                      **(headers or {})},
         )
-        try:
-            with urllib.request.urlopen(request) as response:
-                raw = response.read()
-        except urllib.error.HTTPError as e:
-            raise SystemExit(f"{method} {path} -> {e.code}: {e.read().decode(errors='replace')}") from None
+        with urllib.request.urlopen(request) as response:
+            raw = response.read()
         return json.loads(raw)["data"] if raw else None
 
 
@@ -137,7 +147,8 @@ def place_order(api, ship_to, pick, lines):
     api.call("DELETE", "/api/v1/cart")
     for key, quantity in lines:
         api.call("POST", "/api/v1/cart/items", {"variantId": pick(key), "quantity": quantity})
-    order = api.call("POST", "/api/v1/orders", {"addressId": ship_to})
+    order = api.call("POST", "/api/v1/orders", {"addressId": ship_to},
+                     headers={"Idempotency-Key": str(uuid.uuid4())})
     payment = api.call("POST", f"/api/v1/orders/{order['id']}/payments", {"cardNumber": APPROVED_CARD},
                        headers={"Idempotency-Key": str(uuid.uuid4())})
     if payment["status"] != "SUCCEEDED":
