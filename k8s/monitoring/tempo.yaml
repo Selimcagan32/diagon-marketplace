@@ -38,12 +38,17 @@ spec:
               containerPort: 3200
             - name: otlp-grpc
               containerPort: 4317
+          env:
+            # Go, konteynerin bellek sınırını kendiliğinden bilmez. Bu değere yaklaşınca çöpü daha sık toplar;
+            # yoksa iz bloklarını birleştirirken sınırı aşabilir.
+            - name: GOMEMLIMIT
+              value: 800MiB
           resources:
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 1Gi
             limits:
-              memory: 512Mi
+              memory: 1Gi
           livenessProbe:
             tcpSocket:
               port: http

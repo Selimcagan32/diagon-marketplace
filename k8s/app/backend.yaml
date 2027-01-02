@@ -79,6 +79,10 @@ spec:
               value: http://ml-service:8084
             - name: OTEL_COLLECTOR_URL
               value: http://otel-collector:4318
+            # İsteklerin yüzde 10'u izlenir. Hepsi izlenince yük altında Tempo bellek sınırını aşıp çöküyordu.
+            # Metrikler bundan etkilenmez, her isteği sayar.
+            - name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY
+              value: "0.1"
             # JVM, belleğin yüzde 75'ini heap'e ayırır (varsayılan yüzde 25); geri kalanı
             # thread, sınıf ve tampon belleği içindir.
             - name: JAVA_TOOL_OPTIONS
