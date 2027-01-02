@@ -1,0 +1,24 @@
+# Yük testinin yerel Kubernetes kümesi: canlıdakiyle aynı k3s sürümü, tek düğüm.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: diagon-load
+servers: 1
+image: rancher/k3s:v1.37.3-k3s1
+kubeAPI:
+  hostIP: 127.0.0.1
+  hostPort: "6550"
+ports:
+  - port: 127.0.0.1:8088:80
+    nodeFilters:
+      - server:0:direct
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+    # k3d'nin ön yük dengeleyicisi kurulmaz: en fazla 1024 bağlantı açar ve ölçümün sınırı o olurdu.
+    disableLoadbalancer: true
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    # kubectl'in seçili kümesi değişmez; betikler k3d-diagon-load bağlamını açıkça verir.
+    switchCurrentContext: false

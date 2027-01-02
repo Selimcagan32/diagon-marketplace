@@ -1,0 +1,58 @@
+# Canlının manifestleri (k8s/) ve yerel farklar. up.sh bu klasörü k8s/ kopyasının yanına koyup uygular;
+# tek başına uygulanmaz.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../k8s
+  - ingress.yaml
+
+# Canlının imajları yerine bu bilgisayarda derlenenler.
+images:
+  - name: ghcr.io/selimcagan32/diagon-backend
+    newName: diagon-backend
+    newTag: load
+  - name: ghcr.io/selimcagan32/diagon-frontend
+    newName: diagon-frontend
+    newTag: load
+  - name: ghcr.io/selimcagan32/diagon-payment-simulator
+    newName: diagon-payment-simulator
+    newTag: load
+  - name: ghcr.io/selimcagan32/diagon-log-consumer
+    newName: diagon-log-consumer
+    newTag: load
+  - name: ghcr.io/selimcagan32/diagon-ml-service
+    newName: diagon-ml-service
+    newTag: load
+
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: diagon-config
+        namespace: diagon
+      data:
+        PUBLIC_URL: http://localhost:8088
+  # k6 şifreyle doğrudan token alır.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: keycloak
+        namespace: diagon
+      spec:
+        template:
+          spec:
+            containers:
+              - name: keycloak
+                env:
+                  - name: DIAGON_TEST_CLIENT_ENABLED
+                    value: "true"
+  # Yedek ve demo hesap görevleri ölçüm sırasında çalışmaz.
+  - target:
+      kind: CronJob
+    patch: |-
+      - op: add
+        path: /spec/suspend
+        value: true

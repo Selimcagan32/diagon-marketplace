@@ -1,0 +1,2 @@
+# Betikler Windows'ta da LF ile durur; CRLF ile bash'te çalışmaz
+*.sh text eol=lf

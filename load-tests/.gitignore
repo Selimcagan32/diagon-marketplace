@@ -1,0 +1,4 @@
+# Üretilen şifreler, manifest kopyası ve koşu sonuçları
+.build/
+results/
+__pycache__/
