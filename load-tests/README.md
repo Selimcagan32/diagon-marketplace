@@ -1,29 +1,33 @@
 # Yük testleri
 
-[k6](https://k6.io) 2.4.0 ile yazıldı. Testler kendi ortamında ve kendi veritabanıyla çalışır; geliştirme verisine dokunmaz.
+[k6](https://k6.io) 2.4.0 ile yazıldı. Testler bu bilgisayarda ayrı bir Kubernetes kümesinde (k3d) ve kendi veritabanıyla çalışır; geliştirme verisine dokunmaz. Küme canlının manifestlerini (`k8s/`) kullanır: backend 2 kopya, istekler Traefik üzerinden gelir.
 
 | Dosya | İş |
 | --- | --- |
-| `data.py` | Test hesapları, başlangıç durumu, koşu sonrası tutarlılık kontrolü |
+| `cluster/up.sh` | Kümeyi kurar ya da günceller, 1000 test hesabını açar |
+| `cluster/kustomization.yaml` | Canlıdan farklar: yerel adres ve imajlar, test girişi, kapalı zamanlanmış görevler |
+| `run.sh` | Bir koşu: veriyi sıfırlar, k6'yı çalıştırır, tutarlılığı kontrol eder |
+| `data.py` | Test hesapları, başlangıç durumu, tutarlılık kontrolü |
 | `lib/` | Giriş ve token yenileme, sitedeki kullanıcı adımları |
-| `scenarios/00-smoke.js` | Ön kontrol: 5 kullanıcı her adımı bir kez yapar |
-| `scenarios/01-shopping.js` | Gerçekçi alışveriş: 100, 500 ya da 1000 kullanıcı |
+| `scenarios/` | Senaryolar |
 
 ## Çalıştırma
 
-`data.py` veritabanına ve Redis'e `--psql` ve `--redis` ile verilen komutlarla bağlanır; varsayılan `k3d-diagon-load` kümesidir. `LOAD_PASSWORD` test hesaplarının ortak şifresidir.
+Docker (en az 15 GB bellek), [k3d](https://k3d.io) 5.9 ve Python gerekir. k6 kendi Docker imajıyla çalışır. Betikler bash ile çalışır (Windows'ta Git Bash).
 
 ```sh
-# Bir kez: 1000 test hesabı (KEYCLOAK_ADMIN_PASSWORD de gerekir)
-python load-tests/data.py users --keycloak-url <keycloak adresi>
+bash load-tests/cluster/up.sh
 
-# Her koşu: sıfırla, çalıştır, kontrol et
-python load-tests/data.py reset
-k6 run -e API_URL=<site> -e KEYCLOAK_URL=<keycloak adresi> -e LOAD_PASSWORD -e USERS=500 \
-  --console-output=paid.txt load-tests/scenarios/01-shopping.js
-python load-tests/data.py check --paid-file paid.txt
+# Ön kontrol: 5 kullanıcı her adımı bir kez yapar
+bash load-tests/run.sh 00-smoke
+
+# Gerçekçi alışveriş: 100, 500 ya da 1000 kullanıcı
+bash load-tests/run.sh 01-shopping USERS=500
+
+k3d cluster stop diagon-load    # durdur, veri kalır
+k3d cluster start diagon-load   # yeniden aç
 ```
 
-k6 `paid.txt` dosyasının sonuna ekler; her koşudan önce eski dosya silinir.
+Her koşunun sonucu `results/<tarih>-<senaryo>/` klasörüne yazılır. Grafana: `http://localhost:8088/grafana`. Şifreler ilk kurulumda rastgele üretilir ve `.build/` klasöründe durur; ikisi de Git dışındadır.
 
-`reset` bütün siparişleri siler. Yanlış veritabanında çalışmaması için `users` komutunun koyduğu işareti arar; `users` da içinde sipariş olan bir veritabanını işaretlemez.
+Koşu bütün siparişleri siler. `data.py` yanlış veritabanında çalışmamak için test kümesinin işaretini arar; içinde sipariş olan bir veritabanını da test ortamı olarak kabul etmez.
